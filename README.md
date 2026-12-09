@@ -1,62 +1,47 @@
-# BCTech — BritosCode HQ
+# BCTech — BritosCode Tech
 
-Manual completo do ecossistema **BCTech / BritosCode HQ**: plataforma full-stack
-multi-SaaS que centraliza identidade, tenants, assinaturas, suporte e ambientes
-de demonstração.
+Plataforma full-stack da **BritosCode Tech** que centraliza o catálogo dos
+quatro sistemas do ecossistema, clientes, leads, assinaturas e suporte.
 
-- **Organização:** BritosCode.tech
+- **Empresa:** BritosCode Tech
+- **Produto:** BCTech
+- **WhatsApp:** (11) 92519-1453
+- **E-mail:** operacional.bctech@gmail.com
 - **Repositório:** https://github.com/JosemarBritoDev/BCTech
 - **Branch principal:** `main`
-- **Produtos:** BCModas, BC Health, BCTech Core
 
----
+## Sistemas
 
-## Sumário
-
-- [Visão geral](#visão-geral)
-- [Arquitetura](#arquitetura)
-- [Stack tecnológica](#stack-tecnológica)
-- [Estrutura de pastas](#estrutura-de-pastas)
-- [Pré-requisitos](#pré-requisitos)
-- [Desenvolvimento local](#desenvolvimento-local)
-- [Banco de dados](#banco-de-dados)
-- [Scripts](#scripts)
-- [Documentação](#documentação)
-- [Deploy](#deploy)
-- [Variáveis de ambiente](#variáveis-de-ambiente)
-- [Segurança](#segurança)
-
----
-
-## Visão geral
-
-O BCTech é o núcleo (core) do ecossistema BritosCode. Ele mantém o catálogo de
-produtos SaaS, os clientes (tenants), as assinaturas integradas ao Asaas, os
-chamados de suporte e os sandboxes de demonstração isolados.
-
-| Produto | Papel | Status |
+| Sistema | Slug | Operação |
 | --- | --- | --- |
-| **BCModas** | Gestão para varejo de moda | ACTIVE |
-| **BC Health** | Gestão clínica e prontuário | BETA |
-| **BCTech Core** | Núcleo do ecossistema | ACTIVE |
+| **Atos Office** | `atos-office` | Gestão completa para igrejas |
+| **MatCom** | `matcom` | Gestão e PDV para lojas de materiais de construção |
+| **BritosCode Health** | `britoscode-health` | Gestão para clínicas e consultórios |
+| **BCModas** | `bcmodas` | Gestão para lojas de vestuário e moda |
 
 ## Arquitetura
 
 ```mermaid
 flowchart TD
     U[Usuário / Navegador] --> V[Vercel<br/>Next.js 15 App Router]
-    V -->|Prisma 7 + adapter-pg| DB[(Supabase PostgreSQL)]
-    V -->|SDK| SB[Supabase Auth / Storage]
-    V -->|REST| AS[Asaas<br/>Billing]
-    C[Render Cron Jobs] -->|CRON_SECRET| V
-    C --> DB
+    V -->|Prisma 7 + adapter-pg| DB[(PostgreSQL)]
+    V -->|scrypt + cookie HMAC| A[Auth própria do /admin]
 ```
 
 - **Monólito modular** com App Router e React Server Components.
-- **Multi-tenant** com `Tenant` como fronteira de isolamento.
-- **Multi-produto** via `SaasProduct` + `Subscription`.
-- **Sandboxes isolados** por schema PostgreSQL, com reset via cron.
-- **Billing** integrado ao Asaas (customer + subscription ids).
+- **Catálogo único** em `src/lib/products.ts`, consumido pela vitrine, pelas
+  páginas de detalhe, pelo formulário de leads e pelo seed do banco.
+- **Vitrine comercial** em `/`, páginas por sistema em `/sistemas/[slug]` e
+  acesso rápido em `/acesso`.
+- **Leads** gravados no PostgreSQL via Server Action; falha de banco é exibida
+  ao usuário, sem falso sucesso. Após gravar, o visitante é redirecionado ao
+  WhatsApp com a mensagem formatada.
+- **Clientes** como fronteira de isolamento dos contratos e chamados.
+- **Assinaturas** com campos de integração Asaas.
+- **Auth própria** para o painel `/admin`: senha com `scrypt` e sessão em
+  cookie `HttpOnly` assinado com HMAC-SHA256.
+- **Sem fallback silencioso:** falhas de banco e de autenticação são exibidas de
+  forma explícita; nenhuma mutação grava dados de demonstração.
 
 Detalhes em [`docs/ARQUITETURA.md`](docs/ARQUITETURA.md) e
 [`docs/DATABASE_SCHEMA.md`](docs/DATABASE_SCHEMA.md).
@@ -70,30 +55,42 @@ Detalhes em [`docs/ARQUITETURA.md`](docs/ARQUITETURA.md) e
 | Estilo | Tailwind CSS 4, `clsx`, `tailwind-merge` |
 | Ícones | `lucide-react` |
 | ORM | Prisma 7 (`prisma-client` + `@prisma/adapter-pg`) |
-| Banco | PostgreSQL (Supabase) |
-| SDK | `@supabase/supabase-js` |
+| Banco | PostgreSQL |
+| Auth | `node:crypto` (`scrypt` + HMAC-SHA256) |
 | Qualidade | ESLint 9, `eslint-config-next` |
-| Deploy | Vercel (app), Supabase (dados), Render (cron/workers) |
+| Deploy | Vercel (app) + PostgreSQL gerenciado |
 
 ## Estrutura de pastas
 
 ```text
 .
 ├── docs/                      # Documentação técnica (versionada)
-│   ├── AGENTS.md              # Papéis dos agentes de IA
-│   ├── DATABASE_SCHEMA.md     # Especificação das entidades
-│   ├── SANDBOX_DEMO.md        # Sandboxes e reset via cron
-│   ├── ARQUITETURA.md
-│   ├── BANCO-DE-DADOS.md
-│   └── AMBIENTE.md
 ├── prisma/
-│   ├── schema.prisma          # Modelos, enums e relações
-│   └── seed.ts                # Seed idempotente dos produtos
-├── public/                    # Assets estáticos
+│   ├── schema.prisma          # Product, Client, Lead, Subscription, Ticket, User
+│   ├── seed.ts                # Seed idempotente dos quatro sistemas
+│   └── migrations/            # Histórico de migrations
+├── public/                    # Assets estáticos (inclui og.png)
 ├── src/
-│   ├── app/                   # App Router
+│   ├── app/
+│   │   ├── acesso/            # Acesso rápido aos sistemas
+│   │   ├── actions/           # Server Actions (leads)
+│   │   ├── admin/             # Login, rotas protegidas e logout
+│   │   ├── sistemas/[slug]/   # Páginas comerciais por sistema
+│   │   ├── layout.tsx
+│   │   ├── manifest.ts
+│   │   ├── page.tsx           # Vitrine comercial
+│   │   ├── robots.ts
+│   │   └── sitemap.ts
+│   ├── components/            # Brand, header, footer, formulário e cards
 │   ├── generated/             # Prisma Client (ignorado no Git)
-│   └── lib/                   # Utilitários e integrações
+│   └── lib/
+│       ├── admin/             # Consultas do painel
+│       ├── auth/              # scrypt e sessão HMAC
+│       ├── leads.ts           # Validação e mensagem do WhatsApp
+│       ├── prisma.ts
+│       ├── products.ts        # Catálogo dos quatro sistemas
+│       ├── seo.ts             # Canonical, Open Graph e Twitter
+│       └── site.ts
 ├── .env.example
 ├── prisma.config.ts
 ├── next.config.ts
@@ -107,9 +104,7 @@ Detalhes em [`docs/ARQUITETURA.md`](docs/ARQUITETURA.md) e
 | Node.js | 20 LTS |
 | npm | 10 |
 | Git | 2.40 |
-| Conta Supabase | — |
-| Conta Vercel | — (deploy) |
-| Conta Render | — (cron) |
+| PostgreSQL | 14 |
 
 ## Desenvolvimento local
 
@@ -121,27 +116,36 @@ npm ci
 
 # 2. Configurar variáveis
 cp .env.example .env
-# edite .env com DATABASE_URL e chaves do Supabase
+# edite DATABASE_URL e AUTH_SECRET
+# para gerar o segredo: openssl rand -base64 48
 
 # 3. Preparar o banco
-npx prisma migrate dev --name init
+npx prisma migrate dev
+npm run db:generate
+
+# 4. Criar o administrador e os dados iniciais
+# preencha ADMIN_EMAIL e ADMIN_PASSWORD (mínimo 12 caracteres) no .env
 npm run db:seed
 
-# 4. Subir o servidor
+# 5. Subir o servidor
 npm run dev
 ```
 
-Acesse **http://localhost:3000**.
+Acesse **http://localhost:3000** para a vitrine, **/sistemas/atos-office** para
+uma página de produto e **/acesso** para os links dos sistemas. O painel fica em
+**/admin**.
 
-Fluxo diário:
+### Migração de um banco legado
 
-```bash
-git switch -c feat/minha-feature
-npm run dev
-npm run lint && npm run typecheck
-git commit -m "feat: minha feature"
-git push origin feat/minha-feature
-```
+O schema antigo usava `Tenant`, `SaasProduct`, `Account` e `DemoSandbox`. A
+migration `20261209120000_init` cria o schema novo do zero e **não renomeia
+tabelas existentes**. Em um banco de demonstração antigo:
+
+1. Faça backup.
+2. Recrie o banco (ou escreva uma migration de transição com `ALTER TABLE`).
+3. Rode `npx prisma migrate deploy` e `npm run db:seed`.
+
+Nada é apagado automaticamente pela aplicação.
 
 ## Banco de dados
 
@@ -152,7 +156,7 @@ O schema fica em `prisma/schema.prisma` e é documentado em
 npx prisma validate          # valida o schema
 npm run db:generate          # gera o client em src/generated/prisma
 npm run db:migrate -- --name nome_da_migration
-npm run db:seed              # popula BCModas, BC Health e BCTech Core
+npm run db:seed              # popula sistemas, clientes, leads e chamados
 npm run db:studio            # interface visual
 npm run db:push              # prototipação (sem migration)
 ```
@@ -164,6 +168,54 @@ npx prisma migrate deploy
 ```
 
 > Prisma 7 exige driver adapter. O projeto usa `@prisma/adapter-pg`.
+
+## Vitrine e captação de leads
+
+- `/` apresenta os quatro sistemas com linguagem comercial e formulário de
+  demonstração.
+- `/sistemas/[slug]` detalha benefícios, recursos e formulário com o sistema
+  pré-selecionado.
+- `/acesso` concentra os links dos sistemas já contratados, sem expor o
+  `/admin` no header ou no rodapé público.
+- O formulário envia nome, e-mail, WhatsApp, empresa, sistema e mensagem para a
+  tabela `leads` via Server Action (`src/app/actions/lead-actions.ts`).
+- Se o PostgreSQL falhar, a ação retorna erro explícito e **não** redireciona
+  nem exibe sucesso.
+- Após gravar, a ação redireciona para o WhatsApp configurado em
+  `NEXT_PUBLIC_WHATSAPP_NUMBER`, com a mensagem já formatada.
+- O número oficial `5511925191453` é o padrão quando a variável não é
+  informada; sem número válido, o lead continua salvo e o usuário recebe uma
+  confirmação sem redirecionamento.
+- O formulário tem campo honeypot e validação de nome, e-mail e telefone.
+
+## Autenticação do /admin
+
+- A senha é armazenada com `scrypt` (salt aleatório + parâmetros versionados).
+- A sessão é um cookie `HttpOnly`, `SameSite=Lax`, com payload assinado por
+  HMAC-SHA256 e validade de 8 horas.
+- O cookie usa `Secure` automaticamente em produção.
+- O login consulta a tabela `User`, exige `role = ADMIN` e falha com mensagem
+  genérica para não revelar e-mails cadastrados.
+- Sem `AUTH_SECRET` (mínimo 32 caracteres) ou sem `DATABASE_URL`, o login é
+  bloqueado com erro explícito.
+- O administrador inicial é criado pelo seed a partir de `ADMIN_EMAIL` e
+  `ADMIN_PASSWORD`.
+
+## Variáveis de ambiente
+
+| Variável | Escopo | Obrigatória | Descrição |
+| --- | --- | --- | --- |
+| `DATABASE_URL` | servidor | sim | Connection string PostgreSQL usada pelo Prisma |
+| `NEXT_PUBLIC_SITE_URL` | público | recomendada | URL pública do site para canonical, sitemap, robots e Open Graph. Sem ela, o fallback é `http://localhost:3000` |
+| `NEXT_PUBLIC_WHATSAPP_NUMBER` | público | opcional | WhatsApp comercial com DDI + DDD + número, somente dígitos. Padrão: `5511925191453` |
+| `AUTH_SECRET` | servidor | sim (admin) | Segredo HMAC da sessão, mínimo 32 caracteres |
+| `ADMIN_NAME` | servidor | não | Nome do administrador criado pelo seed |
+| `ADMIN_EMAIL` | servidor | não | E-mail do administrador criado pelo seed |
+| `ADMIN_PASSWORD` | servidor | não | Senha do administrador (mínimo 12 caracteres) |
+
+`ADMIN_*` são usadas apenas pelo seed. Se ficarem em branco, nenhum usuário é
+criado ou alterado. As variáveis `NEXT_PUBLIC_*` são públicas por definição e
+entram no bundle do navegador.
 
 ## Scripts
 
@@ -184,112 +236,68 @@ npx prisma migrate deploy
 
 | Documento | Conteúdo |
 | --- | --- |
-| [`docs/AGENTS.md`](docs/AGENTS.md) | Papéis dos agentes (Architect, Prisma DB, UI, DevOps) |
+| [`docs/AGENTS.md`](docs/AGENTS.md) | Papéis dos agentes de IA |
 | [`docs/DATABASE_SCHEMA.md`](docs/DATABASE_SCHEMA.md) | Entidades, enums, índices e ERD |
-| [`docs/SANDBOX_DEMO.md`](docs/SANDBOX_DEMO.md) | Isolamento de demos e reset por cron |
 | [`docs/ARQUITETURA.md`](docs/ARQUITETURA.md) | Visão arquitetural e convenções |
-| [`docs/BANCO-DE-DADOS.md`](docs/BANCO-DE-DADOS.md) | Prisma, migrations e Supabase |
+| [`docs/BANCO-DE-DADOS.md`](docs/BANCO-DE-DADOS.md) | Prisma, migrations e seed |
 | [`docs/AMBIENTE.md`](docs/AMBIENTE.md) | Setup e variáveis de ambiente |
 
 > A pasta `docs/` é versionada — não a adicione ao `.gitignore`.
 
 ## Deploy
 
-### 1. Supabase (PostgreSQL)
+### 1. PostgreSQL
 
 ```bash
-# instalar CLI
-npm i -g supabase
-
-# autenticar e vincular o projeto
-supabase login
-supabase link --project-ref <PROJECT_REF>
-
-# aplicar o schema via Prisma (recomendado)
 npx prisma migrate deploy
 npm run db:seed
 ```
 
-- Obtenha a connection string em **Project Settings → Database** e configure
-  `DATABASE_URL` (use o pooler para serverless).
-- Habilite RLS nas tabelas expostas e revise as políticas por tenant.
+- Configure `DATABASE_URL` no provedor.
 - Mantenha backups automáticos ativos.
+- Aplique o princípio do menor privilégio ao usuário da aplicação.
 
-### 2. Vercel (aplicação Next.js)
+### 2. Vercel
 
 ```bash
 npm i -g vercel
 vercel link
 vercel env add DATABASE_URL production
-vercel env add NEXT_PUBLIC_SUPABASE_URL production
-vercel env add NEXT_PUBLIC_SUPABASE_ANON_KEY production
-vercel env add SUPABASE_SERVICE_ROLE_KEY production
-vercel env add CRON_SECRET production
+vercel env add NEXT_PUBLIC_SITE_URL production
+vercel env add NEXT_PUBLIC_WHATSAPP_NUMBER production
+vercel env add AUTH_SECRET production
 vercel --prod
 ```
 
-- Build command: `npm run build` (a Vercel roda `npm ci` automaticamente).
-- Configure `vercel.json` com os crons de sandbox:
+- Build command: `npm run build`.
+- Defina `NEXT_PUBLIC_SITE_URL` com a URL final e `NEXT_PUBLIC_WHATSAPP_NUMBER`
+  com o WhatsApp comercial que receberá os leads.
+- O `ADMIN_EMAIL`/`ADMIN_PASSWORD` não precisa existir em produção depois do
+  primeiro seed; remova-os do ambiente após criar o administrador.
+- Não há mais cron de sandboxes nem portal do cliente.
 
-```json
-{
-  "crons": [
-    {
-      "path": "/api/cron/reset-sandboxes",
-      "schedule": "0 3 * * *"
-    }
-  ]
-}
-```
-
-- Cada Pull Request gera um preview deployment isolado.
-
-### 3. Render (cron e workers)
-
-1. Crie um **Cron Job** em Render apontando para o endpoint de reset.
-2. Comando:
-
-```bash
-curl -fsS -X POST https://bctech.britoscode.tech/api/cron/reset-sandboxes \
-  -H "Authorization: Bearer $CRON_SECRET"
-```
-
-3. Agenda recomendada: `0 3 * * *`.
-4. Para workers de longa duração, use um **Background Worker** com o mesmo
-   runtime Node 20 e as variáveis de ambiente do projeto.
-
-Detalhes em [`docs/SANDBOX_DEMO.md`](docs/SANDBOX_DEMO.md).
-
-### Ordem recomendada de deploy
+### Ordem recomendada
 
 ```text
-1. Supabase  → banco + migrations
-2. Vercel    → aplicação + preview
-3. Render    → crons/workers
-4. Smoke test (home, login, seed, cron autenticado)
+1. PostgreSQL → banco + migrations
+2. Seed       → sistemas, clientes e administrador
+3. Vercel     → aplicação
+4. Smoke test → home, páginas de sistema, /acesso, envio de lead, login e logout
 ```
-
-## Variáveis de ambiente
-
-| Variável | Escopo | Obrigatória | Descrição |
-| --- | --- | --- | --- |
-| `DATABASE_URL` | servidor | sim | Connection string PostgreSQL (Prisma) |
-| `NEXT_PUBLIC_SUPABASE_URL` | browser/servidor | sim | URL do projeto Supabase |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | browser/servidor | sim | Chave anônima pública |
-| `SUPABASE_SERVICE_ROLE_KEY` | servidor | sim (admin) | Chave administrativa |
-| `CRON_SECRET` | servidor | sim (cron) | Protege endpoints de cron |
-
-`NEXT_PUBLIC_*` é público por definição — nunca coloque segredos nelas.
 
 ## Segurança
 
 - `.env` nunca é versionado; apenas `.env.example`.
-- Nunca commite chaves do Supabase ou do Asaas.
-- RLS habilitado nas tabelas multi-tenant.
-- Endpoints de cron protegidos por `CRON_SECRET`.
+- `AUTH_SECRET` nunca deve ser reutilizado entre ambientes.
+- Senhas nunca são armazenadas em texto puro.
+- Cookie de sessão é `HttpOnly`, assinado e expira em 8 horas.
+- O painel `/admin` exige sessão com `role = ADMIN`.
+- O `/admin` não é divulgado no header nem no rodapé público; o acesso rápido
+  em `/acesso` aponta apenas para os sistemas dos clientes.
+- Leads só recebem confirmação depois de persistidos no PostgreSQL.
+- Nenhuma mutação usa dados mock ou fallback silencioso.
 - Dependências auditadas com `npm audit` antes de cada release.
-- Sandboxes sem acesso a dados reais ou credenciais de produção.
 
 ---
 
-© BritosCode.tech — BCTech / BritosCode HQ
+© BritosCode Tech — BCTech

@@ -3,6 +3,8 @@ import "dotenv/config";
 import { PrismaPg } from "@prisma/adapter-pg";
 
 import { PrismaClient } from "../src/generated/prisma/client";
+import { hashPassword } from "../src/lib/auth/password";
+import { PRODUCTS } from "../src/lib/products";
 
 const connectionString = process.env.DATABASE_URL;
 
@@ -15,52 +17,13 @@ if (!connectionString) {
 const adapter = new PrismaPg({ connectionString });
 const prisma = new PrismaClient({ adapter });
 
-type SeedProduct = {
-  slug: string;
-  name: string;
-  description: string;
-  status: "ACTIVE" | "BETA" | "DEMO";
-  demoUrl: string;
-  repositoryUrl: string;
-};
-
-const products: SeedProduct[] = [
-  {
-    slug: "bcmodas",
-    name: "BCModas",
-    description:
-      "Gestão completa para o varejo de moda: catálogo, estoque, vendas e relacionamento com clientes.",
-    status: "ACTIVE",
-    demoUrl: "https://bcmodas.britoscode.tech",
-    repositoryUrl: "https://github.com/JosemarBritoDev/BCModas",
-  },
-  {
-    slug: "bc-health",
-    name: "BC Health",
-    description:
-      "Plataforma de gestão clínica com prontuário eletrônico, agenda de atendimentos e indicadores de saúde.",
-    status: "ACTIVE",
-    demoUrl: "https://bchealth.britoscode.tech",
-    repositoryUrl: "https://github.com/JosemarBritoDev/BCHealth",
-  },
-  {
-    slug: "bctech-core",
-    name: "BCTech Core",
-    description:
-      "Núcleo do ecossistema BritosCode: identidade, tenants, assinaturas, suporte e ambientes de demonstração.",
-    status: "BETA",
-    demoUrl: "https://bctech.britoscode.tech",
-    repositoryUrl: "https://github.com/JosemarBritoDev/BCTech",
-  },
-];
-
-type SeedTenant = {
+type SeedClient = {
   key: string;
   name: string;
   document: string;
 };
 
-const tenants: SeedTenant[] = [
+const clients: SeedClient[] = [
   {
     key: "vida-plena",
     name: "Clínica Vida Plena",
@@ -72,15 +35,20 @@ const tenants: SeedTenant[] = [
     document: "98.765.432/0001-10",
   },
   {
-    key: "rede-bem-estar",
-    name: "Rede Bem-Estar",
+    key: "construtora-horizonte",
+    name: "Construtora Horizonte",
     document: "45.678.901/0001-23",
+  },
+  {
+    key: "igreja-nova-vida",
+    name: "Igreja Nova Vida",
+    document: "31.222.333/0001-44",
   },
 ];
 
 type SeedSubscription = {
   id: string;
-  tenantKey: string;
+  clientKey: string;
   productSlug: string;
   planName: string;
   amount: number;
@@ -92,9 +60,9 @@ type SeedSubscription = {
 
 const subscriptions: SeedSubscription[] = [
   {
-    id: "seed-sub-vida-plena-bchealth",
-    tenantKey: "vida-plena",
-    productSlug: "bc-health",
+    id: "seed-sub-vida-plena-health",
+    clientKey: "vida-plena",
+    productSlug: "britoscode-health",
     planName: "Growth",
     amount: 489,
     status: "ACTIVE",
@@ -103,8 +71,8 @@ const subscriptions: SeedSubscription[] = [
     currentPeriodEnd: new Date("2026-12-10T00:00:00.000Z"),
   },
   {
-    id: "seed-sub-atelie-aurora-bcmodas",
-    tenantKey: "atelie-aurora",
+    id: "seed-sub-aurora-bcmodas",
+    clientKey: "atelie-aurora",
     productSlug: "bcmodas",
     planName: "Pro",
     amount: 349,
@@ -114,21 +82,32 @@ const subscriptions: SeedSubscription[] = [
     currentPeriodEnd: new Date("2026-12-05T00:00:00.000Z"),
   },
   {
-    id: "seed-sub-rede-bem-estar-core",
-    tenantKey: "rede-bem-estar",
-    productSlug: "bctech-core",
+    id: "seed-sub-horizonte-matcom",
+    clientKey: "construtora-horizonte",
+    productSlug: "matcom",
     planName: "Enterprise",
-    amount: 1290,
+    amount: 890,
+    status: "ACTIVE",
+    asaasCustomerId: "cus_demo_horizonte",
+    asaasSubscriptionId: "sub_demo_horizonte",
+    currentPeriodEnd: new Date("2026-12-15T00:00:00.000Z"),
+  },
+  {
+    id: "seed-sub-igreja-atos",
+    clientKey: "igreja-nova-vida",
+    productSlug: "atos-office",
+    planName: "Igreja",
+    amount: 299,
     status: "OVERDUE",
-    asaasCustomerId: "cus_demo_rede_bem_estar",
-    asaasSubscriptionId: "sub_demo_rede_bem_estar",
+    asaasCustomerId: "cus_demo_igreja_nova_vida",
+    asaasSubscriptionId: "sub_demo_igreja_nova_vida",
     currentPeriodEnd: new Date("2026-11-01T00:00:00.000Z"),
   },
 ];
 
 type SeedTicket = {
   id: string;
-  tenantKey: string;
+  clientKey: string;
   productSlug: string;
   title: string;
   description: string;
@@ -139,8 +118,8 @@ type SeedTicket = {
 const tickets: SeedTicket[] = [
   {
     id: "seed-ticket-vida-plena-001",
-    tenantKey: "vida-plena",
-    productSlug: "bc-health",
+    clientKey: "vida-plena",
+    productSlug: "britoscode-health",
     title: "Erro ao emitir relatório de atendimentos",
     description:
       "O relatório mensal de atendimentos retorna erro 500 ao filtrar por convênio.",
@@ -149,7 +128,7 @@ const tickets: SeedTicket[] = [
   },
   {
     id: "seed-ticket-aurora-001",
-    tenantKey: "atelie-aurora",
+    clientKey: "atelie-aurora",
     productSlug: "bcmodas",
     title: "Dúvida sobre ficha técnica de estamparia",
     description:
@@ -158,46 +137,123 @@ const tickets: SeedTicket[] = [
     priority: "MEDIUM",
   },
   {
-    id: "seed-ticket-bem-estar-001",
-    tenantKey: "rede-bem-estar",
-    productSlug: "bctech-core",
-    title: "Segunda via de cobrança",
+    id: "seed-ticket-horizonte-001",
+    clientKey: "construtora-horizonte",
+    productSlug: "matcom",
+    title: "Pedido duplicado no checkout B2B",
     description:
-      "Solicitamos a segunda via da fatura em atraso para regularização do contrato.",
+      "Um pedido foi registrado duas vezes após o cliente atualizar a página de pagamento.",
     status: "OPEN",
     priority: "HIGH",
+  },
+  {
+    id: "seed-ticket-igreja-001",
+    clientKey: "igreja-nova-vida",
+    productSlug: "atos-office",
+    title: "Relatório de células por líder",
+    description:
+      "Solicitamos um relatório mensal com a participação das células por líder e por bairro.",
+    status: "RESOLVED",
+    priority: "LOW",
+  },
+];
+
+type SeedLead = {
+  id: string;
+  name: string;
+  email: string;
+  phone: string;
+  company: string;
+  message: string;
+  status: "NEW" | "CONTACTED" | "QUALIFIED" | "CONVERTED" | "LOST";
+  productSlug: string;
+};
+
+const leads: SeedLead[] = [
+  {
+    id: "seed-lead-rede-bem-estar",
+    name: "Marina Costa",
+    email: "marina@redebemestar.example",
+    phone: "(11) 98888-1111",
+    company: "Rede Bem-Estar",
+    message: "Queremos avaliar o BritosCode Health para três unidades.",
+    status: "CONTACTED",
+    productSlug: "britoscode-health",
+  },
+  {
+    id: "seed-lead-monte-carlo",
+    name: "Rafael Lima",
+    email: "rafael@montecarlo.example",
+    phone: "(11) 97777-2222",
+    company: "Confecção Monte Carlo",
+    message: "Precisamos integrar produção e estoque no BCModas.",
+    status: "NEW",
+    productSlug: "bcmodas",
+  },
+  {
+    id: "seed-lead-horizonte",
+    name: "Camila Duarte",
+    email: "camila@horizonte.example",
+    phone: "(11) 96666-3333",
+    company: "Horizonte Materiais",
+    message: "Interesse no PDV e no controle de estoque do MatCom.",
+    status: "QUALIFIED",
+    productSlug: "matcom",
+  },
+  {
+    id: "seed-lead-caminho-da-graca",
+    name: "Samuel Rocha",
+    email: "samuel@caminhodagraca.example",
+    phone: "(11) 95555-4444",
+    company: "Igreja Caminho da Graça",
+    message: "Queremos organizar a secretaria e o controle de células no Atos Office.",
+    status: "NEW",
+    productSlug: "atos-office",
   },
 ];
 
 async function seedProducts() {
   const records = new Map<string, string>();
 
-  for (const product of products) {
-    const record = await prisma.saasProduct.upsert({
+  for (const product of PRODUCTS) {
+    const record = await prisma.product.upsert({
       where: { slug: product.slug },
-      update: { ...product },
-      create: { ...product },
+      update: {
+        name: product.name,
+        description: product.description,
+        status: product.status,
+        demoUrl: product.demoUrl,
+        repositoryUrl: product.repositoryUrl,
+      },
+      create: {
+        slug: product.slug,
+        name: product.name,
+        description: product.description,
+        status: product.status,
+        demoUrl: product.demoUrl,
+        repositoryUrl: product.repositoryUrl,
+      },
     });
 
     records.set(product.slug, record.id);
-    console.log(`✔ Produto sincronizado: ${product.name} (${product.slug})`);
+    console.log(`✔ Sistema sincronizado: ${product.name} (${product.slug})`);
   }
 
   return records;
 }
 
-async function seedTenants() {
+async function seedClients() {
   const records = new Map<string, string>();
 
-  for (const tenant of tenants) {
-    const record = await prisma.tenant.upsert({
-      where: { document: tenant.document },
-      update: { name: tenant.name },
-      create: { name: tenant.name, document: tenant.document },
+  for (const client of clients) {
+    const record = await prisma.client.upsert({
+      where: { document: client.document },
+      update: { name: client.name },
+      create: { name: client.name, document: client.document },
     });
 
-    records.set(tenant.key, record.id);
-    console.log(`✔ Tenant sincronizado: ${tenant.name}`);
+    records.set(client.key, record.id);
+    console.log(`✔ Cliente sincronizado: ${client.name}`);
   }
 
   return records;
@@ -205,21 +261,23 @@ async function seedTenants() {
 
 async function seedSubscriptions(
   productIds: Map<string, string>,
-  tenantIds: Map<string, string>,
+  clientIds: Map<string, string>,
 ) {
   for (const subscription of subscriptions) {
-    const tenantId = tenantIds.get(subscription.tenantKey);
-    const saasProductId = productIds.get(subscription.productSlug);
+    const clientId = clientIds.get(subscription.clientKey);
+    const productId = productIds.get(subscription.productSlug);
 
-    if (!tenantId || !saasProductId) {
-      throw new Error(`Referência inválida no seed da assinatura ${subscription.id}`);
+    if (!clientId || !productId) {
+      throw new Error(
+        `Referência inválida no seed da assinatura ${subscription.id}`,
+      );
     }
 
     await prisma.subscription.upsert({
       where: { id: subscription.id },
       update: {
-        tenantId,
-        saasProductId,
+        clientId,
+        productId,
         planName: subscription.planName,
         amount: subscription.amount,
         status: subscription.status,
@@ -229,8 +287,8 @@ async function seedSubscriptions(
       },
       create: {
         id: subscription.id,
-        tenantId,
-        saasProductId,
+        clientId,
+        productId,
         planName: subscription.planName,
         amount: subscription.amount,
         status: subscription.status,
@@ -246,21 +304,23 @@ async function seedSubscriptions(
 
 async function seedTickets(
   productIds: Map<string, string>,
-  tenantIds: Map<string, string>,
+  clientIds: Map<string, string>,
 ) {
   for (const ticket of tickets) {
-    const tenantId = tenantIds.get(ticket.tenantKey);
-    const saasProductId = productIds.get(ticket.productSlug);
+    const clientId = clientIds.get(ticket.clientKey);
+    const productId = productIds.get(ticket.productSlug);
 
-    if (!tenantId || !saasProductId) {
-      throw new Error(`Referência inválida no seed do chamado ${ticket.id}`);
+    if (!clientId || !productId) {
+      throw new Error(
+        `Referência inválida no seed do chamado ${ticket.id}`,
+      );
     }
 
     await prisma.ticket.upsert({
       where: { id: ticket.id },
       update: {
-        tenantId,
-        saasProductId,
+        clientId,
+        productId,
         title: ticket.title,
         description: ticket.description,
         status: ticket.status,
@@ -268,8 +328,8 @@ async function seedTickets(
       },
       create: {
         id: ticket.id,
-        tenantId,
-        saasProductId,
+        clientId,
+        productId,
         title: ticket.title,
         description: ticket.description,
         status: ticket.status,
@@ -281,12 +341,78 @@ async function seedTickets(
   }
 }
 
+async function seedLeads(productIds: Map<string, string>) {
+  for (const lead of leads) {
+    const productId = productIds.get(lead.productSlug);
+
+    if (!productId) {
+      throw new Error(`Referência inválida no seed do lead ${lead.id}`);
+    }
+
+    await prisma.lead.upsert({
+      where: { id: lead.id },
+      update: {
+        name: lead.name,
+        email: lead.email,
+        phone: lead.phone,
+        company: lead.company,
+        message: lead.message,
+        status: lead.status,
+        productId,
+      },
+      create: {
+        id: lead.id,
+        name: lead.name,
+        email: lead.email,
+        phone: lead.phone,
+        company: lead.company,
+        message: lead.message,
+        status: lead.status,
+        productId,
+      },
+    });
+
+    console.log(`✔ Lead sincronizado: ${lead.id}`);
+  }
+}
+
+async function seedAdminUser() {
+  const email = process.env.ADMIN_EMAIL?.trim().toLowerCase();
+  const password = process.env.ADMIN_PASSWORD;
+
+  if (!email && !password) {
+    console.log(
+      "ℹ Usuário admin não criado: defina ADMIN_EMAIL e ADMIN_PASSWORD para habilitar o acesso ao /admin.",
+    );
+    return;
+  }
+
+  if (!email || !password || password.length < 12) {
+    throw new Error(
+      "ADMIN_EMAIL e ADMIN_PASSWORD devem estar definidos; a senha precisa ter pelo menos 12 caracteres.",
+    );
+  }
+
+  const name = process.env.ADMIN_NAME?.trim() || "Administrador BCTech";
+  const passwordHash = await hashPassword(password);
+
+  await prisma.user.upsert({
+    where: { email },
+    update: { name, passwordHash, role: "ADMIN" },
+    create: { email, name, passwordHash, role: "ADMIN" },
+  });
+
+  console.log(`✔ Administrador sincronizado: ${email}`);
+}
+
 async function main() {
   const productIds = await seedProducts();
-  const tenantIds = await seedTenants();
+  const clientIds = await seedClients();
 
-  await seedSubscriptions(productIds, tenantIds);
-  await seedTickets(productIds, tenantIds);
+  await seedSubscriptions(productIds, clientIds);
+  await seedTickets(productIds, clientIds);
+  await seedLeads(productIds);
+  await seedAdminUser();
 }
 
 main()

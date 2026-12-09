@@ -1,6 +1,5 @@
-import Link from "next/link";
 import type { ComponentType, ReactNode } from "react";
-import { Bell, LogOut } from "lucide-react";
+import { LogOut } from "lucide-react";
 
 import { Brand } from "@/components/brand";
 import { cn } from "@/lib/utils";
@@ -84,14 +83,16 @@ export function DashboardShell({
               </p>
               <p className="truncate text-xs text-zinc-500">{user.role}</p>
             </div>
-            <Link
-              href="/"
-              aria-label="Sair do painel"
-              title="Sair"
-              className="rounded-lg p-1.5 text-zinc-500 transition-colors hover:bg-zinc-800 hover:text-zinc-200"
-            >
-              <LogOut className="size-4" aria-hidden="true" />
-            </Link>
+            <form action="/admin/logout" method="post">
+              <button
+                type="submit"
+                aria-label="Encerrar sessão"
+                title="Sair"
+                className="rounded-lg p-1.5 text-zinc-500 transition-colors hover:bg-zinc-800 hover:text-zinc-200"
+              >
+                <LogOut className="size-4" aria-hidden="true" />
+              </button>
+            </form>
           </div>
         </div>
       </aside>
@@ -115,17 +116,17 @@ export function DashboardShell({
                   {badge}
                 </span>
               ) : null}
-              <span className="hidden items-center gap-1.5 rounded-full border border-accent/30 bg-accent/10 px-2.5 py-1 text-[11px] font-medium text-accent sm:inline-flex">
-                <span className="size-1.5 animate-pulse rounded-full bg-accent" />
-                Operacional
-              </span>
-              <button
-                type="button"
-                aria-label="Notificações"
-                className="rounded-lg border border-zinc-800 bg-surface/70 p-2 text-zinc-400 transition-colors hover:border-zinc-700 hover:text-zinc-100"
-              >
-                <Bell className="size-4" aria-hidden="true" />
-              </button>
+              <form action="/admin/logout" method="post">
+                <button
+                  type="submit"
+                  aria-label="Encerrar sessão"
+                  title="Sair"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-800 bg-surface/70 px-2.5 py-2 text-xs text-zinc-400 transition-colors hover:border-zinc-700 hover:text-zinc-100"
+                >
+                  <LogOut className="size-4" aria-hidden="true" />
+                  Sair
+                </button>
+              </form>
               <span className="grid size-9 place-items-center rounded-full bg-gradient-to-br from-brand to-accent text-xs font-semibold text-white lg:hidden">
                 {user.initials}
               </span>

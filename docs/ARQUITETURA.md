@@ -2,9 +2,10 @@
 
 ## Visão geral
 
-O BCTech é uma aplicação **full-stack monolítica modular** baseada no App Router do
-Next.js 15. A camada de apresentação e as rotas de servidor vivem no mesmo projeto,
-enquanto o acesso a dados é isolado pelo Prisma ORM.
+O BCTech é uma aplicação **full-stack monolítica modular** da **BritosCode
+Tech**, baseada no App Router do Next.js 15. A apresentação, as Server Actions e
+as rotas protegidas vivem no mesmo projeto, enquanto o acesso a dados é isolado
+pelo Prisma ORM.
 
 ```
 Navegador
@@ -12,11 +13,14 @@ Navegador
    ▼
 Next.js 15 (App Router / React Server Components)
    │
-   ├── src/app          → rotas, layouts e páginas
-   ├── src/lib          → utilitários e integrações (Supabase, Prisma, cn)
+   ├── src/app          → rotas, layouts, login e painel
+   ├── src/components   → UI reutilizável
+   ├── src/lib/auth     → scrypt + sessão HMAC
+   ├── src/lib/admin    → consultas do painel
+   ├── src/lib/products → catálogo dos quatro sistemas
    │
    ▼
-Prisma ORM ──► PostgreSQL (Supabase)
+Prisma ORM ──► PostgreSQL
 ```
 
 ## Stack
@@ -28,8 +32,8 @@ Prisma ORM ──► PostgreSQL (Supabase)
 | Estilo | Tailwind CSS 4 + `tailwind-merge` + `clsx` |
 | Ícones | `lucide-react` |
 | ORM | Prisma 7 (`prisma-client` generator) |
-| Banco | PostgreSQL (Supabase) |
-| SDK | `@supabase/supabase-js` |
+| Banco | PostgreSQL |
+| Auth | `node:crypto` (`scrypt` + HMAC-SHA256) |
 | Qualidade | ESLint 9 + `eslint-config-next` |
 
 ## Estrutura de pastas
@@ -38,16 +42,37 @@ Prisma ORM ──► PostgreSQL (Supabase)
 .
 ├── docs/                     # Documentação técnica (versionada)
 ├── prisma/
-│   └── schema.prisma         # Modelos e datasource
+│   ├── schema.prisma         # Modelos e datasource
+│   ├── seed.ts               # Seed idempotente
+│   └── migrations/           # Histórico de migrations
 ├── public/                   # Assets estáticos
+├── public/                   # Assets estáticos (inclui og.png)
 ├── src/
-│   ├── app/                  # App Router
+│   ├── app/
+│   │   ├── acesso/           # Acesso rápido aos sistemas
+│   │   ├── actions/          # Server Actions de leads
+│   │   ├── admin/
+│   │   │   ├── (painel)/     # Rotas protegidas
+│   │   │   ├── login/        # Login próprio
+│   │   │   └── logout/       # Limpeza da sessão
+│   │   ├── sistemas/[slug]/  # Páginas comerciais por sistema
 │   │   ├── globals.css
 │   │   ├── layout.tsx        # Layout raiz e metadados
-│   │   └── page.tsx          # Página inicial
+│   │   ├── manifest.ts
+│   │   ├── page.tsx          # Vitrine comercial
+│   │   ├── robots.ts
+│   │   └── sitemap.ts
+│   ├── components/           # Brand, header, footer, formulário e cards
 │   ├── generated/            # Prisma Client gerado (ignorado no Git)
 │   └── lib/
-│       └── utils.ts          # Utilitário cn()
+│       ├── admin/            # Consultas do painel
+│       ├── auth/             # password.ts e session.ts
+│       ├── leads.ts          # Validação e mensagem do WhatsApp
+│       ├── prisma.ts         # Client e conexão sem fallback silencioso
+│       ├── products.ts       # Catálogo dos quatro sistemas
+│       ├── seo.ts            # Canonical, Open Graph e Twitter
+│       ├── site.ts           # Marca, URL e contatos
+│       └── utils.ts          # cn(), formatCurrency(), formatDate()
 ├── .env.example              # Referência de variáveis (versionado)
 ├── .gitignore
 ├── next.config.ts
@@ -55,19 +80,88 @@ Prisma ORM ──► PostgreSQL (Supabase)
 └── tsconfig.json
 ```
 
+## Domínio
+
+| Modelo | Papel |
+| --- | --- |
+| `User` | Identidade e acesso ao `/admin` |
+| `Product` | Catálogo dos quatro sistemas |
+| `Client` | Empresa que contrata sistemas |
+| `Lead` | Contato comercial do funil |
+| `Subscription` | Contrato e billing por sistema |
+| `Ticket` | Suporte de um cliente sobre um sistema |
+
+O catálogo público em `src/lib/products.ts` é a fonte única para a vitrine,
+páginas de detalhe, formulário e seed. O banco continua sendo a fonte
+operacional de assinaturas, clientes, leads e chamados.
+
+## Rotas públicas
+
+| Rota | Conteúdo |
+| --- | --- |
+| `/` | Vitrine comercial, proposta de valor, sistemas, FAQ e formulário |
+| `/sistemas/[slug]` | Detalhe do sistema, benefícios, recursos e demonstração |
+| `/acesso` | Links rápidos para os sistemas já contratados |
+| `/sitemap.xml` | Sitemap com as rotas públicas |
+| `/robots.txt` | Regras de indexação, com `/admin` bloqueado |
+| `/manifest.webmanifest` | Metadados de instalação |
+
+O `/admin` permanece apenas como rota operacional, sem link no header ou no
+rodapé público.
+
+## Captação de leads
+
+1. O visitante preenche o formulário na vitrine ou na página do sistema.
+2. A Server Action `submitLeadAction` valida os campos e grava em `Lead` via
+   Prisma.
+3. Se o PostgreSQL falhar, a ação retorna erro explícito e nenhum sucesso é
+   exibido.
+4. Após a gravação, a ação redireciona para o WhatsApp configurado em
+   `NEXT_PUBLIC_WHATSAPP_NUMBER` com a mensagem formatada.
+5. Sem número configurado, o lead permanece salvo e o usuário recebe uma
+   confirmação sem redirecionamento.
+
+## Autenticação
+
+- **Senha:** `scrypt` com salt aleatório e parâmetros versionados no próprio
+  hash (`scrypt$N$r$p$salt$hash`).
+- **Sessão:** payload JSON + assinatura HMAC-SHA256 em cookie `HttpOnly`,
+  `SameSite=Lax`, `Secure` em produção e validade de 8 horas.
+- **Autorização:** o layout protegido do `/admin` valida a sessão e exige
+  `role = ADMIN`.
+- **Falha fechada:** sem `AUTH_SECRET` ou `DATABASE_URL`, o login é bloqueado
+  com erro explícito.
+- **Logout:** rota `POST /admin/logout` remove o cookie e redireciona para o
+  login.
+
 ## Convenções
 
 - **Alias de importação:** `@/*` aponta para `src/*`.
 - **Componentes:** React Server Components por padrão; use `"use client"` apenas
   quando houver interatividade.
+- **Tema:** o modo claro é o padrão. O `ThemeToggle` alterna para o modo escuro,
+  salva a escolha em `localStorage` (`bctech-theme`) e um script
+  `beforeInteractive` aplica a classe antes da pintura, sem flicker.
+- **Identidade:** a logo fica em `public/logo-bc.jpeg`; favicon e apple-icon são
+  derivados dela em `src/app/`.
 - **Utilitário de classes:** sempre use `cn()` em vez de concatenar strings.
 - **Acesso a dados:** concentre consultas no servidor (Server Components, Server
   Actions ou Route Handlers). Nunca exponha segredos com prefixo `NEXT_PUBLIC_`.
+- **Mutações:** falhem explicitamente. Não existe fallback para dados mock.
 - **Nomenclatura:** arquivos em `kebab-case`, componentes em `PascalCase`.
 
 ## Fluxo de desenvolvimento
 
 1. Crie a branch a partir de `main`: `git switch -c feat/minha-feature`.
 2. Desenvolva com `npm run dev`.
-3. Valide com `npm run lint` e `npm run typecheck`.
+3. Valide com `npm run lint`, `npm run typecheck` e `npm run build`.
 4. Abra o Pull Request para `main`.
+
+## Decisões removidas
+
+- Portal do cliente (`/portal`) — substituído pelo atendimento direto e pelo
+  painel administrativo.
+- Sandboxes de demonstração e cron de reset — removidos do domínio e da
+  operação.
+- Supabase Auth/Storage e o SDK `@supabase/supabase-js` — a autenticação é
+  própria e o banco é acessado exclusivamente via Prisma.

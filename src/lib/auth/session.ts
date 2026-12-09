@@ -1,0 +1,164 @@
+import { createHmac, timingSafeEqual } from "node:crypto";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+
+export const SESSION_COOKIE_NAME = "bctech_admin_session";
+export const SESSION_COOKIE_PATH = "/admin";
+export const SESSION_MAX_AGE_SECONDS = 60 * 60 * 8;
+
+export type SessionRole = "ADMIN" | "CLIENT";
+
+export type AdminSession = {
+  sub: string;
+  email: string;
+  name: string;
+  role: SessionRole;
+  iat: number;
+  exp: number;
+};
+
+type SessionPayload = AdminSession;
+
+function getAuthSecret(): string {
+  const secret = process.env.AUTH_SECRET;
+
+  if (!secret || secret.length < 32) {
+    throw new Error(
+      "AUTH_SECRET ausente ou com menos de 32 caracteres. Configure uma chave forte no .env.",
+    );
+  }
+
+  return secret;
+}
+
+export function isAuthConfigured(): boolean {
+  return Boolean(process.env.AUTH_SECRET && process.env.AUTH_SECRET.length >= 32);
+}
+
+function encodeBase64Url(value: string): string {
+  return Buffer.from(value, "utf8").toString("base64url");
+}
+
+function decodeBase64Url(value: string): string {
+  return Buffer.from(value, "base64url").toString("utf8");
+}
+
+function sign(payload: string, secret: string): string {
+  return createHmac("sha256", secret).update(payload).digest("base64url");
+}
+
+function isSessionPayload(value: unknown, now: number): value is SessionPayload {
+  if (!value || typeof value !== "object") {
+    return false;
+  }
+
+  const payload = value as Record<string, unknown>;
+
+  return (
+    typeof payload.sub === "string" &&
+    payload.sub.length > 0 &&
+    typeof payload.email === "string" &&
+    payload.email.length > 0 &&
+    typeof payload.name === "string" &&
+    payload.name.length > 0 &&
+    (payload.role === "ADMIN" || payload.role === "CLIENT") &&
+    typeof payload.iat === "number" &&
+    Number.isFinite(payload.iat) &&
+    typeof payload.exp === "number" &&
+    Number.isFinite(payload.exp) &&
+    payload.exp > now &&
+    payload.iat <= payload.exp
+  );
+}
+
+export function createSessionToken(
+  user: { id: string; email: string; name: string; role: SessionRole },
+  now = Date.now(),
+): string {
+  const issuedAt = Math.floor(now / 1000);
+  const payload: SessionPayload = {
+    sub: user.id,
+    email: user.email,
+    name: user.name,
+    role: user.role,
+    iat: issuedAt,
+    exp: issuedAt + SESSION_MAX_AGE_SECONDS,
+  };
+
+  const encodedPayload = encodeBase64Url(JSON.stringify(payload));
+  const signature = sign(encodedPayload, getAuthSecret());
+
+  return `${encodedPayload}.${signature}`;
+}
+
+export function verifySessionToken(
+  token: string,
+  now = Date.now(),
+): AdminSession | null {
+  const [encodedPayload, providedSignature] = token.split(".");
+
+  if (!encodedPayload || !providedSignature) {
+    return null;
+  }
+
+  try {
+    const expectedSignature = sign(encodedPayload, getAuthSecret());
+    const expected = Buffer.from(expectedSignature, "utf8");
+    const provided = Buffer.from(providedSignature, "utf8");
+
+    if (
+      expected.length !== provided.length ||
+      !timingSafeEqual(expected, provided)
+    ) {
+      return null;
+    }
+
+    const payload: unknown = JSON.parse(decodeBase64Url(encodedPayload));
+
+    return isSessionPayload(payload, Math.floor(now / 1000)) ? payload : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function getAdminSession(): Promise<AdminSession | null> {
+  if (!isAuthConfigured()) {
+    return null;
+  }
+
+  const cookieStore = await cookies();
+  const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
+
+  if (!token) {
+    return null;
+  }
+
+  return verifySessionToken(token);
+}
+
+export async function requireAdminSession(): Promise<AdminSession> {
+  const session = await getAdminSession();
+
+  if (!session || session.role !== "ADMIN") {
+    redirect("/admin/login");
+  }
+
+  return session;
+}
+
+export async function setAdminSessionCookie(token: string): Promise<void> {
+  const cookieStore = await cookies();
+
+  cookieStore.set(SESSION_COOKIE_NAME, token, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: SESSION_COOKIE_PATH,
+    maxAge: SESSION_MAX_AGE_SECONDS,
+  });
+}
+
+export async function clearAdminSessionCookie(): Promise<void> {
+  const cookieStore = await cookies();
+  cookieStore.delete(SESSION_COOKIE_NAME);
+}

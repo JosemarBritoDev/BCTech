@@ -7,6 +7,7 @@
 | Node.js | 20 LTS |
 | npm | 10 |
 | Git | 2.40 |
+| PostgreSQL | 14 |
 
 ## Instalação
 
@@ -15,8 +16,33 @@ npm install
 cp .env.example .env
 ```
 
-Preencha o `.env` com a connection string do PostgreSQL/Supabase e as chaves do
-Supabase. O arquivo `.env` é ignorado pelo Git.
+Preencha o `.env` com a connection string do PostgreSQL e com um `AUTH_SECRET`
+forte. O arquivo `.env` é ignorado pelo Git.
+
+```bash
+# gerar o segredo da sessão administrativa
+openssl rand -base64 48
+```
+
+## Banco e administrador
+
+```bash
+npx prisma migrate dev
+npm run db:generate
+npm run db:seed
+```
+
+Para o seed criar o administrador, preencha antes:
+
+```env
+ADMIN_NAME="Administrador BCTech"
+ADMIN_EMAIL="admin@britoscode.tech"
+ADMIN_PASSWORD="uma-senha-com-pelo-menos-12-caracteres"
+```
+
+Se `ADMIN_EMAIL` e `ADMIN_PASSWORD` estiverem em branco, o seed não cria nem
+altera nenhum usuário. Depois do primeiro seed, remova `ADMIN_PASSWORD` do
+ambiente de produção.
 
 ## Execução
 
@@ -28,17 +54,44 @@ npm run lint       # ESLint
 npm run typecheck  # TypeScript sem emitir arquivos
 ```
 
+O painel fica em **http://localhost:3000/admin**. O login exige:
+
+- `AUTH_SECRET` com pelo menos 32 caracteres;
+- `DATABASE_URL` válida;
+- um usuário com `role = ADMIN` criado pelo seed.
+
+As páginas públicas ficam em `/`, `/sistemas/[slug]` e `/acesso`.
+
 ## Variáveis de ambiente
 
 | Variável | Escopo | Obrigatória | Descrição |
 | --- | --- | --- | --- |
 | `DATABASE_URL` | servidor | sim | Connection string PostgreSQL usada pelo Prisma |
-| `NEXT_PUBLIC_SUPABASE_URL` | browser/servidor | sim | URL do projeto Supabase |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | browser/servidor | sim | Chave anônima pública do Supabase |
-| `SUPABASE_SERVICE_ROLE_KEY` | servidor | não | Chave administrativa (nunca expor no client) |
+| `NEXT_PUBLIC_SITE_URL` | público | recomendada | URL final do site para canonical, sitemap e Open Graph. Fallback: `http://localhost:3000` |
+| `NEXT_PUBLIC_WHATSAPP_NUMBER` | público | opcional | WhatsApp comercial com DDI + DDD + número, somente dígitos. Padrão: `5511925191453` |
+| `AUTH_SECRET` | servidor | sim (admin) | Segredo HMAC da sessão, mínimo 32 caracteres |
+| `ADMIN_NAME` | servidor | não | Nome do administrador criado pelo seed |
+| `ADMIN_EMAIL` | servidor | não | E-mail do administrador criado pelo seed |
+| `ADMIN_PASSWORD` | servidor | não | Senha do administrador (mínimo 12 caracteres) |
+
+Para o formulário de leads, configure:
+
+```env
+# Enquanto o domínio não estiver registrado, use o fallback local.
+NEXT_PUBLIC_SITE_URL="http://localhost:3000"
+NEXT_PUBLIC_WHATSAPP_NUMBER="5511925191453"
+```
+
+O WhatsApp oficial da BCTech é **(11) 92519-1453**. Quando
+`NEXT_PUBLIC_WHATSAPP_NUMBER` não é informado, esse número é usado como padrão.
+Sem número válido, o lead é salvo no PostgreSQL, mas não há redirecionamento.
+O e-mail oficial é `operacional.bctech@gmail.com`.
+
+Não há mais variáveis do Supabase, `CRON_SECRET` ou sandboxes.
 
 ## Git
 
 - Remoto: `origin` → https://github.com/JosemarBritoDev/BCTech.git
 - Branch principal: `main`
-- `docs/` é versionado; `node_modules/`, `.next/`, `.env` e `src/generated/` não são.
+- `docs/` é versionado; `node_modules/`, `.next/`, `.env` e `src/generated/` não
+  são.

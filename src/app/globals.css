@@ -1,12 +1,64 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Tema claro é o padrão. O tema escuro é ativado pela classe `.dark`
+ * no elemento <html>, aplicada pelo botão de alternância e pelo script
+ * de inicialização (sem flicker).
+ */
 :root {
+  color-scheme: light;
+
+  --background: #f4f5f7;
+  --foreground: #17171c;
+  --surface: #ffffff;
+  --surface-elevated: #edeff3;
+  --brand: #7c3aed;
+  --accent: #047857;
+
+  --grid-line: rgba(23, 23, 28, 0.06);
+  --scrollbar-thumb: #d4d4d8;
+  --selection-bg: rgba(124, 58, 237, 0.22);
+  --selection-fg: #2e1065;
+}
+
+.dark {
+  color-scheme: dark;
+
   --background: #09090b;
   --foreground: #fafafa;
   --surface: #0d0b18;
   --surface-elevated: #131022;
   --brand: #a855f7;
   --accent: #10b981;
+
+  --grid-line: rgba(63, 63, 70, 0.35);
+  --scrollbar-thumb: #3f3f46;
+  --selection-bg: rgba(168, 85, 247, 0.35);
+  --selection-fg: #ffffff;
+}
+
+/*
+ * No tema claro a escala de cinzas é invertida. Assim os componentes
+ * existentes (text-zinc-50, border-zinc-800, bg-zinc-900...) mantêm a
+ * hierarquia visual com alto contraste sem duplicar classes.
+ */
+:root:not(.dark) {
+  --color-zinc-50: #17171c;
+  --color-zinc-100: #24242b;
+  --color-zinc-200: #37373f;
+  --color-zinc-300: #4a4a54;
+  --color-zinc-400: #5d5d68;
+  --color-zinc-500: #71717c;
+  --color-zinc-600: #85858f;
+  --color-zinc-700: #d1d3d8;
+  --color-zinc-800: #e3e5e9;
+  --color-zinc-900: #f0f1f4;
+  --color-zinc-950: #ffffff;
+
+  --color-fuchsia-300: #a21caf;
+  --color-fuchsia-400: #c026d3;
 }
 
 @theme inline {
@@ -20,10 +72,6 @@
   --font-mono: var(--font-geist-mono);
 }
 
-html {
-  color-scheme: dark;
-}
-
 body {
   background-color: var(--background);
   color: var(--foreground);
@@ -31,8 +79,8 @@ body {
 }
 
 ::selection {
-  background-color: color-mix(in srgb, var(--brand) 35%, transparent);
-  color: #fff;
+  background-color: var(--selection-bg);
+  color: var(--selection-fg);
 }
 
 :focus-visible {
@@ -42,5 +90,35 @@ body {
 
 * {
   scrollbar-width: thin;
-  scrollbar-color: #3f3f46 transparent;
+  scrollbar-color: var(--scrollbar-thumb) transparent;
+}
+
+/* Grade decorativa que acompanha o tema. */
+.bg-grid-pattern {
+  background-image:
+    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+  background-size: 64px 64px;
+}
+
+@keyframes panel-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-panel-enter {
+  animation: panel-enter 320ms ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-panel-enter {
+    animation: none;
+  }
 }

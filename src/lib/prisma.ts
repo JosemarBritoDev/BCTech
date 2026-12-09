@@ -6,8 +6,7 @@ const connectionString = process.env.DATABASE_URL;
 
 /**
  * Indica se existe uma DATABASE_URL configurada.
- * A URL pode existir e ainda assim o banco estar indisponível — por isso as
- * consultas sempre passam por `queryDatabase`, que trata falhas de conexão.
+ * A ausência da variável é tratada como erro explícito nas operações de banco.
  */
 export const isDatabaseConfigured = Boolean(connectionString);
 
@@ -26,7 +25,7 @@ function createPrismaClient() {
 
   return new PrismaClient({
     adapter,
-    log: process.env.NODE_ENV === "development" ? ["warn"] : [],
+    log: process.env.NODE_ENV === "development" ? ["warn", "error"] : ["error"],
   });
 }
 
@@ -48,34 +47,17 @@ export function getPrismaClient(): PrismaClient | null {
 }
 
 /**
- * Executa uma consulta com fallback seguro: se o banco não estiver
- * configurado ou a conexão falhar, retorna `null` para que a camada de
- * Server Actions use os dados de demonstração.
+ * Obriga a existência de uma conexão configurada. Use em mutações e consultas
+ * críticas para falhar de forma explícita, nunca com dados de demonstração.
  */
-export async function queryDatabase<T>(
-  operation: (client: PrismaClient) => Promise<T>,
-): Promise<T | null> {
+export function requirePrismaClient(): PrismaClient {
   const client = getPrismaClient();
 
   if (!client) {
-    return null;
-  }
-
-  try {
-    return await operation(client);
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    const summary =
-      message
-        .split("\n")
-        .map((line) => line.trim())
-        .filter(Boolean)
-        .at(-1) ?? message;
-
-    console.warn(
-      `[prisma] Consulta indisponível, usando fallback de demonstração: ${summary}`,
+    throw new Error(
+      "Banco de dados não configurado. Defina DATABASE_URL antes de continuar.",
     );
-
-    return null;
   }
+
+  return client;
 }

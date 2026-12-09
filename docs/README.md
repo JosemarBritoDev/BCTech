@@ -1,6 +1,7 @@
-# Documentação Técnica — BCTech / BritosCode HQ
+# Documentação Técnica — BCTech / BritosCode Tech
 
-Esta pasta concentra a documentação técnica do ecossistema **BCTech / BritosCode HQ**.
+Esta pasta concentra a documentação técnica do ecossistema **BCTech / BritosCode
+Tech**.
 
 > ✅ O diretório `docs/` **é versionado no Git**. Não adicione `docs/` ao `.gitignore`.
 
@@ -8,16 +9,18 @@ Esta pasta concentra a documentação técnica do ecossistema **BCTech / BritosC
 
 | Documento | Conteúdo |
 | --- | --- |
-| [AGENTS.md](./AGENTS.md) | Papéis e diretrizes dos agentes de IA (Architect, Prisma DB, UI, DevOps) |
-| [DATABASE_SCHEMA.md](./DATABASE_SCHEMA.md) | Especificação completa das entidades, enums e índices |
-| [SANDBOX_DEMO.md](./SANDBOX_DEMO.md) | Arquitetura dos sandboxes de demonstração e reset via cron |
-| [ARQUITETURA.md](./ARQUITETURA.md) | Visão geral da arquitetura, stack, estrutura de pastas e convenções |
-| [BANCO-DE-DADOS.md](./BANCO-DE-DADOS.md) | Prisma, schema, migrations e integração com Supabase |
+| [AGENTS.md](./AGENTS.md) | Papéis e diretrizes dos agentes de IA |
+| [DATABASE_SCHEMA.md](./DATABASE_SCHEMA.md) | Especificação das entidades, enums e índices |
+| [ARQUITETURA.md](./ARQUITETURA.md) | Visão geral da arquitetura, stack e convenções |
+| [BANCO-DE-DADOS.md](./BANCO-DE-DADOS.md) | Prisma, migrations, seed e PostgreSQL |
 | [AMBIENTE.md](./AMBIENTE.md) | Pré-requisitos, variáveis de ambiente e execução local |
 
 ## Contexto
 
-- **Organização:** BritosCode.tech
-- **Produto:** BCTech / BritosCode HQ
+- **Empresa:** BritosCode Tech
+- **Produto:** BCTech
+- **Sistemas:** Atos Office, MatCom, BritosCode Health e BCModas
+- **WhatsApp:** (11) 92519-1453
+- **E-mail:** operacional.bctech@gmail.com
 - **Repositório:** https://github.com/JosemarBritoDev/BCTech
 - **Branch principal:** `main`

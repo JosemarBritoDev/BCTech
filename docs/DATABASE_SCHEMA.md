@@ -1,45 +1,36 @@
 # Especificação do Banco de Dados
 
-Schema oficial do ecossistema **BCTech / BritosCode HQ** em PostgreSQL (Supabase),
-modelado com **Prisma 7**.
+Schema oficial do **BCTech / BritosCode Tech** em PostgreSQL, modelado com
+**Prisma 7**.
 
 - Arquivo fonte: [`prisma/schema.prisma`](../prisma/schema.prisma)
 - Configuração: [`prisma.config.ts`](../prisma.config.ts)
 - Seed: [`prisma/seed.ts`](../prisma/seed.ts)
+- Migration inicial: `prisma/migrations/20261209120000_init`
 - Client gerado: `src/generated/prisma` (ignorado no Git)
 
 ## Diagrama de entidades
 
 ```mermaid
 erDiagram
-    User ||--o{ Account : "possui"
-    Tenant ||--o{ Subscription : "contrata"
-    SaasProduct ||--o{ Subscription : "vendido em"
-    SaasProduct ||--o{ DemoSandbox : "gera"
-    Tenant ||--o{ Ticket : "abre"
-    SaasProduct ||--o{ Ticket : "recebe"
+    Product ||--o{ Subscription : "vendido em"
+    Client ||--o{ Subscription : "contrata"
+    Product ||--o{ Ticket : "recebe"
+    Client ||--o{ Ticket : "abre"
+    Product ||--o{ Lead : "interessa"
 
     User {
         string id PK
         string name
         string email UK
+        string passwordHash
         UserRole role
         string avatarUrl
         datetime createdAt
         datetime updatedAt
     }
 
-    Account {
-        string id PK
-        string userId FK
-        string type
-        string provider
-        string providerAccountId
-        datetime createdAt
-        datetime updatedAt
-    }
-
-    SaasProduct {
+    Product {
         string id PK
         string slug UK
         string name
@@ -51,7 +42,7 @@ erDiagram
         datetime updatedAt
     }
 
-    Tenant {
+    Client {
         string id PK
         string name
         string document UK
@@ -59,12 +50,26 @@ erDiagram
         datetime updatedAt
     }
 
+    Lead {
+        string id PK
+        string name
+        string email
+        string phone
+        string company
+        string message
+        LeadStatus status
+        string productId FK
+        datetime createdAt
+        datetime updatedAt
+    }
+
     Subscription {
         string id PK
-        string tenantId FK
-        string saasProductId FK
+        string clientId FK
+        string productId FK
         SubscriptionStatus status
         string planName
+        decimal amount
         string asaasCustomerId
         string asaasSubscriptionId
         datetime currentPeriodEnd
@@ -72,19 +77,10 @@ erDiagram
         datetime updatedAt
     }
 
-    DemoSandbox {
-        string id PK
-        string saasProductId FK
-        string tenantSlug
-        datetime expiresAt
-        boolean isClean
-        datetime createdAt
-    }
-
     Ticket {
         string id PK
-        string tenantId FK
-        string saasProductId FK
+        string clientId FK
+        string productId FK
         string title
         string description
         TicketStatus status
@@ -99,49 +95,35 @@ erDiagram
 | Enum | Valores | Uso |
 | --- | --- | --- |
 | `UserRole` | `ADMIN`, `CLIENT` | Nível de acesso do usuário |
-| `ProductStatus` | `ACTIVE`, `BETA`, `DEMO` | Estágio de cada produto SaaS |
+| `ProductStatus` | `ACTIVE`, `BETA`, `DEMO` | Estágio de cada sistema |
 | `SubscriptionStatus` | `ACTIVE`, `INACTIVE`, `OVERDUE`, `CANCELLED` | Situação da assinatura |
 | `TicketStatus` | `OPEN`, `IN_PROGRESS`, `RESOLVED` | Andamento do chamado |
 | `TicketPriority` | `LOW`, `MEDIUM`, `HIGH` | Urgência do chamado |
+| `LeadStatus` | `NEW`, `CONTACTED`, `QUALIFIED`, `CONVERTED`, `LOST` | Funil comercial |
 
 ## Entidades
 
 ### `User` → tabela `users`
 
-Representa uma pessoa autenticada no ecossistema.
+Pessoa autenticável no ecossistema. O painel `/admin` exige `role = ADMIN`.
 
 | Campo | Tipo | Regras |
 | --- | --- | --- |
 | `id` | `String` | PK, `cuid()` |
 | `name` | `String` | Obrigatório |
 | `email` | `String` | Único, obrigatório |
+| `passwordHash` | `String` | Hash `scrypt` versionado |
 | `role` | `UserRole` | Default `CLIENT` |
 | `avatarUrl` | `String?` | Opcional |
 | `createdAt` | `DateTime` | Default `now()` |
 | `updatedAt` | `DateTime` | `@updatedAt` |
 
-Relações: `accounts Account[]`.
+O hash segue o formato `scrypt$N$r$p$saltHex$hashHex`, permitindo migrar
+parâmetros sem invalidar credenciais existentes.
 
-### `Account` → tabela `accounts`
+### `Product` → tabela `products`
 
-Vínculo entre um usuário e um provedor externo de identidade (Supabase Auth,
-OAuth, SSO). Permite múltiplos provedores por usuário.
-
-| Campo | Tipo | Regras |
-| --- | --- | --- |
-| `id` | `String` | PK, `cuid()` |
-| `userId` | `String` | FK → `User.id`, `onDelete: Cascade` |
-| `type` | `String` | Default `"oauth"` |
-| `provider` | `String` | Ex.: `supabase`, `google`, `github` |
-| `providerAccountId` | `String` | ID do usuário no provedor |
-| `createdAt` | `DateTime` | Default `now()` |
-| `updatedAt` | `DateTime` | `@updatedAt` |
-
-Restrições: `@@unique([provider, providerAccountId])` e índice em `userId`.
-
-### `SaasProduct` → tabela `saas_products`
-
-Catálogo de produtos do ecossistema (BCModas, BC Health, BCTech Core).
+Catálogo dos quatro sistemas: Atos Office, MatCom, BritosCode Health e BCModas.
 
 | Campo | Tipo | Regras |
 | --- | --- | --- |
@@ -150,16 +132,16 @@ Catálogo de produtos do ecossistema (BCModas, BC Health, BCTech Core).
 | `name` | `String` | Nome comercial |
 | `description` | `String` | Descrição pública |
 | `status` | `ProductStatus` | Default `ACTIVE` |
-| `demoUrl` | `String?` | URL do ambiente de demonstração |
+| `demoUrl` | `String?` | URL do ambiente do produto |
 | `repositoryUrl` | `String?` | Repositório do produto |
 | `createdAt` | `DateTime` | Default `now()` |
 | `updatedAt` | `DateTime` | `@updatedAt` |
 
-Relações: `subscriptions`, `demoSandboxes`, `tickets`.
+Relações: `subscriptions`, `tickets`, `leads`.
 
-### `Tenant` → tabela `tenants`
+### `Client` → tabela `clients`
 
-Cliente/organização que consome um ou mais produtos.
+Empresa que contrata um ou mais sistemas.
 
 | Campo | Tipo | Regras |
 | --- | --- | --- |
@@ -171,53 +153,56 @@ Cliente/organização que consome um ou mais produtos.
 
 Relações: `subscriptions`, `tickets`.
 
-### `Subscription` → tabela `subscriptions`
+### `Lead` → tabela `leads`
 
-Contrato de billing entre tenant e produto, integrado ao **Asaas**.
+Contato comercial interessado em um dos sistemas.
 
 | Campo | Tipo | Regras |
 | --- | --- | --- |
 | `id` | `String` | PK, `cuid()` |
-| `tenantId` | `String` | FK → `Tenant.id`, `onDelete: Cascade` |
-| `saasProductId` | `String` | FK → `SaasProduct.id`, `onDelete: Restrict` |
+| `name` | `String` | Obrigatório |
+| `email` | `String` | Obrigatório, indexado |
+| `phone` | `String?` | Opcional |
+| `company` | `String?` | Opcional |
+| `message` | `String?` | Opcional |
+| `status` | `LeadStatus` | Default `NEW` |
+| `productId` | `String?` | FK → `Product.id`, `onDelete: SetNull` |
+| `createdAt` | `DateTime` | Default `now()` |
+| `updatedAt` | `DateTime` | `@updatedAt` |
+
+Índices: `email`, `status`, `productId`.
+
+### `Subscription` → tabela `subscriptions`
+
+Contrato de billing entre cliente e sistema, com campos de integração Asaas.
+
+| Campo | Tipo | Regras |
+| --- | --- | --- |
+| `id` | `String` | PK, `cuid()` |
+| `clientId` | `String` | FK → `Client.id`, `onDelete: Cascade` |
+| `productId` | `String` | FK → `Product.id`, `onDelete: Restrict` |
 | `status` | `SubscriptionStatus` | Default `ACTIVE` |
 | `planName` | `String` | Nome do plano contratado |
+| `amount` | `Decimal(10,2)` | Default `0` |
 | `asaasCustomerId` | `String?` | ID do cliente no Asaas |
 | `asaasSubscriptionId` | `String?` | ID da assinatura no Asaas |
 | `currentPeriodEnd` | `DateTime?` | Fim do período vigente |
 | `createdAt` | `DateTime` | Default `now()` |
 | `updatedAt` | `DateTime` | `@updatedAt` |
 
-Índices: `tenantId`, `saasProductId`, `status`, `currentPeriodEnd`.
+Índices: `clientId`, `productId`, `status`, `currentPeriodEnd`.
 
-> `Restrict` no produto evita apagar um SaaS que ainda possui assinaturas.
-
-### `DemoSandbox` → tabela `demo_sandboxes`
-
-Instância isolada de demonstração de um produto. Ver
-[`SANDBOX_DEMO.md`](./SANDBOX_DEMO.md).
-
-| Campo | Tipo | Regras |
-| --- | --- | --- |
-| `id` | `String` | PK, `cuid()` |
-| `saasProductId` | `String` | FK → `SaasProduct.id`, `onDelete: Cascade` |
-| `tenantSlug` | `String` | Identificador do sandbox (URL/subdomínio) |
-| `expiresAt` | `DateTime` | Expiração/TTL |
-| `isClean` | `Boolean` | Default `true` — indica reset concluído |
-| `createdAt` | `DateTime` | Default `now()` |
-
-Restrições: `@@unique([saasProductId, tenantSlug])`; índices em `tenantSlug`,
-`expiresAt` e `isClean`.
+> `Restrict` no produto evita apagar um sistema que ainda possui assinaturas.
 
 ### `Ticket` → tabela `tickets`
 
-Chamado de suporte de um tenant sobre um produto.
+Chamado de suporte de um cliente sobre um sistema.
 
 | Campo | Tipo | Regras |
 | --- | --- | --- |
 | `id` | `String` | PK, `cuid()` |
-| `tenantId` | `String` | FK → `Tenant.id`, `onDelete: Cascade` |
-| `saasProductId` | `String` | FK → `SaasProduct.id`, `onDelete: Restrict` |
+| `clientId` | `String` | FK → `Client.id`, `onDelete: Cascade` |
+| `productId` | `String` | FK → `Product.id`, `onDelete: Restrict` |
 | `title` | `String` | Resumo do problema |
 | `description` | `String` | Detalhamento |
 | `status` | `TicketStatus` | Default `OPEN` |
@@ -225,31 +210,36 @@ Chamado de suporte de um tenant sobre um produto.
 | `createdAt` | `DateTime` | Default `now()` |
 | `updatedAt` | `DateTime` | `@updatedAt` |
 
-Índices compostos: `(tenantId, status)`; simples: `saasProductId`, `priority`.
+Índices compostos: `(clientId, status)`; simples: `productId`, `priority`.
 
 ## Convenções de modelagem
 
 - IDs opacos com `cuid()` — seguros para exposição em URLs.
 - Nomes de tabelas em `snake_case` via `@@map`.
 - `createdAt`/`updatedAt` em todas as entidades de domínio.
-- Chaves estrangeiras sempre com ação explícita (`Cascade` ou `Restrict`).
+- Chaves estrangeiras sempre com ação explícita (`Cascade`, `Restrict` ou
+  `SetNull`).
 - Enums no banco (não strings livres) para estados de negócio.
 - Índices em colunas usadas por filtros, ordenação e joins.
 
 ## Seed
 
-`prisma/seed.ts` é **idempotente** e usa `upsert` por `slug`:
+`prisma/seed.ts` é **idempotente** e usa `upsert` por `slug`, `document` ou
+`id` determinístico.
 
-| Slug | Produto | Status |
+| Slug | Sistema | Status |
 | --- | --- | --- |
+| `atos-office` | Atos Office | `ACTIVE` |
+| `matcom` | MatCom | `ACTIVE` |
+| `britoscode-health` | BritosCode Health | `ACTIVE` |
 | `bcmodas` | BCModas | `ACTIVE` |
-| `bc-health` | BC Health | `BETA` |
-| `bctech-core` | BCTech Core | `ACTIVE` |
 
-Execução:
+Além dos sistemas, o seed cria clientes de exemplo, assinaturas, chamados e
+leads. O administrador só é criado quando `ADMIN_EMAIL` e `ADMIN_PASSWORD` estão
+definidos.
 
 ```bash
-npm run db:seed            # via prisma.config.ts (tsx prisma/seed.ts)
+npm run db:seed
 ```
 
 ## Migrations
@@ -267,13 +257,10 @@ Em produção:
 npx prisma migrate deploy
 ```
 
-## Multi-tenancy e RLS (Supabase)
-
-- `Tenant` é a fronteira de isolamento lógica.
-- Em tabelas com `tenantId`, habilitar **Row Level Security** no Supabase.
-- Políticas devem derivar o tenant do JWT (`auth.jwt() -> 'tenant_id'`).
-- O sandbox de demonstração nunca compartilha dados com tenants reais
-  (ver `SANDBOX_DEMO.md`).
+> A migration inicial `20261209120000_init` cria o schema atual do zero. Bancos
+> antigos com `Tenant`, `SaasProduct`, `Account` ou `DemoSandbox` precisam de
+> backup e de uma migration de transição (ou recriação do banco). A aplicação
+> não executa nenhuma operação destrutiva automaticamente.
 
 ## Checklist de alteração de schema
 
@@ -282,4 +269,4 @@ npx prisma migrate deploy
 - [ ] Migration revisada e versionada.
 - [ ] `npx prisma generate` executado.
 - [ ] Seed atualizado (se necessário) e idempotente.
-- [ ] `npm run lint` e `npm run typecheck` verdes.
+- [ ] `npm run lint`, `npm run typecheck` e `npm run build` verdes.

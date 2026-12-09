@@ -72,7 +72,7 @@ requisitos, listando impacto, riscos e plano de tarefas por agente.
 - Garantir integridade referencial (`onDelete`, `onUpdate`) e performance (índices).
 - Validar o schema com `npx prisma validate` e regenerar o client.
 - Documentar cada entidade em `docs/DATABASE_SCHEMA.md`.
-- Planejar isolamento multi-tenant e políticas de RLS no Supabase.
+- Manter o isolamento por `Client`, as relações e os índices do painel.
 
 ### Fluxo obrigatório
 
@@ -140,9 +140,9 @@ identidade visual da BritosCode.
 
 ### Responsabilidades
 
-- Manter pipelines de CI/CD e ambientes (Vercel, Supabase, Render).
+- Manter pipelines de CI/CD e ambientes (Vercel e PostgreSQL).
 - Gerenciar variáveis de ambiente e segredos por ambiente.
-- Configurar cron jobs (reset de sandboxes, limpeza de dados expirados).
+- Configurar backups, monitoramento e limpeza de dados antigos.
 - Monitorar logs, disponibilidade e alertas.
 - Automatizar backups e validar planos de recuperação.
 - Conduzir releases e rollbacks.
@@ -152,8 +152,8 @@ identidade visual da BritosCode.
 | Serviço | Papel |
 | --- | --- |
 | **Vercel** | Aplicação Next.js (SSR/SSG, preview deployments) |
-| **Supabase** | PostgreSQL gerenciado, Auth, Storage e RLS |
-| **Render** | Cron jobs, workers e serviços de longa duração |
+| **PostgreSQL** | Banco de dados gerenciado com backup automático |
+| **WhatsApp** | Canal comercial que recebe os leads do site |
 
 ### Fluxo de release
 
@@ -168,7 +168,7 @@ npx prisma migrate deploy
 
 1. Abrir PR para `main`.
 2. Validar preview da Vercel.
-3. Aplicar migrations no Supabase via `prisma migrate deploy`.
+3. Aplicar migrations no PostgreSQL via `prisma migrate deploy`.
 4. Promover para produção.
 5. Monitorar logs por 30 minutos.
 

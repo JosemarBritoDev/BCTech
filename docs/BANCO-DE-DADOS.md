@@ -9,12 +9,14 @@ tipado em `src/generated/prisma` (diretório ignorado pelo Git).
 - Configuração: `prisma.config.ts`
 - Provider: `postgresql`
 - Migrations: `prisma/migrations`
+- Seed: `prisma/seed.ts`
 
 ### Scripts
 
 ```bash
 npm run db:generate   # gera o Prisma Client
 npm run db:migrate    # cria/aplica migrations em desenvolvimento
+npm run db:seed       # popula sistemas, clientes, leads e chamados
 npm run db:push       # sincroniza o schema sem migration (prototipação)
 npm run db:studio     # abre o Prisma Studio
 ```
@@ -24,38 +26,23 @@ npm run db:studio     # abre o Prisma Studio
 1. Edite `prisma/schema.prisma`.
 2. Rode `npm run db:migrate -- --name nome_da_migration`.
 3. Revise o SQL gerado em `prisma/migrations`.
-4. Faça commit do schema e da migration juntos.
+4. Rode `npm run db:generate` e `npm run db:seed`.
+5. Faça commit do schema e da migration juntos.
 
-## Supabase
+## PostgreSQL
 
-O Supabase fornece o PostgreSQL gerenciado e serviços de autenticação/storage.
+O banco é acessado exclusivamente via Prisma com `@prisma/adapter-pg`. Não há
+SDK de autenticação ou storage externo.
 
-- Configure `DATABASE_URL` com a connection string do projeto (Settings → Database).
-- Use `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_ANON_KEY` no browser.
-- `SUPABASE_SERVICE_ROLE_KEY` é **somente servidor** — nunca use com prefixo
-  `NEXT_PUBLIC_` nem exponha no client.
-
-### Cliente Supabase
-
-Crie o cliente apenas no servidor até que haja necessidade de sessão no browser:
-
-```ts
-// src/lib/supabase.ts (exemplo)
-import { createClient } from "@supabase/supabase-js";
-
-export const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-);
-```
+- Configure `DATABASE_URL` com a connection string do provedor.
+- Use o pooler quando o ambiente for serverless.
+- Mantenha backups automáticos e teste a restauração periodicamente.
+- Aplique o princípio do menor privilégio ao usuário da aplicação.
 
 ## Prisma Client em runtime
 
-No Prisma 7, o PostgreSQL usa driver adapter. O projeto já inclui
-`@prisma/adapter-pg`; registre-o na instanciação do client:
-
 ```ts
-// src/lib/prisma.ts (exemplo)
+// src/lib/prisma.ts (resumo)
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@/generated/prisma/client";
 
@@ -63,6 +50,9 @@ const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL });
 
 export const prisma = new PrismaClient({ adapter });
 ```
+
+O projeto expõe `getPrismaClient()` e `requirePrismaClient()`. Não existe wrapper
+que engole erro de banco: consultas críticas e mutações falham explicitamente.
 
 ## Seed
 
@@ -79,5 +69,20 @@ migrations: {
 npm run db:seed
 ```
 
-O script é idempotente (`upsert` por `slug`) e popula BCModas, BC Health e
-BCTech Core. Consulte [`DATABASE_SCHEMA.md`](./DATABASE_SCHEMA.md).
+O script é idempotente e popula os quatro sistemas (Atos Office, MatCom,
+BritosCode Health e BCModas), clientes de exemplo, assinaturas, chamados e
+leads. O administrador é criado apenas quando `ADMIN_EMAIL` e `ADMIN_PASSWORD`
+estão definidos. Consulte [`DATABASE_SCHEMA.md`](./DATABASE_SCHEMA.md).
+
+## Migration inicial e banco legado
+
+A migration `20261209120000_init` cria o schema atual do zero. Bancos antigos
+com `Tenant`, `SaasProduct`, `Account` ou `DemoSandbox` precisam de:
+
+1. backup verificado;
+2. migration de transição com `ALTER TABLE` ou recriação do banco;
+3. `npx prisma migrate deploy`;
+4. `npm run db:seed`.
+
+A aplicação não executa `DROP`, `migrate reset` nem qualquer operação
+destrutiva automaticamente.

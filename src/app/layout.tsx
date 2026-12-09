@@ -1,5 +1,8 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import Script from "next/script";
+
+import { SITE } from "@/lib/site";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -12,32 +15,80 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+const description =
+  "Sistemas de gestão da BritosCode Tecnologia para igrejas, lojas de materiais de construção, clínicas e lojas de moda. Conheça o Atos Office, MatCom, BritosCode Health e BCModas.";
+
+const themeInitScript = `(function(){try{var t=localStorage.getItem("bctech-theme");if(t==="dark"){document.documentElement.classList.add("dark");}}catch(e){}})();`;
+
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE.url),
   title: {
-    default: "BCTech | BritosCode HQ",
+    default: "BCTech | Sistemas de gestão para o seu negócio",
     template: "%s | BCTech",
   },
-  description:
-    "Ecossistema multi-SaaS da BritosCode.tech: BCModas, BC Health e BCTech Core com infraestrutura isolada, backups automatizados e suporte humano.",
-  applicationName: "BCTech",
-  authors: [{ name: "BritosCode.tech" }],
+  description,
+  applicationName: SITE.name,
+  authors: [{ name: SITE.company, url: SITE.url }],
+  creator: SITE.founder,
+  publisher: SITE.company,
   keywords: [
-    "BritosCode",
     "BCTech",
-    "SaaS",
-    "ERP",
-    "gestão clínica",
-    "confecção",
-    "multi-tenant",
+    "BritosCode Tecnologia",
+    "sistema para igreja",
+    "Atos Office",
+    "sistema para loja de materiais de construção",
+    "MatCom",
+    "sistema para clínica",
+    "BritosCode Health",
+    "sistema para loja de moda",
+    "BCModas",
+    "software de gestão",
   ],
+  category: "business software",
+  alternates: {
+    canonical: "/",
+  },
   openGraph: {
-    title: "BCTech | BritosCode HQ",
-    description:
-      "Software sob medida e infraestrutura isolada para operações que não podem parar.",
     type: "website",
     locale: "pt_BR",
-    siteName: "BCTech",
+    url: "/",
+    siteName: SITE.name,
+    title: "BCTech | Sistemas de gestão para o seu negócio",
+    description,
+    images: [
+      {
+        url: "/og.png",
+        width: 1200,
+        height: 630,
+        alt: "BCTech — sistemas de gestão para igrejas, lojas, clínicas e moda.",
+      },
+    ],
   },
+  twitter: {
+    card: "summary_large_image",
+    title: "BCTech | Sistemas de gestão para o seu negócio",
+    description,
+    images: ["/og.png"],
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+      "max-video-preview": -1,
+    },
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f4f5f7" },
+    { media: "(prefers-color-scheme: dark)", color: "#09090b" },
+  ],
+  colorScheme: "light dark",
 };
 
 export default function RootLayout({
@@ -46,10 +97,13 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="pt-BR">
+    <html lang="pt-BR" suppressHydrationWarning>
       <body
         className={`${geistSans.variable} ${geistMono.variable} min-h-screen bg-background font-sans text-foreground antialiased`}
       >
+        <Script id="theme-init" strategy="beforeInteractive">
+          {themeInitScript}
+        </Script>
         {children}
       </body>
     </html>

@@ -1,137 +1,185 @@
-import type { ComponentType } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import {
+  ArrowRight,
   ArrowUpRight,
-  Boxes,
+  CalendarCheck,
+  Check,
+  ChevronDown,
   CircleCheck,
   Clock,
-  DatabaseBackup,
-  HeartPulse,
+  Headset,
+  Layers,
+  Mail,
   MessageCircle,
-  Server,
+  Rocket,
   ShieldCheck,
-  Shirt,
-  ShoppingCart,
   Sparkles,
-  Zap,
 } from "lucide-react";
 
-import {
-  getSaasCatalog,
-  type SaasProductView,
-} from "@/app/actions/saas-actions";
+import { EcosystemPreview } from "@/components/ecosystem-preview";
+import { LeadForm } from "@/components/lead-form";
+import { ProductIcon } from "@/components/product-icon";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
-import { StatusBadge, type StatusTone } from "@/components/status-badge";
-import { formatDate } from "@/lib/utils";
+import { PRODUCTS } from "@/lib/products";
+import { buildMetadata } from "@/lib/seo";
+import { SITE, contactHref, whatsappHref } from "@/lib/site";
+import { cn } from "@/lib/utils";
 
-export const dynamic = "force-dynamic";
-
-export const metadata: Metadata = {
-  title: "BritosCode HQ — SaaS sob medida para operações críticas",
+export const metadata: Metadata = buildMetadata({
+  title: "BCTech — Sistemas de gestão para igrejas, lojas, clínicas e moda",
   description:
-    "Ecossistema multi-SaaS da BritosCode.tech: BCModas, BC Health e BCTech Core com infraestrutura isolada, backups automatizados e suporte via WhatsApp.",
-};
-
-type Icon = ComponentType<{
-  className?: string;
-  "aria-hidden"?: boolean | "true" | "false";
-}>;
-
-const productIcons: Record<string, Icon> = {
-  bcmodas: Shirt,
-  "bc-health": HeartPulse,
-  "bctech-core": Boxes,
-  "material-checkout": ShoppingCart,
-};
-
-const productTaglines: Record<string, string> = {
-  bcmodas: "ERP para Confecção & Estamparia",
-  "bc-health": "Gestão Completa de Clínicas SaaS",
-  "bctech-core": "Núcleo do ecossistema BritosCode",
-  "material-checkout": "Checkout B2B e pedidos recorrentes",
-};
-
-const productFeatures: Record<string, string[]> = {
-  bcmodas: [
-    "Gestão de produção e ordens de serviço",
-    "Fichas técnicas e controle de estamparia",
-    "PDV, estoque e financeiro integrados",
+    "Conheça o Atos Office, MatCom, BritosCode Health e BCModas: sistemas de gestão da BritosCode Tecnologia para igrejas, materiais de construção, clínicas e moda. Implantação acompanhada e suporte próximo.",
+  path: "/",
+  keywords: [
+    "sistema para igreja",
+    "sistema para loja de materiais de construção",
+    "sistema para clínica",
+    "sistema para loja de moda",
+    "software de gestão",
+    "BCTech",
   ],
-  "bc-health": [
-    "Agenda inteligente e prontuário eletrônico",
-    "Faturamento de convênios e particulares",
-    "Indicadores clínicos e financeiros em tempo real",
-  ],
-  "bctech-core": [
-    "Identidade e multi-tenancy unificados",
-    "Billing, assinaturas e cobranças integradas",
-    "Central de suporte e ambientes de demonstração",
-  ],
-  "material-checkout": [
-    "Catálogo B2B com tabelas de preço",
-    "Checkout e pedidos recorrentes",
-    "Integração nativa com BCModas e BC Health",
-  ],
-};
+});
 
-const statusMeta: Record<
-  SaasProductView["status"],
-  { label: string; tone: StatusTone }
-> = {
-  ACTIVE: { label: "Ativo", tone: "accent" },
-  BETA: { label: "Beta", tone: "brand" },
-  DEMO: { label: "Demo", tone: "brand" },
-};
-
-const reasons = [
-  {
-    icon: ShieldCheck,
-    title: "Infraestrutura isolada",
-    description:
-      "Cada cliente roda em containers dedicados, com rede, banco e storage separados. Um ambiente nunca interfere no outro.",
-    highlight: "Isolamento por tenant",
-  },
-  {
-    icon: DatabaseBackup,
-    title: "Backups automatizados",
-    description:
-      "Snapshots diários do PostgreSQL, retenção de 30 dias e testes periódicos de restauração. Seus dados sempre recuperáveis.",
-    highlight: "RPO de 24h · RTO de 1h",
-  },
+const steps = [
   {
     icon: MessageCircle,
-    title: "WhatsApp automatizado",
+    title: "Conversa sem compromisso",
     description:
-      "Notificações de faturas, vencimentos, chamados e alertas operacionais direto no WhatsApp da sua equipe.",
-    highlight: "Alertas em tempo real",
+      "Entendemos a rotina do seu negócio, os gargalos do dia a dia e indicamos o sistema que realmente faz sentido.",
+  },
+  {
+    icon: Rocket,
+    title: "Implantação acompanhada",
+    description:
+      "Configuramos o sistema, organizamos os dados e treinamos sua equipe para começar com segurança.",
+  },
+  {
+    icon: Headset,
+    title: "Suporte que continua",
+    description:
+      "Depois da entrega, você fala com pessoas que conhecem a sua operação e ajudam a evoluir o uso.",
   },
 ];
 
-export default async function Home() {
-  const { products, demos, totals, source } = await getSaasCatalog();
-  const demoProductSlugs = new Set(demos.map((demo) => demo.productSlug));
+const reasons = [
+  {
+    icon: Layers,
+    title: "Feito para o seu segmento",
+    description:
+      "Cada sistema foi pensado para a rotina de igrejas, lojas, clínicas ou moda. Sem telas genéricas e sem trabalho dobrado.",
+  },
+  {
+    icon: Clock,
+    title: "Tecnologia que não atrapalha",
+    description:
+      "Interfaces simples, acessíveis pelo navegador e prontas para o dia a dia de quem está no balcão, no consultório ou na secretaria.",
+  },
+  {
+    icon: Headset,
+    title: "Gente do lado",
+    description:
+      "Atendimento direto com a equipe BritosCode, da primeira conversa ao suporte depois da implantação.",
+  },
+  {
+    icon: ShieldCheck,
+    title: "Informação organizada",
+    description:
+      "Dados centralizados e acessos por perfil para decisões mais claras, menos retrabalho e mais tranquilidade.",
+  },
+];
 
-  const stats = [
-    { value: "99,98%", label: "Uptime nos últimos 90 dias" },
+const faqs = [
+  {
+    question: "Preciso instalar algum programa?",
+    answer:
+      "Não. Os sistemas BCTech funcionam pelo navegador, no computador, tablet ou celular. Basta ter internet e um acesso liberado para a sua equipe.",
+  },
+  {
+    question: "Vocês ajudam a migrar os dados que já tenho?",
+    answer:
+      "Sim. Na implantação, organizamos as informações que você já usa e acompanhamos a equipe para que a transição aconteça sem perder histórico.",
+  },
+  {
+    question: "Como funciona o suporte?",
+    answer:
+      "O atendimento é direto com a equipe BritosCode. Você explica a necessidade, recebe orientação e acompanha a solução sem passar por triagens automáticas.",
+  },
+  {
+    question: "Posso conhecer o sistema antes de contratar?",
+    answer:
+      "Sim. Agendamos uma demonstração para mostrar as telas, responder dúvidas e entender se o sistema combina com a sua operação.",
+  },
+];
+
+const directWhatsappHref = whatsappHref(
+  "Olá! Vim pelo site da BCTech e quero conhecer os sistemas.",
+);
+
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@graph": [
     {
-      value: String(totals.activeClients),
-      label: "Clientes ativos no ecossistema",
+      "@type": "Organization",
+      "@id": `${SITE.url}/#organization`,
+      name: SITE.name,
+      legalName: SITE.company,
+      alternateName: [SITE.companyShort, SITE.signature],
+      url: SITE.url,
+      email: SITE.email,
+      telephone: `+${SITE.whatsappNumber}`,
+      founder: {
+        "@type": "Person",
+        name: SITE.founder,
+      },
+      sameAs: [SITE.repositoryUrl],
     },
     {
-      value: String(totals.activeProducts),
-      label: "Produtos SaaS em operação",
+      "@type": "WebSite",
+      "@id": `${SITE.url}/#website`,
+      url: SITE.url,
+      name: SITE.name,
+      inLanguage: "pt-BR",
+      publisher: {
+        "@id": `${SITE.url}/#organization`,
+      },
     },
-    { value: String(totals.demos), label: "Ambientes demo disponíveis" },
-  ];
+    {
+      "@type": "FAQPage",
+      "@id": `${SITE.url}/#perguntas`,
+      mainEntity: faqs.map((faq) => ({
+        "@type": "Question",
+        name: faq.question,
+        acceptedAnswer: {
+          "@type": "Answer",
+          text: faq.answer,
+        },
+      })),
+    },
+  ],
+};
 
+const stats = [
+  { value: "4", label: "sistemas especializados" },
+  { value: "4", label: "segmentos atendidos" },
+  { value: "1 a 1", label: "implantação acompanhada" },
+  { value: "Humano", label: "suporte próximo" },
+];
+
+const statDividers = [
+  "",
+  "border-l border-zinc-800/70",
+  "border-t border-zinc-800/70 lg:border-l lg:border-t-0",
+  "border-l border-t border-zinc-800/70 lg:border-t-0",
+];
+
+export default function Home() {
   return (
     <div className="min-h-screen bg-background">
       <SiteHeader />
 
       <main>
-        {/* Hero */}
         <section className="relative overflow-hidden border-b border-zinc-800/60">
           <div
             aria-hidden="true"
@@ -139,71 +187,79 @@ export default async function Home() {
           />
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_right,rgba(39,39,42,0.35)_1px,transparent_1px),linear-gradient(to_bottom,rgba(39,39,42,0.35)_1px,transparent_1px)] bg-[size:64px_64px] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_0%,black,transparent)]"
+            className="pointer-events-none absolute inset-0 bg-grid-pattern [mask-image:radial-gradient(ellipse_65%_55%_at_50%_0%,black,transparent)]"
           />
 
-          <div className="relative mx-auto max-w-6xl px-4 pb-20 pt-20 sm:px-6 lg:px-8 lg:pb-28 lg:pt-28">
-            <div className="flex max-w-3xl flex-col items-start">
-              <span className="inline-flex items-center gap-2 rounded-full border border-brand/30 bg-brand/10 px-3 py-1.5 text-xs font-medium text-brand">
-                <Sparkles className="size-3.5" aria-hidden="true" />
-                Ecossistema multi-SaaS da BritosCode.tech
-              </span>
-
-              <h1 className="mt-6 text-balance text-4xl font-semibold tracking-tight text-zinc-50 sm:text-6xl lg:text-7xl">
-                Software sob medida para{" "}
-                <span className="bg-gradient-to-r from-brand via-fuchsia-400 to-accent bg-clip-text text-transparent">
-                  operações que não podem parar.
+          <div className="relative mx-auto max-w-6xl px-4 pb-16 pt-16 sm:px-6 lg:px-8 lg:pb-20 lg:pt-24">
+            <div className="grid items-center gap-12 lg:grid-cols-[1.02fr_0.98fr] lg:gap-10">
+              <div className="flex max-w-xl flex-col items-start">
+                <span className="inline-flex items-center gap-2 rounded-full border border-brand/30 bg-brand/10 px-3 py-1.5 text-xs font-medium text-brand">
+                  <Sparkles className="size-3.5" aria-hidden="true" />
+                  Sistemas BCTech · {SITE.company}
                 </span>
-              </h1>
 
-              <p className="mt-6 max-w-2xl text-balance text-lg leading-relaxed text-zinc-400">
-                A BritosCode HQ reúne ERPs, plataformas de saúde e produtos
-                digitais com infraestrutura isolada, billing integrado e suporte
-                humano. Tecnologia de produção, sem a complexidade de manter tudo
-                sozinho.
-              </p>
+                <h1 className="mt-6 text-balance text-4xl font-semibold tracking-tight text-zinc-50 sm:text-5xl">
+                  Sistemas de gestão para{" "}
+                  <span className="bg-gradient-to-r from-brand via-fuchsia-400 to-accent bg-clip-text text-transparent">
+                    igrejas, lojas, clínicas e moda.
+                  </span>
+                </h1>
 
-              <div className="mt-9 flex flex-col gap-3 sm:flex-row">
-                <Link
-                  href="#produtos"
-                  className="inline-flex items-center justify-center gap-2 rounded-full bg-brand px-6 py-3 text-sm font-semibold text-white shadow-[0_0_36px_-10px_rgba(168,85,247,0.9)] transition-colors hover:bg-brand/90"
-                >
-                  Conhecer os produtos
-                  <ArrowUpRight className="size-4" aria-hidden="true" />
-                </Link>
-                <Link
-                  href="/portal"
-                  className="inline-flex items-center justify-center gap-2 rounded-full border border-zinc-700 bg-surface/60 px-6 py-3 text-sm font-semibold text-zinc-200 transition-colors hover:border-brand/50 hover:text-white"
-                >
-                  Acessar portal do cliente
-                </Link>
+                <p className="mt-6 max-w-2xl text-balance text-lg leading-relaxed text-zinc-400">
+                  Menos planilhas, mais tempo para o que importa. A BCTech reúne
+                  sistemas feitos para a rotina do seu segmento, com implantação
+                  acompanhada e suporte de gente que conhece a sua operação.
+                </p>
+
+                <div className="mt-9 flex flex-col gap-3 sm:flex-row">
+                  <Link
+                    href="#sistemas"
+                    className="inline-flex items-center justify-center gap-2 rounded-full bg-brand px-6 py-3 text-sm font-semibold text-white shadow-[0_0_36px_-10px_rgba(168,85,247,0.9)] transition-colors hover:bg-brand/90"
+                  >
+                    Conhecer os sistemas
+                    <ArrowRight className="size-4" aria-hidden="true" />
+                  </Link>
+                  <a
+                    href={directWhatsappHref ?? "#contato"}
+                    target={directWhatsappHref ? "_blank" : undefined}
+                    rel={directWhatsappHref ? "noreferrer" : undefined}
+                    className="inline-flex items-center justify-center gap-2 rounded-full border border-zinc-700 bg-surface/60 px-6 py-3 text-sm font-semibold text-zinc-200 transition-colors hover:border-brand/50 hover:text-zinc-50"
+                  >
+                    <MessageCircle className="size-4" aria-hidden="true" />
+                    Falar com a equipe
+                  </a>
+                </div>
+
+                <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-zinc-500">
+                  <span className="inline-flex items-center gap-1.5">
+                    <CalendarCheck className="size-3.5 text-accent" aria-hidden="true" />
+                    Implantação acompanhada
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <Headset className="size-3.5 text-accent" aria-hidden="true" />
+                    Suporte humano
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <ShieldCheck className="size-3.5 text-accent" aria-hidden="true" />
+                    Feito para o seu segmento
+                  </span>
+                </div>
               </div>
 
-              <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-zinc-500">
-                <span className="inline-flex items-center gap-1.5">
-                  <Zap className="size-3.5 text-accent" aria-hidden="true" />
-                  Deploy em minutos
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <Server className="size-3.5 text-accent" aria-hidden="true" />
-                  PostgreSQL gerenciado
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <ShieldCheck className="size-3.5 text-accent" aria-hidden="true" />
-                  LGPD by design
-                </span>
-              </div>
+              <EcosystemPreview />
             </div>
 
-            <dl className="mt-16 grid grid-cols-2 gap-6 border-t border-zinc-800/80 pt-8 lg:grid-cols-4">
-              {stats.map((stat) => (
-                <div key={stat.label}>
-                  <dt className="sr-only">{stat.label}</dt>
-                  <dd className="text-2xl font-semibold tracking-tight text-zinc-100">
-                    {stat.value}
-                  </dd>
-                  <dd className="mt-1 text-xs leading-relaxed text-zinc-500">
+            <dl className="mt-14 grid grid-cols-2 overflow-hidden rounded-2xl border border-zinc-800 bg-surface shadow-[0_20px_60px_-45px_rgba(24,24,27,0.45)] sm:mt-16 lg:grid-cols-4">
+              {stats.map((stat, index) => (
+                <div
+                  key={stat.label}
+                  className={cn("px-5 py-6 sm:px-6", statDividers[index])}
+                >
+                  <dt className="text-[11px] font-medium uppercase tracking-[0.16em] text-zinc-500">
                     {stat.label}
+                  </dt>
+                  <dd className="mt-2 text-2xl font-semibold tracking-tight text-zinc-100">
+                    {stat.value}
                   </dd>
                 </div>
               ))}
@@ -211,231 +267,133 @@ export default async function Home() {
           </div>
         </section>
 
-        {/* Vitrine de produtos */}
         <section
-          id="produtos"
+          id="sistemas"
           className="mx-auto max-w-6xl scroll-mt-20 px-4 py-20 sm:px-6 lg:px-8 lg:py-24"
         >
           <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div className="max-w-2xl">
               <span className="text-xs font-semibold uppercase tracking-[0.22em] text-brand">
-                Vitrine
+                Nossos sistemas
               </span>
               <h2 className="mt-3 text-3xl font-semibold tracking-tight text-zinc-50 sm:text-4xl">
-                Produtos ativos do ecossistema
+                Um sistema para cada tipo de negócio
               </h2>
               <p className="mt-3 text-zinc-400">
-                Plataformas prontas para uso, com demonstração guiada e
-                implantação acompanhada pela equipe BritosCode.
+                Escolha o sistema que combina com a sua operação. Todos contam
+                com demonstração guiada e implantação acompanhada pela equipe
+                {" "}
+                {SITE.company}.
               </p>
             </div>
-            <div className="flex flex-col items-start gap-2 sm:items-end">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-zinc-800 bg-surface px-2.5 py-1 text-[11px] text-zinc-400">
-                <span
-                  className={`size-1.5 rounded-full ${
-                    source === "database" ? "bg-accent" : "bg-amber-400"
-                  }`}
-                  aria-hidden="true"
-                />
-                {source === "database"
-                  ? "Catálogo sincronizado via Prisma"
-                  : "Catálogo de demonstração"}
-              </span>
-              <Link
-                href="/portal"
-                className="inline-flex items-center gap-2 text-sm font-medium text-brand transition-colors hover:text-fuchsia-300"
+            <Link
+              href="#contato"
+              className="inline-flex items-center gap-2 text-sm font-medium text-brand transition-colors hover:text-fuchsia-300"
+            >
+              Não sei qual escolher
+              <ArrowRight className="size-4" aria-hidden="true" />
+            </Link>
+          </div>
+
+          <div className="mt-10 grid gap-5 md:grid-cols-2">
+            {PRODUCTS.map((product) => (
+              <article
+                key={product.slug}
+                className="group relative flex flex-col overflow-hidden rounded-2xl border border-zinc-800 bg-surface p-6 transition-all duration-300 hover:-translate-y-1 hover:border-brand/50 hover:shadow-[0_24px_70px_-36px_rgba(168,85,247,0.65)]"
               >
-                Já sou cliente
-                <ArrowUpRight className="size-4" aria-hidden="true" />
-              </Link>
-            </div>
-          </div>
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-0 -top-24 h-44 bg-brand/10 opacity-0 blur-3xl transition-opacity duration-300 group-hover:opacity-100"
+                />
 
-          <div className="mt-10 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-            {products.map((product) => {
-              const Icon = productIcons[product.slug] ?? Boxes;
-              const features = productFeatures[product.slug] ?? [
-                product.description,
-              ];
-              const meta = statusMeta[product.status];
-              const tagline =
-                productTaglines[product.slug] ?? "SaaS BritosCode";
-              const hasDemo = demoProductSlugs.has(product.slug);
+                <div className="relative flex items-start justify-between gap-3">
+                  <span className="grid size-11 place-items-center rounded-xl border border-zinc-800 bg-surface-elevated text-brand">
+                    <ProductIcon slug={product.slug} className="size-5" />
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-accent/25 bg-accent/10 px-2.5 py-1 text-[11px] font-medium text-accent">
+                    <span className="size-1.5 rounded-full bg-accent" />
+                    {product.category}
+                  </span>
+                </div>
 
-              return (
-                <article
-                  key={product.slug}
-                  className="group relative flex flex-col overflow-hidden rounded-2xl border border-zinc-800 bg-surface p-6 transition-all duration-300 hover:-translate-y-1 hover:border-brand/50 hover:shadow-[0_24px_70px_-36px_rgba(168,85,247,0.65)]"
-                >
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-x-0 -top-24 h-44 bg-brand/10 opacity-0 blur-3xl transition-opacity duration-300 group-hover:opacity-100"
-                  />
+                <div className="relative mt-5">
+                  <h3 className="text-xl font-semibold tracking-tight text-zinc-50">
+                    {product.name}
+                  </h3>
+                  <p className="mt-1 text-sm font-medium text-brand">
+                    {product.tagline}
+                  </p>
+                  <p className="mt-3 text-sm leading-relaxed text-zinc-400">
+                    {product.description}
+                  </p>
+                </div>
 
-                  <div className="relative flex items-start justify-between gap-3">
-                    <span className="grid size-11 place-items-center rounded-xl border border-zinc-800 bg-surface-elevated text-brand">
-                      <Icon className="size-5" aria-hidden="true" />
-                    </span>
-                    <StatusBadge label={meta.label} tone={meta.tone} />
-                  </div>
-
-                  <div className="relative mt-5">
-                    <h3 className="text-xl font-semibold tracking-tight text-zinc-50">
-                      {product.name}
-                    </h3>
-                    <p className="mt-1 text-sm font-medium text-brand">
-                      {tagline}
-                    </p>
-                    <p className="mt-3 text-sm leading-relaxed text-zinc-400">
-                      {product.description}
-                    </p>
-                    {hasDemo ? (
-                      <span className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-accent/25 bg-accent/5 px-2.5 py-1 text-[11px] font-medium text-accent">
-                        <Sparkles className="size-3" aria-hidden="true" />
-                        Ambiente demo ativo
-                      </span>
-                    ) : null}
-                  </div>
-
-                  <ul className="relative mt-5 space-y-2.5 border-t border-zinc-800/70 pt-5">
-                    {features.map((feature) => (
-                      <li
-                        key={feature}
-                        className="flex items-start gap-2 text-sm text-zinc-400"
-                      >
-                        <CircleCheck
-                          className="mt-0.5 size-4 shrink-0 text-accent"
-                          aria-hidden="true"
-                        />
-                        {feature}
-                      </li>
-                    ))}
-                  </ul>
-
-                  <div className="relative mt-auto pt-6">
-                    {product.demoUrl ? (
-                      <a
-                        href={product.demoUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand/90"
-                      >
-                        Ver Demo
-                        <ArrowUpRight className="size-4" aria-hidden="true" />
-                      </a>
-                    ) : (
-                      <div className="flex flex-col gap-2">
-                        <span className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-brand/25 bg-brand/5 px-4 py-2.5 text-sm font-medium text-brand">
-                          <Clock className="size-4" aria-hidden="true" />
-                          {product.status === "BETA"
-                            ? "Em breve / Beta"
-                            : "Em breve"}
-                        </span>
-                        <a
-                          href={`mailto:contato@britoscode.tech?subject=${encodeURIComponent(
-                            `Lista de espera — ${product.name}`,
-                          )}`}
-                          className="inline-flex items-center justify-center gap-2 rounded-xl border border-zinc-800 px-4 py-2.5 text-sm font-medium text-zinc-300 transition-colors hover:border-brand/40 hover:text-brand"
-                        >
-                          Entrar na lista de espera
-                        </a>
-                      </div>
-                    )}
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-
-          <div className="mt-8 rounded-2xl border border-zinc-800 bg-surface/60 p-6">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-              <div>
-                <h3 className="text-base font-semibold tracking-tight text-zinc-100">
-                  Ambientes de demonstração
-                </h3>
-                <p className="mt-1 text-sm text-zinc-500">
-                  Sandboxes temporários publicados a partir do catálogo do
-                  Supabase/Prisma.
-                </p>
-              </div>
-              <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-accent/25 bg-accent/5 px-2.5 py-1 text-[11px] font-medium text-accent">
-                <Sparkles className="size-3" aria-hidden="true" />
-                {demos.length} {demos.length === 1 ? "ativo" : "ativos"}
-              </span>
-            </div>
-
-            {demos.length > 0 ? (
-              <ul className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {demos.map((demo) => (
-                  <li
-                    key={demo.id}
-                    className="flex flex-col rounded-xl border border-zinc-800/80 bg-background/40 p-4 transition-colors hover:border-brand/40"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="truncate font-mono text-xs text-zinc-300">
-                        {demo.tenantSlug}
-                      </span>
-                      <StatusBadge
-                        label={demo.isClean ? "Limpo" : "Em uso"}
-                        tone={demo.isClean ? "accent" : "amber"}
+                <ul className="relative mt-5 space-y-2.5 border-t border-zinc-800/70 pt-5">
+                  {product.features.slice(0, 3).map((feature) => (
+                    <li
+                      key={feature}
+                      className="flex items-start gap-2 text-sm text-zinc-400"
+                    >
+                      <CircleCheck
+                        className="mt-0.5 size-4 shrink-0 text-accent"
+                        aria-hidden="true"
                       />
-                    </div>
-                    <p className="mt-2 text-sm font-medium text-zinc-100">
-                      {demo.productName}
-                    </p>
-                    <p className="mt-1 inline-flex items-center gap-1.5 text-xs text-zinc-500">
-                      <Clock className="size-3.5" aria-hidden="true" />
-                      Expira em {formatDate(demo.expiresAt)}
-                    </p>
-                    {demo.demoUrl ? (
-                      <a
-                        href={demo.demoUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-brand transition-colors hover:text-fuchsia-300"
-                      >
-                        Abrir ambiente
-                        <ArrowUpRight className="size-3.5" aria-hidden="true" />
-                      </a>
-                    ) : null}
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="mt-4 text-sm text-zinc-500">
-                Nenhum ambiente demo ativo no momento. Solicite uma demonstração
-                guiada para receber um sandbox temporário.
-              </p>
-            )}
+                      {feature}
+                    </li>
+                  ))}
+                </ul>
+
+                <div className="relative mt-auto flex flex-col gap-2 pt-6 sm:flex-row">
+                  <Link
+                    href={`/sistemas/${product.slug}`}
+                    className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand/90"
+                  >
+                    Conhecer o sistema
+                    <ArrowRight className="size-4" aria-hidden="true" />
+                  </Link>
+                  {product.demoUrl ? (
+                    <a
+                      href={product.demoUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center justify-center gap-2 rounded-xl border border-zinc-700 px-4 py-2.5 text-sm font-medium text-zinc-300 transition-colors hover:border-accent/50 hover:text-accent"
+                    >
+                      Acessar
+                      <ArrowUpRight className="size-4" aria-hidden="true" />
+                    </a>
+                  ) : null}
+                </div>
+              </article>
+            ))}
           </div>
         </section>
 
-        {/* Por que BritosCode */}
         <section
-          id="porque"
+          id="como-funciona"
           className="scroll-mt-20 border-y border-zinc-800/70 bg-surface/40"
         >
           <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6 lg:px-8 lg:py-24">
             <div className="max-w-2xl">
               <span className="text-xs font-semibold uppercase tracking-[0.22em] text-brand">
-                Por que BritosCode HQ
+                Como funciona
               </span>
               <h2 className="mt-3 text-3xl font-semibold tracking-tight text-zinc-50 sm:text-4xl">
-                Engenharia de produção, não apenas software
+                Do primeiro contato ao dia a dia da sua equipe
               </h2>
               <p className="mt-3 text-zinc-400">
-                A camada invisível que mantém sua operação estável: isolamento,
-                recuperação de dados e comunicação automatizada.
+                Você não recebe apenas um acesso. A gente acompanha a
+                implantação e continua por perto depois que o sistema entra na
+                rotina.
               </p>
             </div>
 
             <div className="mt-10 grid gap-5 lg:grid-cols-3">
-              {reasons.map((reason, index) => {
-                const Icon = reason.icon;
+              {steps.map((step, index) => {
+                const Icon = step.icon;
 
                 return (
                   <article
-                    key={reason.title}
+                    key={step.title}
                     className="group relative overflow-hidden rounded-2xl border border-zinc-800 bg-background/60 p-6 transition-colors hover:border-accent/40"
                   >
                     <div className="flex items-center justify-between">
@@ -447,57 +405,189 @@ export default async function Home() {
                       </span>
                     </div>
                     <h3 className="mt-5 text-lg font-semibold text-zinc-100">
-                      {reason.title}
+                      {step.title}
                     </h3>
                     <p className="mt-2 text-sm leading-relaxed text-zinc-400">
-                      {reason.description}
-                    </p>
-                    <p className="mt-5 inline-flex rounded-full border border-zinc-800 bg-zinc-900/60 px-2.5 py-1 text-[11px] font-medium text-accent">
-                      {reason.highlight}
+                      {step.description}
                     </p>
                   </article>
                 );
               })}
             </div>
+
+            <div className="mt-10">
+              <Link
+                href="#contato"
+                className="inline-flex items-center gap-2 rounded-full bg-brand px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand/90"
+              >
+                Começar uma conversa
+                <ArrowRight className="size-4" aria-hidden="true" />
+              </Link>
+            </div>
           </div>
         </section>
 
-        {/* CTA final */}
-        <section className="mx-auto max-w-6xl px-4 py-20 sm:px-6 lg:px-8 lg:py-24">
-          <div className="relative overflow-hidden rounded-3xl border border-zinc-800 bg-gradient-to-br from-brand/15 via-surface to-accent/10 px-6 py-12 text-center sm:px-12">
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_50%_60%_at_50%_0%,rgba(168,85,247,0.18),transparent)]"
-            />
-            <div className="relative mx-auto max-w-2xl">
-              <h2 className="text-balance text-3xl font-semibold tracking-tight text-zinc-50 sm:text-4xl">
-                Pronto para colocar sua operação no próximo nível?
+        <section
+          id="porque"
+          className="mx-auto max-w-6xl scroll-mt-20 px-4 py-20 sm:px-6 lg:px-8 lg:py-24"
+        >
+          <div className="max-w-2xl">
+            <span className="text-xs font-semibold uppercase tracking-[0.22em] text-brand">
+              Por que BCTech
+            </span>
+            <h2 className="mt-3 text-3xl font-semibold tracking-tight text-zinc-50 sm:text-4xl">
+              Tecnologia próxima, do tamanho do seu negócio
+            </h2>
+            <p className="mt-3 text-zinc-400">
+              A BCTech nasce da BritosCode Tecnologia com uma ideia simples:
+              ferramenta boa é a que a equipe consegue usar todos os dias.
+            </p>
+          </div>
+
+          <div className="mt-10 grid gap-5 md:grid-cols-2">
+            {reasons.map((reason) => {
+              const Icon = reason.icon;
+
+              return (
+                <article
+                  key={reason.title}
+                  className="flex gap-4 rounded-2xl border border-zinc-800 bg-surface p-6 transition-colors hover:border-brand/40"
+                >
+                  <span className="grid size-11 shrink-0 place-items-center rounded-xl border border-brand/25 bg-brand/10 text-brand">
+                    <Icon className="size-5" aria-hidden="true" />
+                  </span>
+                  <div>
+                    <h3 className="text-lg font-semibold text-zinc-100">
+                      {reason.title}
+                    </h3>
+                    <p className="mt-2 text-sm leading-relaxed text-zinc-400">
+                      {reason.description}
+                    </p>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </section>
+
+        <section
+          id="perguntas"
+          className="scroll-mt-20 border-y border-zinc-800/70 bg-surface/40"
+        >
+          <div className="mx-auto max-w-4xl px-4 py-20 sm:px-6 lg:px-8 lg:py-24">
+            <div className="max-w-2xl">
+              <span className="text-xs font-semibold uppercase tracking-[0.22em] text-brand">
+                Perguntas frequentes
+              </span>
+              <h2 className="mt-3 text-3xl font-semibold tracking-tight text-zinc-50 sm:text-4xl">
+                Ainda com dúvidas?
               </h2>
-              <p className="mt-4 text-zinc-400">
-                Agende uma demonstração ou acesse o portal para gerenciar seus
-                produtos, faturas e chamados.
+              <p className="mt-3 text-zinc-400">
+                Separamos as respostas para as perguntas que mais aparecem antes
+                da primeira conversa.
               </p>
-              <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
+            </div>
+
+            <div className="mt-8 divide-y divide-zinc-800 rounded-2xl border border-zinc-800 bg-background/60">
+              {faqs.map((faq) => (
+                <details key={faq.question} className="group px-5 py-4">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-medium text-zinc-100 marker:hidden">
+                    {faq.question}
+                    <ChevronDown
+                      className="size-4 shrink-0 text-zinc-500 transition-transform group-open:rotate-180"
+                      aria-hidden="true"
+                    />
+                  </summary>
+                  <p className="mt-3 max-w-3xl text-sm leading-relaxed text-zinc-400">
+                    {faq.answer}
+                  </p>
+                </details>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section
+          id="contato"
+          className="mx-auto max-w-6xl scroll-mt-20 px-4 py-20 sm:px-6 lg:px-8 lg:py-24"
+        >
+          <div className="grid gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:gap-14">
+            <div>
+              <span className="text-xs font-semibold uppercase tracking-[0.22em] text-brand">
+                Fale com a gente
+              </span>
+              <h2 className="mt-3 text-3xl font-semibold tracking-tight text-zinc-50 sm:text-4xl">
+                Vamos encontrar o sistema certo para você?
+              </h2>
+              <p className="mt-4 leading-relaxed text-zinc-400">
+                Conte como funciona a sua operação. A equipe BCTech responde
+                com uma recomendação honesta, uma demonstração sem compromisso
+                e os próximos passos para começar.
+              </p>
+
+              <ul className="mt-7 space-y-3">
+                {[
+                  "Conversa rápida e sem compromisso",
+                  "Demonstração focada na sua rotina",
+                  "Implantação acompanhada de perto",
+                ].map((item) => (
+                  <li
+                    key={item}
+                    className="flex items-center gap-2.5 text-sm text-zinc-300"
+                  >
+                    <span className="grid size-5 place-items-center rounded-full bg-accent/10 text-accent">
+                      <Check className="size-3" aria-hidden="true" />
+                    </span>
+                    {item}
+                  </li>
+                ))}
+              </ul>
+
+              <div className="mt-8 space-y-3 border-t border-zinc-800 pt-6 text-sm">
+                {directWhatsappHref ? (
+                  <a
+                    href={directWhatsappHref}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="flex items-center gap-2 text-zinc-300 transition-colors hover:text-brand"
+                  >
+                    <MessageCircle className="size-4 text-accent" aria-hidden="true" />
+                    WhatsApp · {SITE.whatsappDisplay}
+                  </a>
+                ) : null}
                 <a
-                  href="mailto:contato@britoscode.tech?subject=Quero%20uma%20demonstra%C3%A7%C3%A3o%20BCTech"
-                  className="inline-flex items-center justify-center gap-2 rounded-full bg-brand px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-brand/90"
+                  href={contactHref("Quero conhecer os sistemas BCTech")}
+                  className="flex items-center gap-2 text-zinc-300 transition-colors hover:text-brand"
                 >
-                  Solicitar demonstração
-                  <ArrowUpRight className="size-4" aria-hidden="true" />
+                  <Mail className="size-4 text-accent" aria-hidden="true" />
+                  {SITE.email}
                 </a>
-                <Link
-                  href="/portal"
-                  className="inline-flex items-center justify-center gap-2 rounded-full border border-zinc-700 px-6 py-3 text-sm font-semibold text-zinc-200 transition-colors hover:border-accent/50 hover:text-accent"
-                >
-                  Entrar no portal
-                </Link>
               </div>
+            </div>
+
+            <div className="rounded-3xl border border-zinc-800 bg-surface p-6 shadow-[0_30px_90px_-50px_rgba(168,85,247,0.8)] sm:p-8">
+              <div className="mb-6">
+                <h3 className="text-lg font-semibold tracking-tight text-zinc-50">
+                  Solicitar demonstração
+                </h3>
+                <p className="mt-1 text-sm text-zinc-400">
+                  Preencha os dados e continue a conversa pelo WhatsApp.
+                </p>
+              </div>
+              <LeadForm />
             </div>
           </div>
         </section>
       </main>
 
       <SiteFooter />
+
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
+        }}
+      />
     </div>
   );
 }

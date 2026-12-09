@@ -56,6 +56,7 @@ type SeedSubscription = {
   asaasCustomerId: string;
   asaasSubscriptionId: string;
   currentPeriodEnd: Date;
+  dueDay: number;
 };
 
 const subscriptions: SeedSubscription[] = [
@@ -69,6 +70,7 @@ const subscriptions: SeedSubscription[] = [
     asaasCustomerId: "cus_demo_vida_plena",
     asaasSubscriptionId: "sub_demo_vida_plena",
     currentPeriodEnd: new Date("2026-12-10T00:00:00.000Z"),
+    dueDay: 10,
   },
   {
     id: "seed-sub-aurora-bcmodas",
@@ -80,6 +82,7 @@ const subscriptions: SeedSubscription[] = [
     asaasCustomerId: "cus_demo_atelie_aurora",
     asaasSubscriptionId: "sub_demo_atelie_aurora",
     currentPeriodEnd: new Date("2026-12-05T00:00:00.000Z"),
+    dueDay: 5,
   },
   {
     id: "seed-sub-horizonte-matcom",
@@ -91,6 +94,7 @@ const subscriptions: SeedSubscription[] = [
     asaasCustomerId: "cus_demo_horizonte",
     asaasSubscriptionId: "sub_demo_horizonte",
     currentPeriodEnd: new Date("2026-12-15T00:00:00.000Z"),
+    dueDay: 15,
   },
   {
     id: "seed-sub-igreja-atos",
@@ -102,6 +106,7 @@ const subscriptions: SeedSubscription[] = [
     asaasCustomerId: "cus_demo_igreja_nova_vida",
     asaasSubscriptionId: "sub_demo_igreja_nova_vida",
     currentPeriodEnd: new Date("2026-11-01T00:00:00.000Z"),
+    dueDay: 1,
   },
 ];
 
@@ -230,6 +235,7 @@ async function seedProducts() {
         name: product.name,
         description: product.description,
         status: product.status,
+        published: true,
         demoUrl: product.demoUrl,
         repositoryUrl: product.repositoryUrl,
       },
@@ -284,6 +290,7 @@ async function seedSubscriptions(
         asaasCustomerId: subscription.asaasCustomerId,
         asaasSubscriptionId: subscription.asaasSubscriptionId,
         currentPeriodEnd: subscription.currentPeriodEnd,
+        dueDay: subscription.dueDay,
       },
       create: {
         id: subscription.id,
@@ -295,6 +302,7 @@ async function seedSubscriptions(
         asaasCustomerId: subscription.asaasCustomerId,
         asaasSubscriptionId: subscription.asaasSubscriptionId,
         currentPeriodEnd: subscription.currentPeriodEnd,
+        dueDay: subscription.dueDay,
       },
     });
 

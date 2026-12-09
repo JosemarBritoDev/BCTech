@@ -11,7 +11,6 @@ import {
 import { submitLeadAction } from "@/app/actions/lead-actions";
 import { ProductIcon } from "@/components/product-icon";
 import type { LeadFormState } from "@/lib/leads";
-import { PRODUCTS, type ProductSlug } from "@/lib/products";
 import { cn } from "@/lib/utils";
 
 const initialState: LeadFormState = { status: "idle", message: null };
@@ -21,12 +20,19 @@ const fieldClassName =
 
 const labelClassName = "text-xs font-medium text-zinc-400";
 
+export type LeadProductOption = {
+  slug: string;
+  name: string;
+  tagline: string;
+};
+
 type LeadFormProps = {
-  defaultProductSlug?: ProductSlug;
+  defaultProductSlug?: string;
   fixedProduct?: {
-    slug: ProductSlug;
+    slug: string;
     name: string;
   };
+  productOptions?: LeadProductOption[];
   className?: string;
 };
 
@@ -42,6 +48,7 @@ type LeadFormValues = {
 export function LeadForm({
   defaultProductSlug,
   fixedProduct,
+  productOptions = [],
   className,
 }: LeadFormProps) {
   const [state, formAction, isPending] = useActionState(
@@ -215,7 +222,7 @@ export function LeadForm({
             className={fieldClassName}
           >
             <option value="">Ainda não sei, quero orientação</option>
-            {PRODUCTS.map((product) => (
+            {productOptions.map((product) => (
               <option key={product.slug} value={product.slug}>
                 {product.name} — {product.tagline}
               </option>

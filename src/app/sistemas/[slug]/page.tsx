@@ -17,9 +17,9 @@ import { ProductIcon } from "@/components/product-icon";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import {
-  PRODUCTS,
-  getProductBySlug,
-} from "@/lib/products";
+  getPublishedProductBySlug,
+  getPublishedProducts,
+} from "@/lib/catalog";
 import { buildMetadata } from "@/lib/seo";
 import { SITE } from "@/lib/site";
 
@@ -27,17 +27,13 @@ type ProductPageProps = {
   params: Promise<{ slug: string }>;
 };
 
-export const dynamicParams = false;
-
-export function generateStaticParams() {
-  return PRODUCTS.map((product) => ({ slug: product.slug }));
-}
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata({
   params,
 }: ProductPageProps): Promise<Metadata> {
   const { slug } = await params;
-  const product = getProductBySlug(slug);
+  const product = await getPublishedProductBySlug(slug);
 
   if (!product) {
     return {
@@ -61,13 +57,14 @@ export async function generateMetadata({
 
 export default async function ProductPage({ params }: ProductPageProps) {
   const { slug } = await params;
-  const product = getProductBySlug(slug);
+  const product = await getPublishedProductBySlug(slug);
 
   if (!product) {
     notFound();
   }
 
-  const otherProducts = PRODUCTS.filter(
+  const allProducts = await getPublishedProducts();
+  const otherProducts = allProducts.filter(
     (item) => item.slug !== product.slug,
   );
 
@@ -265,41 +262,43 @@ export default async function ProductPage({ params }: ProductPageProps) {
           </div>
         </section>
 
-        <section className="border-b border-zinc-800/70 bg-surface/40">
-          <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
-            <div className="max-w-2xl">
-              <span className="text-xs font-semibold uppercase tracking-[0.22em] text-brand">
-                Benefícios
-              </span>
-              <h2 className="mt-3 text-3xl font-semibold tracking-tight text-zinc-50 sm:text-4xl">
-                O que muda na sua rotina
-              </h2>
-              <p className="mt-3 text-zinc-400">
-                Menos tempo procurando informação e mais tempo cuidando do que
-                faz o seu negócio crescer.
-              </p>
-            </div>
+        {product.benefits.length > 0 ? (
+          <section className="border-b border-zinc-800/70 bg-surface/40">
+            <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
+              <div className="max-w-2xl">
+                <span className="text-xs font-semibold uppercase tracking-[0.22em] text-brand">
+                  Benefícios
+                </span>
+                <h2 className="mt-3 text-3xl font-semibold tracking-tight text-zinc-50 sm:text-4xl">
+                  O que muda na sua rotina
+                </h2>
+                <p className="mt-3 text-zinc-400">
+                  Menos tempo procurando informação e mais tempo cuidando do que
+                  faz o seu negócio crescer.
+                </p>
+              </div>
 
-            <div className="mt-10 grid gap-5 lg:grid-cols-3">
-              {product.benefits.map((benefit, index) => (
-                <article
-                  key={benefit.title}
-                  className="rounded-2xl border border-zinc-800 bg-background/60 p-6"
-                >
-                  <span className="font-mono text-xs text-zinc-600">
-                    0{index + 1}
-                  </span>
-                  <h3 className="mt-3 text-lg font-semibold text-zinc-100">
-                    {benefit.title}
-                  </h3>
-                  <p className="mt-2 text-sm leading-relaxed text-zinc-400">
-                    {benefit.description}
-                  </p>
-                </article>
-              ))}
+              <div className="mt-10 grid gap-5 lg:grid-cols-3">
+                {product.benefits.map((benefit, index) => (
+                  <article
+                    key={benefit.title}
+                    className="rounded-2xl border border-zinc-800 bg-background/60 p-6"
+                  >
+                    <span className="font-mono text-xs text-zinc-600">
+                      0{index + 1}
+                    </span>
+                    <h3 className="mt-3 text-lg font-semibold text-zinc-100">
+                      {benefit.title}
+                    </h3>
+                    <p className="mt-2 text-sm leading-relaxed text-zinc-400">
+                      {benefit.description}
+                    </p>
+                  </article>
+                ))}
+              </div>
             </div>
-          </div>
-        </section>
+          </section>
+        ) : null}
 
         <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
           <div className="grid gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:gap-14">
@@ -324,20 +323,32 @@ export default async function ProductPage({ params }: ProductPageProps) {
               </div>
             </div>
 
-            <ul className="grid gap-3 sm:grid-cols-2">
-              {product.features.map((feature) => (
-                <li
-                  key={feature}
-                  className="flex items-start gap-2.5 rounded-xl border border-zinc-800 bg-surface px-4 py-3.5 text-sm text-zinc-300"
-                >
-                  <CircleCheck
-                    className="mt-0.5 size-4 shrink-0 text-accent"
-                    aria-hidden="true"
-                  />
-                  {feature}
-                </li>
-              ))}
-            </ul>
+            {product.features.length > 0 ? (
+              <ul className="grid gap-3 sm:grid-cols-2">
+                {product.features.map((feature) => (
+                  <li
+                    key={feature}
+                    className="flex items-start gap-2.5 rounded-xl border border-zinc-800 bg-surface px-4 py-3.5 text-sm text-zinc-300"
+                  >
+                    <CircleCheck
+                      className="mt-0.5 size-4 shrink-0 text-accent"
+                      aria-hidden="true"
+                    />
+                    {feature}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <div className="rounded-2xl border border-zinc-800 bg-surface p-6">
+                <p className="text-sm leading-relaxed text-zinc-300">
+                  {product.description}
+                </p>
+                <p className="mt-3 text-xs leading-relaxed text-zinc-500">
+                  Fale com a equipe para conhecer os recursos disponíveis e
+                  montar a melhor configuração para a sua operação.
+                </p>
+              </div>
+            )}
           </div>
         </section>
 
@@ -424,7 +435,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
           </div>
 
           <div className="mt-8 grid gap-4 md:grid-cols-3">
-            {otherProducts.map((item) => (
+            {otherProducts.slice(0, 3).map((item) => (
               <Link
                 key={item.slug}
                 href={`/sistemas/${item.slug}`}

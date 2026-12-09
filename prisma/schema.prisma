@@ -75,19 +75,21 @@ model User {
 // ---------------------------------------------------------------------------
 
 model Product {
-  id            String        @id @default(cuid())
-  slug          String        @unique
+  id            String         @id @default(cuid())
+  slug          String         @unique
   name          String
   description   String
-  status        ProductStatus @default(ACTIVE)
+  status        ProductStatus  @default(ACTIVE)
+  published     Boolean        @default(true)
   demoUrl       String?
   repositoryUrl String?
   subscriptions Subscription[]
   tickets       Ticket[]
   leads         Lead[]
-  createdAt     DateTime      @default(now())
-  updatedAt     DateTime      @updatedAt
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
 
+  @@index([published])
   @@map("products")
 }
 
@@ -96,14 +98,16 @@ model Product {
 // ---------------------------------------------------------------------------
 
 model Client {
-  id            String        @id @default(cuid())
+  id            String         @id @default(cuid())
   name          String
-  document      String        @unique
+  document      String         @unique
+  archived      Boolean        @default(false)
   subscriptions Subscription[]
   tickets       Ticket[]
-  createdAt     DateTime      @default(now())
-  updatedAt     DateTime      @updatedAt
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
 
+  @@index([archived])
   @@map("clients")
 }
 
@@ -112,17 +116,18 @@ model Client {
 // ---------------------------------------------------------------------------
 
 model Lead {
-  id        String     @id @default(cuid())
-  name      String
-  email     String
-  phone     String?
-  company   String?
-  message   String?
-  status    LeadStatus @default(NEW)
-  productId String?
-  product   Product?   @relation(fields: [productId], references: [id], onDelete: SetNull)
-  createdAt DateTime   @default(now())
-  updatedAt DateTime   @updatedAt
+  id            String     @id @default(cuid())
+  name          String
+  email         String
+  phone         String?
+  company       String?
+  message       String?
+  internalNotes String?
+  status        LeadStatus @default(NEW)
+  productId     String?
+  product       Product?   @relation(fields: [productId], references: [id], onDelete: SetNull)
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
 
   @@index([email])
   @@index([status])
@@ -144,6 +149,7 @@ model Subscription {
   asaasCustomerId     String?
   asaasSubscriptionId String?
   currentPeriodEnd    DateTime?
+  dueDay              Int?
   createdAt           DateTime           @default(now())
   updatedAt           DateTime           @updatedAt
 

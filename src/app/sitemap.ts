@@ -1,10 +1,13 @@
 import type { MetadataRoute } from "next";
 
-import { PRODUCTS } from "@/lib/products";
+import { getPublishedProducts } from "@/lib/catalog";
 import { SITE } from "@/lib/site";
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export const dynamic = "force-dynamic";
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const lastModified = new Date();
+  const products = await getPublishedProducts();
 
   return [
     {
@@ -19,7 +22,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "monthly",
       priority: 0.7,
     },
-    ...PRODUCTS.map((product) => ({
+    ...products.map((product) => ({
       url: `${SITE.url}/sistemas/${product.slug}`,
       lastModified,
       changeFrequency: "monthly" as const,

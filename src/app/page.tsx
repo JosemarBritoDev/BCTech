@@ -22,10 +22,15 @@ import { LeadForm } from "@/components/lead-form";
 import { ProductIcon } from "@/components/product-icon";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
-import { PRODUCTS } from "@/lib/products";
+import {
+  getPublishedProducts,
+  toCatalogProductOptions,
+} from "@/lib/catalog";
 import { buildMetadata } from "@/lib/seo";
 import { SITE, contactHref, whatsappHref } from "@/lib/site";
 import { cn } from "@/lib/utils";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = buildMetadata({
   title: "BCTech — Sistemas de gestão para igrejas, lojas, clínicas e moda",
@@ -160,13 +165,6 @@ const jsonLd = {
   ],
 };
 
-const stats = [
-  { value: "4", label: "sistemas especializados" },
-  { value: "4", label: "segmentos atendidos" },
-  { value: "1 a 1", label: "implantação acompanhada" },
-  { value: "Humano", label: "suporte próximo" },
-];
-
 const statDividers = [
   "",
   "border-l border-zinc-800/70",
@@ -174,7 +172,19 @@ const statDividers = [
   "border-l border-t border-zinc-800/70 lg:border-t-0",
 ];
 
-export default function Home() {
+export default async function Home() {
+  const products = await getPublishedProducts();
+  const productOptions = toCatalogProductOptions(products);
+  const stats = [
+    { value: String(products.length), label: "sistemas especializados" },
+    {
+      value: String(new Set(products.map((product) => product.category)).size),
+      label: "segmentos atendidos",
+    },
+    { value: "1 a 1", label: "implantação acompanhada" },
+    { value: "Humano", label: "suporte próximo" },
+  ];
+
   return (
     <div className="min-h-screen bg-background">
       <SiteHeader />
@@ -296,7 +306,7 @@ export default function Home() {
           </div>
 
           <div className="mt-10 grid gap-5 md:grid-cols-2">
-            {PRODUCTS.map((product) => (
+            {products.map((product) => (
               <article
                 key={product.slug}
                 className="group relative flex flex-col overflow-hidden rounded-2xl border border-zinc-800 bg-surface p-6 transition-all duration-300 hover:-translate-y-1 hover:border-brand/50 hover:shadow-[0_24px_70px_-36px_rgba(168,85,247,0.65)]"
@@ -328,20 +338,26 @@ export default function Home() {
                   </p>
                 </div>
 
-                <ul className="relative mt-5 space-y-2.5 border-t border-zinc-800/70 pt-5">
-                  {product.features.slice(0, 3).map((feature) => (
-                    <li
-                      key={feature}
-                      className="flex items-start gap-2 text-sm text-zinc-400"
-                    >
-                      <CircleCheck
-                        className="mt-0.5 size-4 shrink-0 text-accent"
-                        aria-hidden="true"
-                      />
-                      {feature}
-                    </li>
-                  ))}
-                </ul>
+                {product.features.length > 0 ? (
+                  <ul className="relative mt-5 space-y-2.5 border-t border-zinc-800/70 pt-5">
+                    {product.features.slice(0, 3).map((feature) => (
+                      <li
+                        key={feature}
+                        className="flex items-start gap-2 text-sm text-zinc-400"
+                      >
+                        <CircleCheck
+                          className="mt-0.5 size-4 shrink-0 text-accent"
+                          aria-hidden="true"
+                        />
+                        {feature}
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="relative mt-5 border-t border-zinc-800/70 pt-5 text-sm text-zinc-400">
+                    {product.description}
+                  </p>
+                )}
 
                 <div className="relative mt-auto flex flex-col gap-2 pt-6 sm:flex-row">
                   <Link
@@ -365,6 +381,12 @@ export default function Home() {
                 </div>
               </article>
             ))}
+            {products.length === 0 ? (
+              <p className="rounded-2xl border border-zinc-800 bg-surface p-6 text-sm text-zinc-400 md:col-span-2">
+                Nenhum sistema publicado no momento. Fale com a equipe para
+                conhecer as soluções disponíveis.
+              </p>
+            ) : null}
           </div>
         </section>
 
@@ -574,7 +596,7 @@ export default function Home() {
                   Preencha os dados e continue a conversa pelo WhatsApp.
                 </p>
               </div>
-              <LeadForm />
+              <LeadForm productOptions={productOptions} />
             </div>
           </div>
         </section>

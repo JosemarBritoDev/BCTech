@@ -1,14 +1,12 @@
 import type { ComponentType } from "react";
-import { Church, Hammer, HeartPulse, Shirt } from "lucide-react";
-
-import type { ProductSlug } from "@/lib/products";
+import { Boxes, Church, Hammer, HeartPulse, Shirt } from "lucide-react";
 
 type Icon = ComponentType<{
   className?: string;
   "aria-hidden"?: boolean | "true" | "false";
 }>;
 
-const icons: Record<ProductSlug, Icon> = {
+const icons: Record<string, Icon> = {
   "atos-office": Church,
   matcom: Hammer,
   "britoscode-health": HeartPulse,
@@ -16,12 +14,12 @@ const icons: Record<ProductSlug, Icon> = {
 };
 
 type ProductIconProps = {
-  slug: ProductSlug;
+  slug: string;
   className?: string;
 };
 
 export function ProductIcon({ slug, className }: ProductIconProps) {
-  const Icon = icons[slug];
+  const Icon = icons[slug] ?? Boxes;
 
   return <Icon className={className} aria-hidden="true" />;
 }

@@ -1,22 +1,15 @@
 import type { Metadata } from "next";
-import { Building2, LayoutDashboard, LifeBuoy } from "lucide-react";
 
-import { DashboardShell, type DashboardNavItem } from "@/components/dashboard-shell";
-import { requireAdminSession } from "@/lib/auth/session";
+import { AdminShell } from "@/components/admin/admin-shell";
+import { requireAdmin } from "@/lib/auth/session";
 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Painel administrativo",
-  description: "Painel administrativo da BCTech.",
+  description: "Backoffice operacional da BCTech.",
   robots: { index: false, follow: false },
 };
-
-const nav: DashboardNavItem[] = [
-  { label: "Visão geral", href: "#visao", icon: LayoutDashboard, active: true },
-  { label: "Clientes", href: "#clientes", icon: Building2 },
-  { label: "Chamados", href: "#chamados", icon: LifeBuoy },
-];
 
 function getInitials(name: string) {
   const initials = name
@@ -34,21 +27,17 @@ export default async function AdminPanelLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const session = await requireAdminSession();
+  const session = await requireAdmin();
 
   return (
-    <DashboardShell
+    <AdminShell
       user={{
         name: session.name,
-        role: "Administrador",
+        email: session.email,
         initials: getInitials(session.name),
       }}
-      nav={nav}
-      title="Painel Admin BCTech"
-      subtitle={session.email}
-      badge="Admin"
     >
       {children}
-    </DashboardShell>
+    </AdminShell>
   );
 }

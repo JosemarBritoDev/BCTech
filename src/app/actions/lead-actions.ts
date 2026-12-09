@@ -7,7 +7,6 @@ import {
   parseLeadFormData,
   type LeadFormState,
 } from "@/lib/leads";
-import { getProductBySlug } from "@/lib/products";
 import { requirePrismaClient } from "@/lib/prisma";
 import { whatsappHref } from "@/lib/site";
 
@@ -34,19 +33,24 @@ export async function submitLeadAction(
   }
 
   const lead = parsed.data;
-  const product = lead.productSlug ? getProductBySlug(lead.productSlug) : null;
+  let product: { id: string; name: string } | null = null;
 
   try {
     const prisma = requirePrismaClient();
-    let productId: string | null = null;
 
-    if (product) {
-      const productRecord = await prisma.product.findUnique({
-        where: { slug: product.slug },
-        select: { id: true },
+    if (lead.productSlug) {
+      product = await prisma.product.findFirst({
+        where: { slug: lead.productSlug, published: true },
+        select: { id: true, name: true },
       });
 
-      productId = productRecord?.id ?? null;
+      if (!product) {
+        return {
+          status: "error",
+          message:
+            "O sistema selecionado não está disponível. Escolha outra opção ou fale com a equipe.",
+        };
+      }
     }
 
     await prisma.lead.create({
@@ -56,7 +60,7 @@ export async function submitLeadAction(
         phone: lead.phone,
         company: lead.company,
         message: lead.message,
-        productId,
+        productId: product?.id ?? null,
       },
     });
   } catch (error) {

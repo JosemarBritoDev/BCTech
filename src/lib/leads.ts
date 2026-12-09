@@ -1,5 +1,3 @@
-import { PRODUCT_SLUGS, type ProductSlug } from "@/lib/products";
-
 export type LeadFormState = {
   status: "idle" | "error" | "success";
   message: string | null;
@@ -12,7 +10,7 @@ export type LeadPayload = {
   phone: string;
   company: string | null;
   message: string | null;
-  productSlug: ProductSlug | null;
+  productSlug: string | null;
 };
 
 export type LeadParseResult =
@@ -57,7 +55,7 @@ export function parseLeadFormData(formData: FormData): LeadParseResult {
 
   if (
     rawProductSlug &&
-    !PRODUCT_SLUGS.includes(rawProductSlug as ProductSlug)
+    !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(rawProductSlug)
   ) {
     return {
       ok: false,
@@ -73,7 +71,7 @@ export function parseLeadFormData(formData: FormData): LeadParseResult {
       phone,
       company: company || null,
       message: message || null,
-      productSlug: (rawProductSlug as ProductSlug) || null,
+      productSlug: rawProductSlug || null,
     },
   };
 }

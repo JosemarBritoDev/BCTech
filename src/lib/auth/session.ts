@@ -136,7 +136,11 @@ export async function getAdminSession(): Promise<AdminSession | null> {
   return verifySessionToken(token);
 }
 
-export async function requireAdminSession(): Promise<AdminSession> {
+/**
+ * Guarda de acesso do backoffice. Toda rota protegida (páginas e Server
+ * Actions) deve chamar esta função antes de consultar ou alterar dados.
+ */
+export async function requireAdmin(): Promise<AdminSession> {
   const session = await getAdminSession();
 
   if (!session || session.role !== "ADMIN") {

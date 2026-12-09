@@ -1,71 +1,45 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import {
-  Activity,
-  Building2,
+  ArrowRight,
+  CalendarClock,
   CircleAlert,
-  CircleCheck,
   CircleDollarSign,
   Database,
   LifeBuoy,
+  MessageCircle,
   Ticket,
   Users,
-  Wallet,
+  UsersRound,
 } from "lucide-react";
 
+import { EmptyState } from "@/components/admin/empty-state";
+import { PageHeader } from "@/components/admin/page-header";
 import {
-  getAdminSnapshot,
-  type AdminBillingStatus,
-  type AdminTicketPriority,
-  type AdminTicketStatus,
-} from "@/lib/admin/queries";
-import { StatusBadge, type StatusTone } from "@/components/status-badge";
+  LeadStatusBadge,
+  TicketPriorityBadge,
+  TicketStatusBadge,
+} from "@/components/admin/status-badges";
+import { StatusBadge } from "@/components/status-badge";
+import {
+  getAdminDashboard,
+  type AdminDashboard,
+} from "@/lib/admin/dashboard";
+import {
+  formatDateUtc,
+  leadWhatsAppHref,
+  startOfTodayUtc,
+} from "@/lib/admin/helpers";
 import { cn, formatCurrency, formatDate } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Visão do negócio",
+  title: "Dashboard administrativo",
   description:
-    "Receita, clientes e chamados do ecossistema BCTech em tempo real.",
+    "Leads, clientes, assinaturas e chamados da BCTech em tempo real.",
   robots: { index: false, follow: false },
 };
-
-const billingStatusMeta: Record<
-  AdminBillingStatus,
-  { label: string; tone: StatusTone }
-> = {
-  ACTIVE: { label: "Ativo", tone: "accent" },
-  OVERDUE: { label: "Inadimplente", tone: "red" },
-  INACTIVE: { label: "Inativo", tone: "zinc" },
-  CANCELLED: { label: "Cancelado", tone: "zinc" },
-  NONE: { label: "Sem assinatura", tone: "zinc" },
-};
-
-const ticketStatusMeta: Record<
-  AdminTicketStatus,
-  { label: string; tone: StatusTone }
-> = {
-  OPEN: { label: "Aberto", tone: "amber" },
-  IN_PROGRESS: { label: "Em andamento", tone: "brand" },
-  RESOLVED: { label: "Resolvido", tone: "accent" },
-};
-
-const priorityMeta: Record<
-  AdminTicketPriority,
-  { label: string; tone: StatusTone }
-> = {
-  LOW: { label: "Baixa", tone: "zinc" },
-  MEDIUM: { label: "Média", tone: "brand" },
-  HIGH: { label: "Alta", tone: "red" },
-};
-
-function getInitials(name: string) {
-  return name
-    .split(" ")
-    .slice(0, 2)
-    .map((word) => word[0])
-    .join("");
-}
 
 function AdminLoadError() {
   return (
@@ -90,26 +64,60 @@ function AdminLoadError() {
   );
 }
 
-export default async function AdminPage() {
-  let snapshot;
+function renewalHint(date: Date) {
+  const today = startOfTodayUtc();
+  const days = Math.round(
+    (Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()) -
+      today.getTime()) /
+      86_400_000,
+  );
+
+  if (days === 0) {
+    return "Vence hoje";
+  }
+
+  if (days === 1) {
+    return "Vence amanhã";
+  }
+
+  if (days > 1) {
+    return `Em ${days} dias`;
+  }
+
+  return `Vencido há ${Math.abs(days)} dia${Math.abs(days) === 1 ? "" : "s"}`;
+}
+
+export default async function AdminDashboardPage() {
+  let dashboard: AdminDashboard;
 
   try {
-    snapshot = await getAdminSnapshot();
+    dashboard = await getAdminDashboard();
   } catch (error) {
-    console.error("[admin] Falha ao carregar o painel:", error);
+    console.error("[admin] Falha ao carregar o dashboard:", error);
     return <AdminLoadError />;
   }
 
-  const { metrics, clients, tickets } = snapshot;
-
-  const averageTicket =
-    metrics.activeSubscriptions > 0
-      ? metrics.mrrTotal / metrics.activeSubscriptions
-      : 0;
+  const { metrics, recentLeads, upcomingRenewals, openTicketsList } = dashboard;
 
   const metricCards = [
     {
-      label: "MRR Total",
+      label: "Leads novos",
+      value: String(metrics.newLeads),
+      change: `${metrics.totalLeads} no funil`,
+      hint: "aguardando primeiro contato",
+      icon: UsersRound,
+      alert: false,
+    },
+    {
+      label: "Clientes ativos",
+      value: String(metrics.activeClients),
+      change: `${metrics.totalClients} cadastrados`,
+      hint: "com contrato em operação",
+      icon: Users,
+      alert: false,
+    },
+    {
+      label: "MRR contratado",
       value: formatCurrency(metrics.mrrTotal, {
         maximumFractionDigits: 0,
       }),
@@ -119,34 +127,10 @@ export default async function AdminPage() {
       alert: false,
     },
     {
-      label: "Clientes ativos",
-      value: String(metrics.activeClients),
-      change: `${metrics.totalClients} no total`,
-      hint:
-        metrics.overdueClients > 0
-          ? `${metrics.overdueClients} inadimplentes`
-          : "nenhuma inadimplência",
-      icon: Users,
-      alert: metrics.overdueClients > 0,
-    },
-    {
-      label: "Assinaturas ativas",
-      value: String(metrics.activeSubscriptions),
-      change:
-        metrics.activeSubscriptions > 0
-          ? `ticket médio ${formatCurrency(averageTicket, {
-              maximumFractionDigits: 0,
-            })}`
-          : "sem contratos ativos",
-      hint: "contratos em operação",
-      icon: Wallet,
-      alert: false,
-    },
-    {
-      label: "Chamados abertos",
+      label: "Tickets abertos",
       value: String(metrics.openTickets),
       change: `${metrics.highPriorityTickets} de alta prioridade`,
-      hint: "suporte em andamento",
+      hint: "abertos ou em andamento",
       icon: Ticket,
       alert: metrics.highPriorityTickets > 0,
     },
@@ -154,24 +138,17 @@ export default async function AdminPage() {
 
   return (
     <div className="mx-auto max-w-7xl space-y-8">
-      <section
-        id="visao"
-        className="flex scroll-mt-28 flex-col gap-3 sm:flex-row sm:items-end sm:justify-between"
-      >
-        <div>
-          <p className="text-sm text-brand">Centro de comando</p>
-          <h2 className="mt-1 text-2xl font-semibold tracking-tight text-zinc-50 sm:text-3xl">
-            Visão do negócio
-          </h2>
-          <p className="mt-1 text-sm text-zinc-400">
-            Receita, clientes e saúde operacional do ecossistema em tempo real.
-          </p>
-        </div>
-        <span className="inline-flex w-fit items-center gap-2 rounded-full border border-zinc-800 bg-surface px-3 py-1.5 text-xs text-zinc-400">
-          <Database className="size-3.5 text-accent" aria-hidden="true" />
-          Dados reais do PostgreSQL
-        </span>
-      </section>
+      <PageHeader
+        eyebrow="Centro de comando"
+        title="Dashboard"
+        description="Leads, clientes, receita recorrente e suporte em uma visão operacional conectada ao PostgreSQL."
+        actions={
+          <span className="inline-flex w-fit items-center gap-2 rounded-full border border-zinc-800 bg-surface px-3 py-1.5 text-xs text-zinc-400">
+            <Database className="size-3.5 text-accent" aria-hidden="true" />
+            Dados reais do PostgreSQL
+          </span>
+        }
+      />
 
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {metricCards.map((metric) => {
@@ -196,9 +173,7 @@ export default async function AdminPage() {
                 >
                   {metric.alert ? (
                     <CircleAlert className="size-3" aria-hidden="true" />
-                  ) : (
-                    <CircleCheck className="size-3" aria-hidden="true" />
-                  )}
+                  ) : null}
                   {metric.change}
                 </span>
               </div>
@@ -214,162 +189,203 @@ export default async function AdminPage() {
         })}
       </section>
 
-      <section id="clientes" className="scroll-mt-28">
-        <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <h2 className="text-lg font-semibold tracking-tight text-zinc-100">
-              Clientes
-            </h2>
-            <p className="mt-1 text-sm text-zinc-500">
-              Contratos ativos, planos e sistemas por cliente.
-            </p>
-          </div>
-          <span className="inline-flex w-fit items-center gap-1.5 text-sm text-zinc-500">
-            <Building2 className="size-4" aria-hidden="true" />
-            {metrics.totalClients} clientes cadastrados
-          </span>
-        </div>
-
-        <div className="overflow-hidden rounded-2xl border border-zinc-800 bg-surface">
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[860px] text-left text-sm">
-              <caption className="sr-only">
-                Clientes e contratos do ecossistema BCTech
-              </caption>
-              <thead className="border-b border-zinc-800 bg-surface-elevated/60 text-xs uppercase tracking-[0.14em] text-zinc-500">
-                <tr>
-                  <th scope="col" className="px-5 py-3 font-medium">
-                    Cliente
-                  </th>
-                  <th scope="col" className="px-5 py-3 font-medium">
-                    Sistemas
-                  </th>
-                  <th scope="col" className="px-5 py-3 font-medium">
-                    Plano
-                  </th>
-                  <th scope="col" className="px-5 py-3 font-medium">
-                    MRR
-                  </th>
-                  <th scope="col" className="px-5 py-3 font-medium">
-                    Status
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-zinc-800/70">
-                {clients.map((client) => {
-                  const meta = billingStatusMeta[client.status];
-
-                  return (
-                    <tr
-                      key={client.id}
-                      className="transition-colors hover:bg-surface-elevated/40"
-                    >
-                      <td className="px-5 py-4">
-                        <div className="flex items-center gap-3">
-                          <span className="grid size-9 shrink-0 place-items-center rounded-lg border border-zinc-800 bg-surface-elevated text-xs font-semibold text-brand">
-                            {getInitials(client.name)}
-                          </span>
-                          <div>
-                            <p className="font-medium text-zinc-100">
-                              {client.name}
-                            </p>
-                            <p className="text-xs text-zinc-500">
-                              {client.document}
-                            </p>
-                          </div>
-                        </div>
-                      </td>
-                      <td className="px-5 py-4">
-                        <div className="flex flex-wrap gap-1.5">
-                          {client.products.length > 0 ? (
-                            client.products.map((product) => (
-                              <span
-                                key={product}
-                                className="rounded-md border border-zinc-800 bg-background/60 px-2 py-0.5 text-[11px] text-zinc-300"
-                              >
-                                {product}
-                              </span>
-                            ))
-                          ) : (
-                            <span className="text-xs text-zinc-500">
-                              Nenhum sistema
-                            </span>
-                          )}
-                        </div>
-                      </td>
-                      <td className="px-5 py-4 text-zinc-300">
-                        {client.plan}
-                      </td>
-                      <td className="px-5 py-4 font-medium text-zinc-100">
-                        {formatCurrency(client.mrr, {
-                          maximumFractionDigits: 0,
-                        })}
-                      </td>
-                      <td className="px-5 py-4">
-                        <StatusBadge label={meta.label} tone={meta.tone} />
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-
-          {clients.length === 0 ? (
-            <p className="px-5 py-6 text-sm text-zinc-500">
-              Nenhum cliente cadastrado. Execute o seed do banco para começar.
-            </p>
-          ) : (
-            <div className="flex flex-col gap-2 border-t border-zinc-800/70 px-5 py-4 text-xs text-zinc-500 sm:flex-row sm:items-center sm:justify-between">
-              <span>
-                Mostrando {clients.length} de {metrics.totalClients} clientes
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <Wallet className="size-3.5 text-accent" aria-hidden="true" />
-                Ticket médio:{" "}
-                {formatCurrency(averageTicket, {
-                  minimumFractionDigits: 2,
-                  maximumFractionDigits: 2,
-                })}
-              </span>
+      <div className="grid gap-6 xl:grid-cols-2">
+        <section className="overflow-hidden rounded-2xl border border-zinc-800 bg-surface">
+          <div className="flex items-center justify-between gap-3 border-b border-zinc-800/70 px-5 py-4">
+            <div>
+              <h3 className="text-sm font-semibold text-zinc-100">
+                Leads recentes
+              </h3>
+              <p className="mt-0.5 text-xs text-zinc-500">
+                Últimos contatos recebidos pelo site.
+              </p>
             </div>
-          )}
-        </div>
-      </section>
+            <Link
+              href="/admin/leads"
+              className="inline-flex items-center gap-1 text-xs font-medium text-brand transition-colors hover:text-fuchsia-300"
+            >
+              Ver todos
+              <ArrowRight className="size-3.5" aria-hidden="true" />
+            </Link>
+          </div>
 
-      <section id="chamados" className="scroll-mt-28">
-        <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+          {recentLeads.length === 0 ? (
+            <div className="p-5">
+              <EmptyState
+                icon={UsersRound}
+                title="Nenhum lead recebido"
+                description="Os contatos enviados pelo formulário da vitrine aparecerão aqui."
+              />
+            </div>
+          ) : (
+            <ul className="divide-y divide-zinc-800/70">
+              {recentLeads.map((lead) => {
+                const whatsapp = leadWhatsAppHref(lead.phone, lead.name);
+
+                return (
+                  <li
+                    key={lead.id}
+                    className="flex items-start justify-between gap-3 px-5 py-4 transition-colors hover:bg-surface-elevated/40"
+                  >
+                    <div className="min-w-0">
+                      <Link
+                        href={`/admin/leads/${lead.id}`}
+                        className="truncate text-sm font-medium text-zinc-100 transition-colors hover:text-brand"
+                      >
+                        {lead.name}
+                      </Link>
+                      <p className="mt-0.5 truncate text-xs text-zinc-500">
+                        {lead.company ?? "Pessoa física"} · {lead.email}
+                      </p>
+                      <p className="mt-1 text-[11px] text-zinc-500">
+                        {lead.productName ?? "Sistema não informado"} ·{" "}
+                        {formatDate(lead.createdAt, {
+                          day: "2-digit",
+                          month: "2-digit",
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })}
+                      </p>
+                    </div>
+                    <div className="flex shrink-0 flex-col items-end gap-2">
+                      <LeadStatusBadge status={lead.status} />
+                      {whatsapp ? (
+                        <a
+                          href={whatsapp}
+                          target="_blank"
+                          rel="noreferrer"
+                          aria-label={`Abrir WhatsApp de ${lead.name}`}
+                          title="Abrir WhatsApp"
+                          className="inline-flex items-center gap-1 text-[11px] text-accent transition-colors hover:text-accent/80"
+                        >
+                          <MessageCircle className="size-3.5" aria-hidden="true" />
+                          WhatsApp
+                        </a>
+                      ) : null}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+
+        <section className="overflow-hidden rounded-2xl border border-zinc-800 bg-surface">
+          <div className="flex items-center justify-between gap-3 border-b border-zinc-800/70 px-5 py-4">
+            <div>
+              <h3 className="text-sm font-semibold text-zinc-100">
+                Próximos vencimentos
+              </h3>
+              <p className="mt-0.5 text-xs text-zinc-500">
+                Assinaturas com renovação nos próximos 15 dias.
+              </p>
+            </div>
+            <Link
+              href="/admin/assinaturas?filter=upcoming"
+              className="inline-flex items-center gap-1 text-xs font-medium text-brand transition-colors hover:text-fuchsia-300"
+            >
+              Ver agenda
+              <ArrowRight className="size-3.5" aria-hidden="true" />
+            </Link>
+          </div>
+
+          {upcomingRenewals.length === 0 ? (
+            <div className="p-5">
+              <EmptyState
+                icon={CalendarClock}
+                title="Nenhum vencimento próximo"
+                description="As assinaturas com vencimento nos próximos 15 dias aparecerão aqui."
+              />
+            </div>
+          ) : (
+            <ul className="divide-y divide-zinc-800/70">
+              {upcomingRenewals.map((renewal) => (
+                <li
+                  key={renewal.id}
+                  className="flex items-start justify-between gap-3 px-5 py-4 transition-colors hover:bg-surface-elevated/40"
+                >
+                  <div className="min-w-0">
+                    <Link
+                      href={`/admin/assinaturas/${renewal.id}`}
+                      className="truncate text-sm font-medium text-zinc-100 transition-colors hover:text-brand"
+                    >
+                      {renewal.clientName}
+                    </Link>
+                    <p className="mt-0.5 truncate text-xs text-zinc-500">
+                      {renewal.productName} · {renewal.planName}
+                    </p>
+                    <p className="mt-1 text-[11px] text-zinc-500">
+                      {formatDateUtc(renewal.currentPeriodEnd)} ·{" "}
+                      {renewal.dueDay
+                        ? `dia ${renewal.dueDay}`
+                        : "dia não definido"}
+                    </p>
+                  </div>
+                  <div className="flex shrink-0 flex-col items-end gap-2">
+                    <span className="text-sm font-semibold text-zinc-100">
+                      {formatCurrency(renewal.amount, {
+                        minimumFractionDigits: 2,
+                      })}
+                    </span>
+                    <StatusBadge
+                      label={renewalHint(renewal.currentPeriodEnd)}
+                      tone={
+                        renewalHint(renewal.currentPeriodEnd).startsWith(
+                          "Vencido",
+                        )
+                          ? "red"
+                          : "amber"
+                      }
+                      withDot={false}
+                    />
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
+
+      <section className="overflow-hidden rounded-2xl border border-zinc-800 bg-surface">
+        <div className="flex items-center justify-between gap-3 border-b border-zinc-800/70 px-5 py-4">
           <div>
-            <h2 className="text-lg font-semibold tracking-tight text-zinc-100">
-              Chamados recentes
-            </h2>
-            <p className="mt-1 text-sm text-zinc-500">
-              Últimos atendimentos registrados na tabela de suporte.
+            <h3 className="text-sm font-semibold text-zinc-100">
+              Chamados abertos
+            </h3>
+            <p className="mt-0.5 text-xs text-zinc-500">
+              Fila de suporte com prioridade e cliente responsável.
             </p>
           </div>
-          <span className="inline-flex w-fit items-center gap-1.5 text-sm text-zinc-500">
-            <LifeBuoy className="size-4" aria-hidden="true" />
-            {metrics.openTickets} abertos · {metrics.highPriorityTickets} de
-            alta prioridade
-          </span>
+          <Link
+            href="/admin/tickets?status=OPEN"
+            className="inline-flex items-center gap-1 text-xs font-medium text-brand transition-colors hover:text-fuchsia-300"
+          >
+            Ver suporte
+            <ArrowRight className="size-3.5" aria-hidden="true" />
+          </Link>
         </div>
 
-        <div className="overflow-hidden rounded-2xl border border-zinc-800 bg-surface">
+        {openTicketsList.length === 0 ? (
+          <div className="p-5">
+            <EmptyState
+              icon={LifeBuoy}
+              title="Nenhum chamado aberto"
+              description="Quando um cliente abrir um ticket, ele aparecerá nesta fila."
+            />
+          </div>
+        ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[820px] text-left text-sm">
+            <table className="w-full min-w-[760px] text-left text-sm">
               <caption className="sr-only">
-                Chamados de suporte recentes
+                Chamados abertos de clientes BCTech
               </caption>
               <thead className="border-b border-zinc-800 bg-surface-elevated/60 text-xs uppercase tracking-[0.14em] text-zinc-500">
                 <tr>
-                  <th scope="col" className="px-5 py-3 font-medium">
-                    Protocolo
-                  </th>
                   <th scope="col" className="px-5 py-3 font-medium">
                     Chamado
                   </th>
                   <th scope="col" className="px-5 py-3 font-medium">
-                    Aberto em
+                    Cliente
                   </th>
                   <th scope="col" className="px-5 py-3 font-medium">
                     Prioridade
@@ -377,63 +393,50 @@ export default async function AdminPage() {
                   <th scope="col" className="px-5 py-3 font-medium">
                     Status
                   </th>
+                  <th scope="col" className="px-5 py-3 font-medium">
+                    Aberto em
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-zinc-800/70">
-                {tickets.map((ticket) => (
+                {openTicketsList.map((ticket) => (
                   <tr
                     key={ticket.id}
                     className="transition-colors hover:bg-surface-elevated/40"
                   >
-                    <td className="px-5 py-4 font-mono text-xs text-zinc-400">
-                      {ticket.protocol}
+                    <td className="px-5 py-4">
+                      <Link
+                        href={`/admin/tickets/${ticket.id}`}
+                        className="font-medium text-zinc-100 transition-colors hover:text-brand"
+                      >
+                        {ticket.title}
+                      </Link>
+                      <p className="mt-0.5 text-xs text-zinc-500">
+                        {ticket.productName}
+                      </p>
+                    </td>
+                    <td className="px-5 py-4 text-sm text-zinc-300">
+                      {ticket.clientName}
                     </td>
                     <td className="px-5 py-4">
-                      <p className="font-medium text-zinc-100">
-                        {ticket.title}
-                      </p>
-                      <p className="mt-0.5 text-xs text-zinc-500">
-                        {ticket.clientName} · {ticket.productName}
-                      </p>
+                      <TicketPriorityBadge priority={ticket.priority} />
+                    </td>
+                    <td className="px-5 py-4">
+                      <TicketStatusBadge status={ticket.status} />
                     </td>
                     <td className="px-5 py-4 text-xs text-zinc-400">
                       {formatDate(ticket.createdAt, {
                         day: "2-digit",
                         month: "2-digit",
                         year: "numeric",
-                        hour: "2-digit",
-                        minute: "2-digit",
                       })}
-                    </td>
-                    <td className="px-5 py-4">
-                      <StatusBadge
-                        label={priorityMeta[ticket.priority].label}
-                        tone={priorityMeta[ticket.priority].tone}
-                      />
-                    </td>
-                    <td className="px-5 py-4">
-                      <StatusBadge
-                        label={ticketStatusMeta[ticket.status].label}
-                        tone={ticketStatusMeta[ticket.status].tone}
-                      />
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-
-          {tickets.length === 0 ? (
-            <p className="px-5 py-6 text-sm text-zinc-500">
-              Nenhum chamado registrado até agora.
-            </p>
-          ) : (
-            <div className="flex items-center gap-2 border-t border-zinc-800/70 px-5 py-4 text-xs text-zinc-500">
-              <Activity className="size-3.5 text-accent" aria-hidden="true" />
-              Exibindo os {tickets.length} chamados mais recentes.
-            </div>
-          )}
-        </div>
+        )}
       </section>
     </div>
   );

@@ -74,10 +74,17 @@ BritosCode Health e BCModas), clientes de exemplo, assinaturas, chamados e
 leads. O administrador é criado apenas quando `ADMIN_EMAIL` e `ADMIN_PASSWORD`
 estão definidos. Consulte [`DATABASE_SCHEMA.md`](./DATABASE_SCHEMA.md).
 
-## Migration inicial e banco legado
+## Migrations e banco legado
 
-A migration `20261209120000_init` cria o schema atual do zero. Bancos antigos
-com `Tenant`, `SaasProduct`, `Account` ou `DemoSandbox` precisam de:
+- `20261209120000_init` cria o schema base do zero.
+- `20261209230626_admin_backoffice_fields` adiciona os campos do painel.
+- `20261210013332_atosoffice_sync_integration` inclui o status `TRIAL`, renomeia
+  `OVERDUE`/`CANCELLED` para `PAST_DUE`/`CANCELED`, cria os campos de
+  identificação do cliente (`email`, `phone`, `externalId`) e o índice único de
+  assinatura por cliente + produto.
+
+Bancos antigos com `Tenant`, `SaasProduct`, `Account` ou `DemoSandbox` precisam
+de:
 
 1. backup verificado;
 2. migration de transição com `ALTER TABLE` ou recriação do banco;

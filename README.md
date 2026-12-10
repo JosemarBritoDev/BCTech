@@ -14,7 +14,7 @@ quatro sistemas do ecossistema, clientes, leads, assinaturas e suporte.
 
 | Sistema | Slug | Operação |
 | --- | --- | --- |
-| **Atos Office** | `atos-office` | Gestão completa para igrejas |
+| **[Atos Office](https://atosoffice.com)** | `atos-office` | Gestão completa para igrejas |
 | **MatCom** | `matcom` | Gestão e PDV para lojas de materiais de construção |
 | **BritosCode Health** | `britoscode-health` | Gestão para clínicas e consultórios |
 | **BCModas** | `bcmodas` | Gestão para lojas de vestuário e moda |
@@ -38,6 +38,8 @@ flowchart TD
   WhatsApp com a mensagem formatada.
 - **Clientes** como fronteira de isolamento dos contratos e chamados.
 - **Assinaturas** com campos de integração Asaas.
+- **Sincronização com o Atos Office** em `/api/webhooks/sync-client`, protegida
+  por segredo compartilhado e idempotente para clientes e assinaturas.
 - **Auth própria** para o painel `/admin`: senha com `scrypt` e sessão em
   cookie `HttpOnly` assinado com HMAC-SHA256.
 - **Sem fallback silencioso:** falhas de banco e de autenticação são exibidas de
@@ -75,6 +77,7 @@ Detalhes em [`docs/ARQUITETURA.md`](docs/ARQUITETURA.md) e
 │   │   ├── acesso/            # Acesso rápido aos sistemas
 │   │   ├── actions/           # Server Actions (leads)
 │   │   ├── admin/             # Login, rotas protegidas e logout
+│   │   ├── api/webhooks/      # Sincronização com o Atos Office
 │   │   ├── sistemas/[slug]/   # Páginas comerciais por sistema
 │   │   ├── layout.tsx
 │   │   ├── manifest.ts
@@ -86,6 +89,7 @@ Detalhes em [`docs/ARQUITETURA.md`](docs/ARQUITETURA.md) e
 │   └── lib/
 │       ├── admin/             # Consultas do painel
 │       ├── auth/              # scrypt e sessão HMAC
+│       ├── integrations/      # Contrato e sincronização do Atos Office
 │       ├── leads.ts           # Validação e mensagem do WhatsApp
 │       ├── prisma.ts
 │       ├── products.ts        # Catálogo dos quatro sistemas
@@ -188,6 +192,19 @@ npx prisma migrate deploy
   confirmação sem redirecionamento.
 - O formulário tem campo honeypot e validação de nome, e-mail e telefone.
 
+## Integração com o Atos Office
+
+O Atos Office (https://atosoffice.com) envia cadastros e eventos de assinatura
+para `POST /api/webhooks/sync-client`. A rota exige
+`Authorization: Bearer <BCTECH_SYNC_SECRET>`, valida o JSON com Zod e faz upsert
+do cliente e da assinatura no PostgreSQL. O cliente é localizado por documento,
+`externalId` ou e-mail; a assinatura usa a chave única cliente + produto, então
+o mesmo evento pode ser reenviado sem duplicar dados.
+
+O guia completo, incluindo o código TypeScript que deve ser colocado no Atos
+Office, está em
+[`docs/INTEGRACAO-ATOSOFFICE.md`](docs/INTEGRACAO-ATOSOFFICE.md).
+
 ## Autenticação do /admin
 
 - A senha é armazenada com `scrypt` (salt aleatório + parâmetros versionados).
@@ -209,6 +226,7 @@ npx prisma migrate deploy
 | `NEXT_PUBLIC_SITE_URL` | público | recomendada | URL pública do site para canonical, sitemap, robots e Open Graph. Sem ela, o fallback é `http://localhost:3000` |
 | `NEXT_PUBLIC_WHATSAPP_NUMBER` | público | opcional | WhatsApp comercial com DDI + DDD + número, somente dígitos. Padrão: `5511925191453` |
 | `AUTH_SECRET` | servidor | sim (admin) | Segredo HMAC da sessão, mínimo 32 caracteres |
+| `BCTECH_SYNC_SECRET` | servidor | sim (integração) | Segredo compartilhado com o Atos Office para o webhook de sincronização |
 | `ADMIN_NAME` | servidor | não | Nome do administrador criado pelo seed |
 | `ADMIN_EMAIL` | servidor | não | E-mail do administrador criado pelo seed |
 | `ADMIN_PASSWORD` | servidor | não | Senha do administrador (mínimo 12 caracteres) |
@@ -253,6 +271,7 @@ Detalhes em [`docs/CI-CD.md`](docs/CI-CD.md).
 | [`docs/BANCO-DE-DADOS.md`](docs/BANCO-DE-DADOS.md) | Prisma, migrations e seed |
 | [`docs/AMBIENTE.md`](docs/AMBIENTE.md) | Setup e variáveis de ambiente |
 | [`docs/CI-CD.md`](docs/CI-CD.md) | Workflow do GitHub Actions e etapas de qualidade |
+| [`docs/INTEGRACAO-ATOSOFFICE.md`](docs/INTEGRACAO-ATOSOFFICE.md) | Webhook, segredo compartilhado e código do Atos Office |
 
 > A pasta `docs/` é versionada — não a adicione ao `.gitignore`.
 
@@ -278,6 +297,7 @@ vercel env add DATABASE_URL production
 vercel env add NEXT_PUBLIC_SITE_URL production
 vercel env add NEXT_PUBLIC_WHATSAPP_NUMBER production
 vercel env add AUTH_SECRET production
+vercel env add BCTECH_SYNC_SECRET production
 vercel --prod
 ```
 

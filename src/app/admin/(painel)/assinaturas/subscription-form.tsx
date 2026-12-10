@@ -65,7 +65,8 @@ export function SubscriptionForm({
             {clients.map((client) => (
               <option key={client.id} value={client.id}>
                 {client.name}
-                {client.archived ? " (arquivado)" : ""} · {client.document}
+                {client.archived ? " (arquivado)" : ""} ·{" "}
+                {client.document ?? client.email ?? "sem documento"}
               </option>
             ))}
           </select>

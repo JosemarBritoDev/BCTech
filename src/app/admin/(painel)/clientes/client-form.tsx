@@ -19,7 +19,7 @@ type ClientFormProps = {
     state: ClientActionState,
     formData: FormData,
   ) => Promise<ClientActionState>;
-  client?: Pick<ClientDetail, "id" | "name" | "document">;
+  client?: Pick<ClientDetail, "id" | "name" | "email" | "phone" | "document">;
   submitLabel: string;
 };
 
@@ -45,17 +45,47 @@ export function ClientForm({ action, client, submitLabel }: ClientFormProps) {
         />
       </AdminField>
 
+      <div className="grid gap-4 sm:grid-cols-2">
+        <AdminField
+          label="E-mail"
+          htmlFor="client-email"
+          hint="Usado para localizar o cliente na sincronização com o Atos Office."
+        >
+          <input
+            id="client-email"
+            name="email"
+            type="email"
+            maxLength={254}
+            defaultValue={client?.email ?? ""}
+            disabled={isPending}
+            placeholder="contato@empresa.com.br"
+            className={adminFieldClass}
+          />
+        </AdminField>
+
+        <AdminField label="Telefone" htmlFor="client-phone">
+          <input
+            id="client-phone"
+            name="phone"
+            type="tel"
+            maxLength={40}
+            defaultValue={client?.phone ?? ""}
+            disabled={isPending}
+            placeholder="(11) 99999-9999"
+            className={adminFieldClass}
+          />
+        </AdminField>
+      </div>
+
       <AdminField
         label="CPF / CNPJ"
         htmlFor="client-document"
-        required
-        hint="Documento único usado para identificar o cliente."
+        hint="Opcional. Documento único usado para identificar o cliente. Informe o documento ou o e-mail."
       >
         <input
           id="client-document"
           name="document"
           type="text"
-          required
           minLength={3}
           maxLength={32}
           defaultValue={client?.document ?? ""}

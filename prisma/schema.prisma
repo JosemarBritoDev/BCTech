@@ -27,10 +27,11 @@ enum ProductStatus {
 }
 
 enum SubscriptionStatus {
+  TRIAL
   ACTIVE
   INACTIVE
-  OVERDUE
-  CANCELLED
+  PAST_DUE
+  CANCELED
 }
 
 enum TicketStatus {
@@ -100,7 +101,10 @@ model Product {
 model Client {
   id            String         @id @default(cuid())
   name          String
-  document      String         @unique
+  email         String?        @unique
+  phone         String?
+  document      String?        @unique
+  externalId    String?        @unique
   archived      Boolean        @default(false)
   subscriptions Subscription[]
   tickets       Ticket[]
@@ -156,6 +160,7 @@ model Subscription {
   client  Client  @relation(fields: [clientId], references: [id], onDelete: Cascade)
   product Product @relation(fields: [productId], references: [id], onDelete: Restrict)
 
+  @@unique([clientId, productId])
   @@index([clientId])
   @@index([productId])
   @@index([status])

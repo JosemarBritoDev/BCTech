@@ -52,7 +52,7 @@ type SeedSubscription = {
   productSlug: string;
   planName: string;
   amount: number;
-  status: "ACTIVE" | "INACTIVE" | "OVERDUE" | "CANCELLED";
+  status: "TRIAL" | "ACTIVE" | "INACTIVE" | "PAST_DUE" | "CANCELED";
   asaasCustomerId: string;
   asaasSubscriptionId: string;
   currentPeriodEnd: Date;
@@ -102,7 +102,7 @@ const subscriptions: SeedSubscription[] = [
     productSlug: "atos-office",
     planName: "Igreja",
     amount: 299,
-    status: "OVERDUE",
+    status: "PAST_DUE",
     asaasCustomerId: "cus_demo_igreja_nova_vida",
     asaasSubscriptionId: "sub_demo_igreja_nova_vida",
     currentPeriodEnd: new Date("2026-11-01T00:00:00.000Z"),

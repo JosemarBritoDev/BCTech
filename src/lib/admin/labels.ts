@@ -41,32 +41,36 @@ export const PRODUCT_STATUS_OPTIONS = [
 ] as const satisfies readonly ProductStatus[];
 
 export type BillingStatus =
+  | "TRIAL"
   | "ACTIVE"
-  | "OVERDUE"
+  | "PAST_DUE"
   | "INACTIVE"
-  | "CANCELLED"
+  | "CANCELED"
   | "NONE";
 
 export const clientBillingStatusMeta: Record<BillingStatus, StatusMeta> = {
+  TRIAL: { label: "Em teste", tone: "amber" },
   ACTIVE: { label: "Ativo", tone: "accent" },
-  OVERDUE: { label: "Inadimplente", tone: "red" },
+  PAST_DUE: { label: "Inadimplente", tone: "red" },
   INACTIVE: { label: "Inativo", tone: "zinc" },
-  CANCELLED: { label: "Cancelado", tone: "zinc" },
+  CANCELED: { label: "Cancelado", tone: "zinc" },
   NONE: { label: "Sem assinatura", tone: "zinc" },
 };
 
 export const subscriptionStatusMeta: Record<SubscriptionStatus, StatusMeta> = {
+  TRIAL: { label: "Em teste", tone: "amber" },
   ACTIVE: { label: "Ativa", tone: "accent" },
   INACTIVE: { label: "Inativa", tone: "zinc" },
-  OVERDUE: { label: "Vencida", tone: "red" },
-  CANCELLED: { label: "Cancelada", tone: "zinc" },
+  PAST_DUE: { label: "Vencida", tone: "red" },
+  CANCELED: { label: "Cancelada", tone: "zinc" },
 };
 
 export const SUBSCRIPTION_STATUS_OPTIONS = [
+  "TRIAL",
   "ACTIVE",
   "INACTIVE",
-  "OVERDUE",
-  "CANCELLED",
+  "PAST_DUE",
+  "CANCELED",
 ] as const satisfies readonly SubscriptionStatus[];
 
 export const ticketStatusMeta: Record<TicketStatus, StatusMeta> = {

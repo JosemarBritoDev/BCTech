@@ -70,6 +70,7 @@ As páginas públicas ficam em `/`, `/sistemas/[slug]` e `/acesso`.
 | `NEXT_PUBLIC_SITE_URL` | público | recomendada | URL final do site para canonical, sitemap e Open Graph. Fallback: `http://localhost:3000` |
 | `NEXT_PUBLIC_WHATSAPP_NUMBER` | público | opcional | WhatsApp comercial com DDI + DDD + número, somente dígitos. Padrão: `5511925191453` |
 | `AUTH_SECRET` | servidor | sim (admin) | Segredo HMAC da sessão, mínimo 32 caracteres |
+| `BCTECH_SYNC_SECRET` | servidor | sim (integração) | Segredo compartilhado com o Atos Office para o webhook `/api/webhooks/sync-client` |
 | `ADMIN_NAME` | servidor | não | Nome do administrador criado pelo seed |
 | `ADMIN_EMAIL` | servidor | não | E-mail do administrador criado pelo seed |
 | `ADMIN_PASSWORD` | servidor | não | Senha do administrador (mínimo 12 caracteres) |
@@ -86,6 +87,10 @@ O WhatsApp oficial da BCTech é **(11) 92519-1453**. Quando
 `NEXT_PUBLIC_WHATSAPP_NUMBER` não é informado, esse número é usado como padrão.
 Sem número válido, o lead é salvo no PostgreSQL, mas não há redirecionamento.
 O e-mail oficial é `operacional.bctech@gmail.com`.
+
+Para receber cadastros e assinaturas do Atos Office, configure
+`BCTECH_SYNC_SECRET` com o mesmo valor usado no Atos Office e consulte
+[`INTEGRACAO-ATOSOFFICE.md`](./INTEGRACAO-ATOSOFFICE.md).
 
 Não há mais variáveis do Supabase, `CRON_SECRET` ou sandboxes.
 

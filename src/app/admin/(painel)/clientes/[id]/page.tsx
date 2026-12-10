@@ -56,20 +56,26 @@ export async function generateMetadata({
 }
 
 function deriveBillingStatus(
-  subscriptions: { status: "ACTIVE" | "INACTIVE" | "OVERDUE" | "CANCELLED" }[],
+  subscriptions: {
+    status: "TRIAL" | "ACTIVE" | "INACTIVE" | "PAST_DUE" | "CANCELED";
+  }[],
 ): BillingStatus {
-  if (subscriptions.some((subscription) => subscription.status === "OVERDUE")) {
-    return "OVERDUE";
+  if (
+    subscriptions.some((subscription) => subscription.status === "PAST_DUE")
+  ) {
+    return "PAST_DUE";
   }
 
   if (subscriptions.some((subscription) => subscription.status === "ACTIVE")) {
     return "ACTIVE";
   }
 
-  if (
-    subscriptions.some((subscription) => subscription.status === "CANCELLED")
-  ) {
-    return "CANCELLED";
+  if (subscriptions.some((subscription) => subscription.status === "TRIAL")) {
+    return "TRIAL";
+  }
+
+  if (subscriptions.some((subscription) => subscription.status === "CANCELED")) {
+    return "CANCELED";
   }
 
   return subscriptions.length > 0 ? "INACTIVE" : "NONE";
@@ -108,7 +114,9 @@ export default async function AdminClientDetailPage({
       <PageHeader
         eyebrow="Ficha do cliente"
         title={client.name}
-        description={`${client.document} · cadastrado em ${formatDate(
+        description={`${client.document ?? "Sem CPF/CNPJ"} · ${
+          client.email ?? "Sem e-mail"
+        }${client.phone ? ` · ${client.phone}` : ""} · cadastrado em ${formatDate(
           client.createdAt,
           { day: "2-digit", month: "2-digit", year: "numeric" },
         )}`}

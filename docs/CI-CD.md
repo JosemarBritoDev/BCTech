@@ -34,6 +34,7 @@ O build usa apenas variáveis fictícias, definidas no nível do workflow:
 ```env
 DATABASE_URL="postgresql://ci:ci@localhost:5432/bctech?schema=public"
 AUTH_SECRET="ci-only-auth-secret-with-at-least-32-characters"
+BCTECH_SYNC_SECRET="ci-only-bctech-sync-secret"
 NEXT_PUBLIC_SITE_URL="http://localhost:3000"
 NEXT_PUBLIC_WHATSAPP_NUMBER="5511925191453"
 ```

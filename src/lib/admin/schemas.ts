@@ -45,6 +45,36 @@ const optionalDate = z.preprocess(
     .nullable(),
 );
 
+const optionalDocument = z.preprocess(
+  emptyToNull,
+  z
+    .string({ error: "Informe um documento válido." })
+    .trim()
+    .min(3, "O documento deve ter pelo menos 3 caracteres.")
+    .max(32, "O documento deve ter no máximo 32 caracteres.")
+    .nullable(),
+);
+
+const optionalEmail = z.preprocess(
+  emptyToNull,
+  z
+    .string({ error: "Informe um e-mail válido." })
+    .trim()
+    .max(254, "O e-mail deve ter no máximo 254 caracteres.")
+    .email("Informe um e-mail válido.")
+    .transform((value) => value.toLowerCase())
+    .nullable(),
+);
+
+const optionalPhone = z.preprocess(
+  emptyToNull,
+  z
+    .string()
+    .trim()
+    .max(40, "O telefone deve ter no máximo 40 caracteres.")
+    .nullable(),
+);
+
 const optionalDay = z.preprocess(
   (value) => (value === "" || value === undefined ? null : value),
   z.coerce
@@ -94,7 +124,7 @@ export const productStatusSchema = z.enum(["ACTIVE", "BETA", "DEMO"], {
 });
 
 export const subscriptionStatusSchema = z.enum(
-  ["ACTIVE", "INACTIVE", "OVERDUE", "CANCELLED"],
+  ["TRIAL", "ACTIVE", "INACTIVE", "PAST_DUE", "CANCELED"],
   { error: "Selecione um status válido." },
 );
 
@@ -123,10 +153,17 @@ export const productSchema = z.object({
   repositoryUrl: optionalUrl,
 });
 
-export const clientSchema = z.object({
-  name: requiredText("O nome", 2, 120),
-  document: requiredText("O documento", 3, 32),
-});
+export const clientSchema = z
+  .object({
+    name: requiredText("O nome", 2, 120),
+    email: optionalEmail,
+    phone: optionalPhone,
+    document: optionalDocument,
+  })
+  .refine((data) => Boolean(data.email || data.document), {
+    message: "Informe o CPF/CNPJ ou o e-mail do cliente.",
+    path: ["document"],
+  });
 
 export const subscriptionSchema = z.object({
   clientId: idField,

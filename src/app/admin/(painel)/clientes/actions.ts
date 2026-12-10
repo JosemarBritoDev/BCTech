@@ -29,21 +29,37 @@ export async function createClientAction(
 
   try {
     const prisma = requirePrismaClient();
-    const existing = await prisma.client.findUnique({
-      where: { document: parsed.data.document },
-      select: { id: true },
+    const { name, email, phone, document } = parsed.data;
+    const identifiers: { document?: string; email?: string }[] = [];
+
+    if (document) {
+      identifiers.push({ document });
+    }
+
+    if (email) {
+      identifiers.push({ email });
+    }
+
+    const existing = await prisma.client.findFirst({
+      where: { OR: identifiers },
+      select: { id: true, document: true, email: true },
     });
 
     if (existing) {
       return {
-        error: "Já existe um cliente com este CPF/CNPJ cadastrado.",
+        error:
+          document && existing.document === document
+            ? "Já existe um cliente com este CPF/CNPJ cadastrado."
+            : "Já existe um cliente com este e-mail cadastrado.",
       };
     }
 
     await prisma.client.create({
       data: {
-        name: parsed.data.name,
-        document: parsed.data.document,
+        name,
+        email,
+        phone,
+        document,
       },
     });
   } catch (error) {
@@ -89,22 +105,41 @@ export async function updateClientAction(
       return { error: "Cliente não encontrado. Ele pode ter sido removido." };
     }
 
-    const conflict = await prisma.client.findUnique({
-      where: { document: parsed.data.document },
-      select: { id: true },
+    const { name, email, phone, document } = parsed.data;
+    const identifiers: { document?: string; email?: string }[] = [];
+
+    if (document) {
+      identifiers.push({ document });
+    }
+
+    if (email) {
+      identifiers.push({ email });
+    }
+
+    const conflict = await prisma.client.findFirst({
+      where: {
+        id: { not: id },
+        OR: identifiers,
+      },
+      select: { id: true, document: true, email: true },
     });
 
-    if (conflict && conflict.id !== id) {
+    if (conflict) {
       return {
-        error: "Já existe outro cliente com este CPF/CNPJ cadastrado.",
+        error:
+          document && conflict.document === document
+            ? "Já existe outro cliente com este CPF/CNPJ cadastrado."
+            : "Já existe outro cliente com este e-mail cadastrado.",
       };
     }
 
     await prisma.client.update({
       where: { id },
       data: {
-        name: parsed.data.name,
-        document: parsed.data.document,
+        name,
+        email,
+        phone,
+        document,
       },
     });
   } catch (error) {

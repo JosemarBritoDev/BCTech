@@ -65,7 +65,7 @@ export const PRODUCTS: readonly ProductDefinition[] = [
       },
     ],
     status: "ACTIVE",
-    demoUrl: "https://atosoffice.vercel.app/",
+    demoUrl: "https://atosoffice.com",
     repositoryUrl: null,
   },
   {

@@ -110,10 +110,10 @@ export async function getAdminDashboard(): Promise<AdminDashboard> {
     prisma.subscription.count({
       where: {
         AND: [
-          { status: { in: ["ACTIVE", "OVERDUE"] } },
+          { status: { in: ["ACTIVE", "PAST_DUE"] } },
           {
             OR: [
-              { status: "OVERDUE" },
+              { status: "PAST_DUE" },
               { currentPeriodEnd: { lt: today } },
             ],
           },
@@ -137,7 +137,7 @@ export async function getAdminDashboard(): Promise<AdminDashboard> {
     prisma.subscription.findMany({
       take: 6,
       where: {
-        status: { in: ["ACTIVE", "OVERDUE"] },
+        status: { in: ["ACTIVE", "PAST_DUE"] },
         currentPeriodEnd: { gte: today, lte: horizon },
       },
       orderBy: { currentPeriodEnd: "asc" },

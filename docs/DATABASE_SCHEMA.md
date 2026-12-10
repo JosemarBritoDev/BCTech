@@ -7,6 +7,8 @@ Schema oficial do **BCTech / BritosCode Tech** em PostgreSQL, modelado com
 - Configuração: [`prisma.config.ts`](../prisma.config.ts)
 - Seed: [`prisma/seed.ts`](../prisma/seed.ts)
 - Migration inicial: `prisma/migrations/20261209120000_init`
+- Sincronização Atos Office:
+  `prisma/migrations/20261210013332_atosoffice_sync_integration`
 - Client gerado: `src/generated/prisma` (ignorado no Git)
 
 ## Diagrama de entidades
@@ -45,7 +47,10 @@ erDiagram
     Client {
         string id PK
         string name
-        string document UK
+        string email UK "opcional"
+        string phone "opcional"
+        string document UK "opcional"
+        string externalId UK "opcional"
         datetime createdAt
         datetime updatedAt
     }
@@ -73,6 +78,7 @@ erDiagram
         string asaasCustomerId
         string asaasSubscriptionId
         datetime currentPeriodEnd
+        int dueDay
         datetime createdAt
         datetime updatedAt
     }
@@ -96,7 +102,7 @@ erDiagram
 | --- | --- | --- |
 | `UserRole` | `ADMIN`, `CLIENT` | Nível de acesso do usuário |
 | `ProductStatus` | `ACTIVE`, `BETA`, `DEMO` | Estágio de cada sistema |
-| `SubscriptionStatus` | `ACTIVE`, `INACTIVE`, `OVERDUE`, `CANCELLED` | Situação da assinatura |
+| `SubscriptionStatus` | `TRIAL`, `ACTIVE`, `INACTIVE`, `PAST_DUE`, `CANCELED` | Situação da assinatura |
 | `TicketStatus` | `OPEN`, `IN_PROGRESS`, `RESOLVED` | Andamento do chamado |
 | `TicketPriority` | `LOW`, `MEDIUM`, `HIGH` | Urgência do chamado |
 | `LeadStatus` | `NEW`, `CONTACTED`, `QUALIFIED`, `CONVERTED`, `LOST` | Funil comercial |
@@ -147,11 +153,17 @@ Empresa que contrata um ou mais sistemas.
 | --- | --- | --- |
 | `id` | `String` | PK, `cuid()` |
 | `name` | `String` | Razão social ou nome fantasia |
-| `document` | `String` | Único (CPF/CNPJ) |
+| `email` | `String?` | Único; usado na sincronização com o Atos Office |
+| `phone` | `String?` | Opcional |
+| `document` | `String?` | Único (CPF/CNPJ); opcional para cadastros externos |
+| `externalId` | `String?` | Único; ID imutável do cliente no Atos Office |
 | `createdAt` | `DateTime` | Default `now()` |
 | `updatedAt` | `DateTime` | `@updatedAt` |
 
 Relações: `subscriptions`, `tickets`.
+
+A sincronização do Atos Office localiza o cliente por `document`, depois por
+`externalId` e, por fim, por `email`. Os três campos têm índice único.
 
 ### `Lead` → tabela `leads`
 
@@ -187,12 +199,16 @@ Contrato de billing entre cliente e sistema, com campos de integração Asaas.
 | `asaasCustomerId` | `String?` | ID do cliente no Asaas |
 | `asaasSubscriptionId` | `String?` | ID da assinatura no Asaas |
 | `currentPeriodEnd` | `DateTime?` | Fim do período vigente |
+| `dueDay` | `Int?` | Dia fixo de vencimento (1 a 31) |
 | `createdAt` | `DateTime` | Default `now()` |
 | `updatedAt` | `DateTime` | `@updatedAt` |
 
-Índices: `clientId`, `productId`, `status`, `currentPeriodEnd`.
+Índices: `clientId`, `productId`, `status`, `currentPeriodEnd` e único composto
+`(clientId, productId)`.
 
 > `Restrict` no produto evita apagar um sistema que ainda possui assinaturas.
+> O índice único composto garante que o webhook do Atos Office faça upsert sem
+> duplicar a assinatura do mesmo cliente para o mesmo sistema.
 
 ### `Ticket` → tabela `tickets`
 
@@ -225,7 +241,8 @@ Chamado de suporte de um cliente sobre um sistema.
 ## Seed
 
 `prisma/seed.ts` é **idempotente** e usa `upsert` por `slug`, `document` ou
-`id` determinístico.
+`id` determinístico. A assinatura de exemplo da Igreja Nova Vida usa o status
+`PAST_DUE`.
 
 | Slug | Sistema | Status |
 | --- | --- | --- |

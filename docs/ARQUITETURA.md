@@ -17,6 +17,7 @@ Next.js 15 (App Router / React Server Components)
    ├── src/components   → UI reutilizável
    ├── src/lib/auth     → scrypt + sessão HMAC
    ├── src/lib/admin    → consultas do painel
+   ├── src/lib/integrations → sincronização com o Atos Office
    ├── src/lib/products → catálogo dos quatro sistemas
    │
    ▼
@@ -55,6 +56,7 @@ Prisma ORM ──► PostgreSQL
 │   │   │   ├── (painel)/     # Rotas protegidas
 │   │   │   ├── login/        # Login próprio
 │   │   │   └── logout/       # Limpeza da sessão
+│   │   ├── api/webhooks/     # Sincronização com o Atos Office
 │   │   ├── sistemas/[slug]/  # Páginas comerciais por sistema
 │   │   ├── globals.css
 │   │   ├── layout.tsx        # Layout raiz e metadados
@@ -67,6 +69,7 @@ Prisma ORM ──► PostgreSQL
 │   └── lib/
 │       ├── admin/            # Consultas do painel
 │       ├── auth/             # password.ts e session.ts
+│       ├── integrations/     # Contrato e sincronização do Atos Office
 │       ├── leads.ts          # Validação e mensagem do WhatsApp
 │       ├── prisma.ts         # Client e conexão sem fallback silencioso
 │       ├── products.ts       # Catálogo dos quatro sistemas
@@ -120,6 +123,22 @@ rodapé público.
    `NEXT_PUBLIC_WHATSAPP_NUMBER` com a mensagem formatada.
 5. Sem número configurado, o lead permanece salvo e o usuário recebe uma
    confirmação sem redirecionamento.
+
+## Integração com o Atos Office
+
+O Atos Office (https://atosoffice.com) chama `POST /api/webhooks/sync-client`
+com `Authorization: Bearer <BCTECH_SYNC_SECRET>`. O Route Handler:
+
+1. compara o segredo em tempo constante e responde `401` quando ele está ausente
+   ou inválido;
+2. valida o JSON com Zod (`event`, `productSlug`, `client` e `subscription`);
+3. localiza o produto pelo slug e o cliente por documento, `externalId` ou
+   e-mail;
+4. faz upsert do cliente e da assinatura, usando a chave única cliente +
+   produto, e responde `{ ok: true, clientId, subscriptionId }`.
+
+A regra completa e o código a ser instalado no Atos Office estão em
+[`INTEGRACAO-ATOSOFFICE.md`](./INTEGRACAO-ATOSOFFICE.md).
 
 ## Autenticação
 

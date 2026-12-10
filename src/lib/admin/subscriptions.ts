@@ -61,10 +61,10 @@ function buildFilterWhere(filter: SubscriptionFilter) {
     case "overdue":
       return {
         AND: [
-          { status: { in: ["ACTIVE", "OVERDUE"] as SubscriptionStatus[] } },
+          { status: { in: ["ACTIVE", "PAST_DUE"] as SubscriptionStatus[] } },
           {
             OR: [
-              { status: "OVERDUE" as const },
+              { status: "PAST_DUE" as const },
               { currentPeriodEnd: { lt: today } },
             ],
           },
@@ -72,7 +72,7 @@ function buildFilterWhere(filter: SubscriptionFilter) {
       };
     case "upcoming":
       return {
-        status: { in: ["ACTIVE", "OVERDUE"] as SubscriptionStatus[] },
+        status: { in: ["ACTIVE", "PAST_DUE"] as SubscriptionStatus[] },
         currentPeriodEnd: { gte: today, lte: horizon },
       };
     case "active":

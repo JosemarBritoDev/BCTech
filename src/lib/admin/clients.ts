@@ -11,10 +11,11 @@ import {
 import { requirePrismaClient } from "@/lib/prisma";
 
 export type ClientBillingStatus =
+  | "TRIAL"
   | "ACTIVE"
-  | "OVERDUE"
+  | "PAST_DUE"
   | "INACTIVE"
-  | "CANCELLED"
+  | "CANCELED"
   | "NONE";
 
 export type ClientFilter = "active" | "archived" | "all";
@@ -22,7 +23,8 @@ export type ClientFilter = "active" | "archived" | "all";
 export type ClientListItem = {
   id: string;
   name: string;
-  document: string;
+  email: string | null;
+  document: string | null;
   archived: boolean;
   createdAt: Date;
   products: string[];
@@ -63,7 +65,9 @@ export type ClientTicket = {
 export type ClientDetail = {
   id: string;
   name: string;
-  document: string;
+  email: string | null;
+  phone: string | null;
+  document: string | null;
   archived: boolean;
   createdAt: Date;
   updatedAt: Date;
@@ -74,25 +78,30 @@ export type ClientDetail = {
 export type ClientOption = {
   id: string;
   name: string;
-  document: string;
+  email: string | null;
+  document: string | null;
   archived: boolean;
 };
 
 function deriveBillingStatus(
   subscriptions: { status: SubscriptionStatus }[],
 ): ClientBillingStatus {
-  if (subscriptions.some((subscription) => subscription.status === "OVERDUE")) {
-    return "OVERDUE";
+  if (
+    subscriptions.some((subscription) => subscription.status === "PAST_DUE")
+  ) {
+    return "PAST_DUE";
   }
 
   if (subscriptions.some((subscription) => subscription.status === "ACTIVE")) {
     return "ACTIVE";
   }
 
-  if (
-    subscriptions.some((subscription) => subscription.status === "CANCELLED")
-  ) {
-    return "CANCELLED";
+  if (subscriptions.some((subscription) => subscription.status === "TRIAL")) {
+    return "TRIAL";
+  }
+
+  if (subscriptions.some((subscription) => subscription.status === "CANCELED")) {
+    return "CANCELED";
   }
 
   if (subscriptions.length > 0) {
@@ -126,6 +135,7 @@ export async function getClientsPage(
     select: {
       id: true,
       name: true,
+      email: true,
       document: true,
       archived: true,
       createdAt: true,
@@ -155,13 +165,14 @@ export async function getClientsPage(
     const primarySubscription =
       activeSubscriptions[0] ??
       client.subscriptions.find(
-        (subscription) => subscription.status === "OVERDUE",
+        (subscription) => subscription.status === "PAST_DUE",
       ) ??
       client.subscriptions[0];
 
     return {
       id: client.id,
       name: client.name,
+      email: client.email,
       document: client.document,
       archived: client.archived,
       createdAt: client.createdAt,
@@ -198,6 +209,8 @@ export async function getClientById(id: string): Promise<ClientDetail | null> {
     select: {
       id: true,
       name: true,
+      email: true,
+      phone: true,
       document: true,
       archived: true,
       createdAt: true,
@@ -235,6 +248,8 @@ export async function getClientById(id: string): Promise<ClientDetail | null> {
   return {
     id: client.id,
     name: client.name,
+    email: client.email,
+    phone: client.phone,
     document: client.document,
     archived: client.archived,
     createdAt: client.createdAt,
@@ -265,7 +280,13 @@ export async function getClientOptions(): Promise<ClientOption[]> {
 
   return prisma.client.findMany({
     orderBy: [{ archived: "asc" }, { name: "asc" }],
-    select: { id: true, name: true, document: true, archived: true },
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      document: true,
+      archived: true,
+    },
   });
 }
 

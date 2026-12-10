@@ -185,7 +185,9 @@ export default async function AdminClientsPage({
                               {client.name}
                             </Link>
                             <p className="mt-0.5 text-xs text-zinc-500">
-                              {client.document}
+                              {client.document ??
+                                client.email ??
+                                "Sem documento"}
                               {client.archived ? " · arquivado" : ""}
                             </p>
                           </div>

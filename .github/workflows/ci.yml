@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  # Valores fictícios usados apenas para validar o build no CI.
+  # Nenhum segredo real fica exposto no workflow.
+  DATABASE_URL: "postgresql://ci:ci@localhost:5432/bctech?schema=public"
+  AUTH_SECRET: "ci-only-auth-secret-with-at-least-32-characters"
+  NEXT_PUBLIC_SITE_URL: "http://localhost:3000"
+  NEXT_PUBLIC_WHATSAPP_NUMBER: "5511925191453"
+
+jobs:
+  quality:
+    name: Qualidade
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Gerar Prisma Client
+        run: npx prisma generate
+
+      - name: Validar formatação do schema Prisma
+        run: npx prisma format --check
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Build de produção
+        run: npm run build

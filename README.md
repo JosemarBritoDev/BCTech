@@ -232,6 +232,17 @@ entram no bundle do navegador.
 | `npm run db:push` | Sincroniza schema sem migration |
 | `npm run db:studio` | Prisma Studio |
 
+## CI/CD
+
+O workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml) roda em
+`push` e `pull_request` para a branch `main`. A `concurrency` cancela execuções
+antigas do mesmo branch. O job de qualidade usa Ubuntu e Node.js 22 com cache
+npm, instala dependências com `npm ci`, gera o Prisma Client, valida a formatação
+do schema, executa lint, typecheck e build de produção com variáveis fictícias
+(sem segredos reais). O deploy continua na Vercel.
+
+Detalhes em [`docs/CI-CD.md`](docs/CI-CD.md).
+
 ## Documentação
 
 | Documento | Conteúdo |
@@ -241,6 +252,7 @@ entram no bundle do navegador.
 | [`docs/ARQUITETURA.md`](docs/ARQUITETURA.md) | Visão arquitetural e convenções |
 | [`docs/BANCO-DE-DADOS.md`](docs/BANCO-DE-DADOS.md) | Prisma, migrations e seed |
 | [`docs/AMBIENTE.md`](docs/AMBIENTE.md) | Setup e variáveis de ambiente |
+| [`docs/CI-CD.md`](docs/CI-CD.md) | Workflow do GitHub Actions e etapas de qualidade |
 
 > A pasta `docs/` é versionada — não a adicione ao `.gitignore`.
 

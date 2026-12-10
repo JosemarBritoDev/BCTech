@@ -17,7 +17,7 @@ import {
   Sparkles,
 } from "lucide-react";
 
-import { EcosystemPreview } from "@/components/ecosystem-preview";
+import { HeroOperationCard } from "@/components/ecosystem-preview";
 import { LeadForm } from "@/components/lead-form";
 import { ProductIcon } from "@/components/product-icon";
 import { SiteFooter } from "@/components/site-footer";
@@ -256,7 +256,7 @@ export default async function Home() {
                 </div>
               </div>
 
-              <EcosystemPreview />
+              <HeroOperationCard />
             </div>
 
             <dl className="mt-14 grid grid-cols-2 overflow-hidden rounded-2xl border border-zinc-800 bg-surface shadow-[0_20px_60px_-45px_rgba(24,24,27,0.45)] sm:mt-16 lg:grid-cols-4">

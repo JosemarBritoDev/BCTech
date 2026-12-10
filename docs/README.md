@@ -14,6 +14,7 @@ Tech**.
 | [ARQUITETURA.md](./ARQUITETURA.md) | Visão geral da arquitetura, stack e convenções |
 | [BANCO-DE-DADOS.md](./BANCO-DE-DADOS.md) | Prisma, migrations, seed e PostgreSQL |
 | [AMBIENTE.md](./AMBIENTE.md) | Pré-requisitos, variáveis de ambiente e execução local |
+| [CI-CD.md](./CI-CD.md) | Workflow do GitHub Actions, etapas e variáveis fictícias |
 
 ## Contexto
 

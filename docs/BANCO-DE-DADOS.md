@@ -16,7 +16,7 @@ tipado em `src/generated/prisma` (diretório ignorado pelo Git).
 ```bash
 npm run db:generate   # gera o Prisma Client
 npm run db:migrate    # cria/aplica migrations em desenvolvimento
-npm run db:seed       # popula sistemas, clientes, leads e chamados
+npm run db:seed       # sincroniza os quatro sistemas oficiais
 npm run db:push       # sincroniza o schema sem migration (prototipação)
 npm run db:studio     # abre o Prisma Studio
 ```
@@ -69,10 +69,15 @@ migrations: {
 npm run db:seed
 ```
 
-O script é idempotente e popula os quatro sistemas (Atos Office, MatCom,
-BritosCode Health e BCModas), clientes de exemplo, assinaturas, chamados e
-leads. O administrador é criado apenas quando `ADMIN_EMAIL` e `ADMIN_PASSWORD`
-estão definidos. Consulte [`DATABASE_SCHEMA.md`](./DATABASE_SCHEMA.md).
+O script é idempotente e sincroniza **apenas** os quatro sistemas oficiais do
+catálogo (Atos Office, MatCom, BritosCode Health e BCModas). Clientes,
+assinaturas, leads e chamados não são criados pelo seed: essas tabelas crescem
+somente com dados reais da operação.
+
+O login do `/admin` não usa a tabela `User`; ele valida o CPF normalizado e a
+senha contra `ADMIN_CPF` e `ADMIN_PASSWORD` no ambiente (comparação em tempo
+constante com `timingSafeEqual`). Consulte
+[`DATABASE_SCHEMA.md`](./DATABASE_SCHEMA.md).
 
 ## Migrations e banco legado
 

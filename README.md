@@ -25,7 +25,7 @@ quatro sistemas do ecossistema, clientes, leads, assinaturas e suporte.
 flowchart TD
     U[Usuário / Navegador] --> V[Vercel<br/>Next.js 15 App Router]
     V -->|Prisma 7 + adapter-pg| DB[(PostgreSQL)]
-    V -->|scrypt + cookie HMAC| A[Auth própria do /admin]
+    V -->|CPF + senha + cookie HMAC| A[Auth própria do /admin]
 ```
 
 - **Monólito modular** com App Router e React Server Components.
@@ -40,8 +40,9 @@ flowchart TD
 - **Assinaturas** com campos de integração Asaas.
 - **Sincronização com o Atos Office** em `/api/webhooks/sync-client`, protegida
   por segredo compartilhado e idempotente para clientes e assinaturas.
-- **Auth própria** para o painel `/admin`: senha com `scrypt` e sessão em
-  cookie `HttpOnly` assinado com HMAC-SHA256.
+- **Auth própria** para o painel `/admin`: login por CPF + senha configurados
+  no ambiente, comparação em tempo constante e sessão em cookie `HttpOnly`
+  assinado com HMAC-SHA256.
 - **Sem fallback silencioso:** falhas de banco e de autenticação são exibidas de
   forma explícita; nenhuma mutação grava dados de demonstração.
 
@@ -58,7 +59,7 @@ Detalhes em [`docs/ARQUITETURA.md`](docs/ARQUITETURA.md) e
 | Ícones | `lucide-react` |
 | ORM | Prisma 7 (`prisma-client` + `@prisma/adapter-pg`) |
 | Banco | PostgreSQL |
-| Auth | `node:crypto` (`scrypt` + HMAC-SHA256) |
+| Auth | `node:crypto` (`timingSafeEqual` + HMAC-SHA256) |
 | Qualidade | ESLint 9, `eslint-config-next` |
 | Deploy | Vercel (app) + PostgreSQL gerenciado |
 
@@ -88,7 +89,8 @@ Detalhes em [`docs/ARQUITETURA.md`](docs/ARQUITETURA.md) e
 │   ├── generated/             # Prisma Client (ignorado no Git)
 │   └── lib/
 │       ├── admin/             # Consultas do painel
-│       ├── auth/              # scrypt e sessão HMAC
+│       ├── auth/              # sessão HMAC e utilitário de senha
+│       ├── cpf.ts             # normalização, máscara e validação de CPF
 │       ├── integrations/      # Contrato e sincronização do Atos Office
 │       ├── leads.ts           # Validação e mensagem do WhatsApp
 │       ├── prisma.ts
@@ -127,8 +129,8 @@ cp .env.example .env
 npx prisma migrate dev
 npm run db:generate
 
-# 4. Criar o administrador e os dados iniciais
-# preencha ADMIN_EMAIL e ADMIN_PASSWORD (mínimo 12 caracteres) no .env
+# 4. Sincronizar o catálogo oficial
+# ADMIN_CPF e ADMIN_PASSWORD (mínimo 12 caracteres) controlam o login do /admin
 npm run db:seed
 
 # 5. Subir o servidor
@@ -160,7 +162,7 @@ O schema fica em `prisma/schema.prisma` e é documentado em
 npx prisma validate          # valida o schema
 npm run db:generate          # gera o client em src/generated/prisma
 npm run db:migrate -- --name nome_da_migration
-npm run db:seed              # popula sistemas, clientes, leads e chamados
+npm run db:seed              # sincroniza os quatro sistemas oficiais
 npm run db:studio            # interface visual
 npm run db:push              # prototipação (sem migration)
 ```
@@ -207,16 +209,19 @@ Office, está em
 
 ## Autenticação do /admin
 
-- A senha é armazenada com `scrypt` (salt aleatório + parâmetros versionados).
+- O login usa **CPF + senha** definidos em `ADMIN_CPF` e `ADMIN_PASSWORD`.
+- O CPF aceita 11 dígitos limpos ou o formato `000.000.000-00`; a máscara é
+  aplicada enquanto o usuário digita e os dígitos verificadores são validados.
+- CPF normalizado e senha são comparados em tempo constante com
+  `timingSafeEqual` sobre digests SHA-256.
 - A sessão é um cookie `HttpOnly`, `SameSite=Lax`, com payload assinado por
   HMAC-SHA256 e validade de 8 horas.
 - O cookie usa `Secure` automaticamente em produção.
-- O login consulta a tabela `User`, exige `role = ADMIN` e falha com mensagem
-  genérica para não revelar e-mails cadastrados.
-- Sem `AUTH_SECRET` (mínimo 32 caracteres) ou sem `DATABASE_URL`, o login é
-  bloqueado com erro explícito.
-- O administrador inicial é criado pelo seed a partir de `ADMIN_EMAIL` e
-  `ADMIN_PASSWORD`.
+- O login falha com mensagem genérica e não revela qual credencial está errada.
+- Sem `AUTH_SECRET` (mínimo 32 caracteres), `ADMIN_CPF` válido ou
+  `ADMIN_PASSWORD` com pelo menos 12 caracteres, o login é bloqueado com erro
+  explícito.
+- O seed não cria administrador: as credenciais vivem somente no ambiente.
 
 ## Variáveis de ambiente
 
@@ -227,13 +232,14 @@ Office, está em
 | `NEXT_PUBLIC_WHATSAPP_NUMBER` | público | opcional | WhatsApp comercial com DDI + DDD + número, somente dígitos. Padrão: `5511925191453` |
 | `AUTH_SECRET` | servidor | sim (admin) | Segredo HMAC da sessão, mínimo 32 caracteres |
 | `BCTECH_SYNC_SECRET` | servidor | sim (integração) | Segredo compartilhado com o Atos Office para o webhook de sincronização |
-| `ADMIN_NAME` | servidor | não | Nome do administrador criado pelo seed |
-| `ADMIN_EMAIL` | servidor | não | E-mail do administrador criado pelo seed |
-| `ADMIN_PASSWORD` | servidor | não | Senha do administrador (mínimo 12 caracteres) |
+| `ADMIN_NAME` | servidor | não | Nome exibido no painel para o administrador |
+| `ADMIN_CPF` | servidor | sim (admin) | CPF do administrador, com 11 dígitos ou no formato `000.000.000-00` |
+| `ADMIN_PASSWORD` | servidor | sim (admin) | Senha do administrador (mínimo 12 caracteres) |
 
-`ADMIN_*` são usadas apenas pelo seed. Se ficarem em branco, nenhum usuário é
-criado ou alterado. As variáveis `NEXT_PUBLIC_*` são públicas por definição e
-entram no bundle do navegador.
+`ADMIN_*` são usadas pelo login do painel em runtime. Mantenha `ADMIN_CPF` e
+`ADMIN_PASSWORD` configurados em produção; nenhuma delas é criada pelo seed. As
+variáveis `NEXT_PUBLIC_*` são públicas por definição e entram no bundle do
+navegador.
 
 ## Scripts
 
@@ -298,22 +304,24 @@ vercel env add NEXT_PUBLIC_SITE_URL production
 vercel env add NEXT_PUBLIC_WHATSAPP_NUMBER production
 vercel env add AUTH_SECRET production
 vercel env add BCTECH_SYNC_SECRET production
+vercel env add ADMIN_CPF production
+vercel env add ADMIN_PASSWORD production
 vercel --prod
 ```
 
 - Build command: `npm run build`.
 - Defina `NEXT_PUBLIC_SITE_URL` com a URL final e `NEXT_PUBLIC_WHATSAPP_NUMBER`
   com o WhatsApp comercial que receberá os leads.
-- O `ADMIN_EMAIL`/`ADMIN_PASSWORD` não precisa existir em produção depois do
-  primeiro seed; remova-os do ambiente após criar o administrador.
+- `ADMIN_CPF` e `ADMIN_PASSWORD` precisam permanecer configurados em produção:
+  são as credenciais usadas pelo login do `/admin`.
 - Não há mais cron de sandboxes nem portal do cliente.
 
 ### Ordem recomendada
 
 ```text
 1. PostgreSQL → banco + migrations
-2. Seed       → sistemas, clientes e administrador
-3. Vercel     → aplicação
+2. Seed       → catálogo oficial dos quatro sistemas
+3. Vercel     → aplicação + ADMIN_CPF/ADMIN_PASSWORD
 4. Smoke test → home, páginas de sistema, /acesso, envio de lead, login e logout
 ```
 

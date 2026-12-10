@@ -1,8 +1,9 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { Loader2, LockKeyhole } from "lucide-react";
 
+import { formatCpf } from "@/lib/cpf";
 import { loginAction, type LoginState } from "./actions";
 
 const initialState: LoginState = { error: null };
@@ -20,20 +21,26 @@ export function LoginForm({ disabled, configError }: LoginFormProps) {
     loginAction,
     initialState,
   );
+  const [cpf, setCpf] = useState("");
 
   return (
     <form action={formAction} className="space-y-4">
       <div className="space-y-1.5">
-        <label htmlFor="admin-email" className="text-xs font-medium text-zinc-400">
-          E-mail
+        <label htmlFor="admin-cpf" className="text-xs font-medium text-zinc-400">
+          CPF
         </label>
         <input
-          id="admin-email"
-          name="email"
-          type="email"
+          id="admin-cpf"
+          name="cpf"
+          type="text"
+          inputMode="numeric"
           required
           autoComplete="username"
-          placeholder="admin@britoscode.tech"
+          placeholder="000.000.000-00"
+          maxLength={14}
+          pattern="\d{3}\.\d{3}\.\d{3}-\d{2}"
+          value={cpf}
+          onChange={(event) => setCpf(formatCpf(event.target.value))}
           disabled={disabled || isPending}
           className={fieldClassName}
         />

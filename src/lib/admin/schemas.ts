@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { isValidCpf, normalizeCpf } from "@/lib/cpf";
+
 const idField = z
   .string({ error: "Registro inválido." })
   .trim()
@@ -113,6 +115,21 @@ const slugField = z
     /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
     "Use apenas letras minúsculas, números e hífens (ex.: meu-sistema).",
   );
+
+const cpfField = z
+  .string({ error: "Informe o CPF." })
+  .trim()
+  .min(1, "Informe o CPF.")
+  .transform(normalizeCpf)
+  .refine(isValidCpf, "Informe um CPF válido.");
+
+export const adminLoginSchema = z.object({
+  cpf: cpfField,
+  password: z
+    .string({ error: "Informe a senha." })
+    .min(1, "Informe a senha.")
+    .max(200, "A senha informada é muito longa."),
+});
 
 export const leadStatusSchema = z.enum(
   ["NEW", "CONTACTED", "QUALIFIED", "CONVERTED", "LOST"],

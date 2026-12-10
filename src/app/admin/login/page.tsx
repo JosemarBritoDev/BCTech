@@ -4,11 +4,8 @@ import { redirect } from "next/navigation";
 import { ArrowLeft, ShieldCheck } from "lucide-react";
 
 import { Brand } from "@/components/brand";
-import {
-  getAdminSession,
-  isAuthConfigured,
-} from "@/lib/auth/session";
-import { isDatabaseConfigured } from "@/lib/prisma";
+import { getAdminAuthConfigError } from "@/lib/admin/auth";
+import { getAdminSession } from "@/lib/auth/session";
 import { SITE } from "@/lib/site";
 import { LoginForm } from "./login-form";
 
@@ -27,15 +24,7 @@ export default async function LoginPage() {
     redirect("/admin");
   }
 
-  let configError: string | null = null;
-
-  if (!isAuthConfigured()) {
-    configError =
-      "AUTH_SECRET não configurado. Gere uma chave com pelo menos 32 caracteres e reinicie a aplicação.";
-  } else if (!isDatabaseConfigured) {
-    configError =
-      "DATABASE_URL não configurada. O login precisa do banco de dados para validar as credenciais.";
-  }
+  const configError = getAdminAuthConfigError();
 
   return (
     <main className="relative flex min-h-screen items-center justify-center overflow-hidden px-4 py-12">
@@ -73,7 +62,8 @@ export default async function LoginPage() {
 
           <p className="mt-5 text-center text-[11px] leading-relaxed text-zinc-600">
             Sessão protegida por cookie HttpOnly assinado com HMAC-SHA256 e
-            senha verificada com scrypt. Não compartilhe suas credenciais.
+            credenciais verificadas em tempo constante. Não compartilhe seu
+            acesso.
           </p>
         </section>
 

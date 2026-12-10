@@ -21,6 +21,8 @@ env:
   DATABASE_URL: "postgresql://ci:ci@localhost:5432/bctech?schema=public"
   AUTH_SECRET: "ci-only-auth-secret-with-at-least-32-characters"
   BCTECH_SYNC_SECRET: "ci-only-bctech-sync-secret"
+  ADMIN_CPF: "123.456.789-09"
+  ADMIN_PASSWORD: "ci-only-admin-password-2026"
   NEXT_PUBLIC_SITE_URL: "http://localhost:3000"
   NEXT_PUBLIC_WHATSAPP_NUMBER: "5511925191453"
 

@@ -111,7 +111,9 @@ erDiagram
 
 ### `User` → tabela `users`
 
-Pessoa autenticável no ecossistema. O painel `/admin` exige `role = ADMIN`.
+Modelo de identidade disponível no domínio para usuários da plataforma. O login
+do painel `/admin` **não** consulta esta tabela: ele usa `ADMIN_CPF` e
+`ADMIN_PASSWORD` definidos no ambiente.
 
 | Campo | Tipo | Regras |
 | --- | --- | --- |
@@ -240,9 +242,9 @@ Chamado de suporte de um cliente sobre um sistema.
 
 ## Seed
 
-`prisma/seed.ts` é **idempotente** e usa `upsert` por `slug`, `document` ou
-`id` determinístico. A assinatura de exemplo da Igreja Nova Vida usa o status
-`PAST_DUE`.
+`prisma/seed.ts` é **idempotente** e usa `upsert` por `slug` para sincronizar
+**apenas** o catálogo oficial de sistemas. Nenhum cliente, assinatura, lead,
+chamado ou usuário fictício é criado.
 
 | Slug | Sistema | Status |
 | --- | --- | --- |
@@ -251,9 +253,8 @@ Chamado de suporte de um cliente sobre um sistema.
 | `britoscode-health` | BritosCode Health | `ACTIVE` |
 | `bcmodas` | BCModas | `ACTIVE` |
 
-Além dos sistemas, o seed cria clientes de exemplo, assinaturas, chamados e
-leads. O administrador só é criado quando `ADMIN_EMAIL` e `ADMIN_PASSWORD` estão
-definidos.
+As credenciais do `/admin` vêm de `ADMIN_CPF` e `ADMIN_PASSWORD` no ambiente, não
+do seed e não da tabela `users`.
 
 ```bash
 npm run db:seed

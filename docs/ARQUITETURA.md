@@ -15,8 +15,9 @@ Next.js 15 (App Router / React Server Components)
    │
    ├── src/app          → rotas, layouts, login e painel
    ├── src/components   → UI reutilizável
-   ├── src/lib/auth     → scrypt + sessão HMAC
-   ├── src/lib/admin    → consultas do painel
+   ├── src/lib/auth     → sessão HMAC
+   ├── src/lib/admin    → consultas e autenticação do painel
+   ├── src/lib/cpf      → normalização, máscara e validação de CPF
    ├── src/lib/integrations → sincronização com o Atos Office
    ├── src/lib/products → catálogo dos quatro sistemas
    │
@@ -34,7 +35,7 @@ Prisma ORM ──► PostgreSQL
 | Ícones | `lucide-react` |
 | ORM | Prisma 7 (`prisma-client` generator) |
 | Banco | PostgreSQL |
-| Auth | `node:crypto` (`scrypt` + HMAC-SHA256) |
+| Auth | `node:crypto` (`timingSafeEqual` + HMAC-SHA256) |
 | Qualidade | ESLint 9 + `eslint-config-next` |
 
 ## Estrutura de pastas
@@ -68,7 +69,8 @@ Prisma ORM ──► PostgreSQL
 │   ├── generated/            # Prisma Client gerado (ignorado no Git)
 │   └── lib/
 │       ├── admin/            # Consultas do painel
-│       ├── auth/             # password.ts e session.ts
+│       ├── auth/             # session.ts e utilitário de senha
+│       ├── cpf.ts            # normalização, máscara e validação de CPF
 │       ├── integrations/     # Contrato e sincronização do Atos Office
 │       ├── leads.ts          # Validação e mensagem do WhatsApp
 │       ├── prisma.ts         # Client e conexão sem fallback silencioso
@@ -87,7 +89,7 @@ Prisma ORM ──► PostgreSQL
 
 | Modelo | Papel |
 | --- | --- |
-| `User` | Identidade e acesso ao `/admin` |
+| `User` | Identidade de usuários da plataforma (o `/admin` usa credenciais do ambiente) |
 | `Product` | Catálogo dos quatro sistemas |
 | `Client` | Empresa que contrata sistemas |
 | `Lead` | Contato comercial do funil |
@@ -142,14 +144,17 @@ A regra completa e o código a ser instalado no Atos Office estão em
 
 ## Autenticação
 
-- **Senha:** `scrypt` com salt aleatório e parâmetros versionados no próprio
-  hash (`scrypt$N$r$p$salt$hash`).
+- **Credenciais:** CPF e senha definidos em `ADMIN_CPF` e `ADMIN_PASSWORD`.
+  O CPF aceita 11 dígitos limpos ou o formato `000.000.000-00` e é validado
+  pelos dígitos verificadores antes da comparação.
+- **Comparação:** CPF normalizado e senha são conferidos em tempo constante com
+  `timingSafeEqual` sobre digests SHA-256.
 - **Sessão:** payload JSON + assinatura HMAC-SHA256 em cookie `HttpOnly`,
   `SameSite=Lax`, `Secure` em produção e validade de 8 horas.
 - **Autorização:** o layout protegido do `/admin` valida a sessão e exige
   `role = ADMIN`.
-- **Falha fechada:** sem `AUTH_SECRET` ou `DATABASE_URL`, o login é bloqueado
-  com erro explícito.
+- **Falha fechada:** sem `AUTH_SECRET`, `ADMIN_CPF` válido ou `ADMIN_PASSWORD`
+  com pelo menos 12 caracteres, o login é bloqueado com erro explícito.
 - **Logout:** rota `POST /admin/logout` remove o cookie e redireciona para o
   login.
 

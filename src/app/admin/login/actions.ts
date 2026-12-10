@@ -2,87 +2,61 @@
 
 import { redirect } from "next/navigation";
 
-import { verifyPassword } from "@/lib/auth/password";
+import {
+  getAdminAuthConfigError,
+  getAdminSessionUser,
+  validateAdminCredentials,
+} from "@/lib/admin/auth";
+import {
+  adminLoginSchema,
+  formDataToObject,
+} from "@/lib/admin/schemas";
 import {
   createSessionToken,
-  isAuthConfigured,
   setAdminSessionCookie,
 } from "@/lib/auth/session";
-import { getPrismaClient, isDatabaseConfigured } from "@/lib/prisma";
 
 export type LoginState = {
   error: string | null;
 };
 
-const invalidCredentialsMessage = "E-mail ou senha inválidos.";
+const invalidCredentialsMessage = "CPF ou senha inválidos.";
 
 export async function loginAction(
   _previousState: LoginState,
   formData: FormData,
 ): Promise<LoginState> {
-  if (!isAuthConfigured()) {
-    return {
-      error:
-        "AUTH_SECRET não configurado. Defina uma chave com pelo menos 32 caracteres.",
-    };
+  const configError = getAdminAuthConfigError();
+
+  if (configError) {
+    return { error: configError };
   }
 
-  if (!isDatabaseConfigured) {
-    return {
-      error:
-        "Banco de dados não configurado. Defina DATABASE_URL para autenticar.",
-    };
-  }
+  const parsed = adminLoginSchema.safeParse(formDataToObject(formData));
 
-  const email = String(formData.get("email") ?? "")
-    .trim()
-    .toLowerCase();
-  const password = String(formData.get("password") ?? "");
-
-  if (!email || !password || password.length > 200) {
+  if (!parsed.success) {
     return { error: invalidCredentialsMessage };
   }
 
-  const prisma = getPrismaClient();
+  if (!validateAdminCredentials(parsed.data)) {
+    return { error: invalidCredentialsMessage };
+  }
 
-  if (!prisma) {
+  const user = getAdminSessionUser();
+
+  if (!user) {
     return {
       error:
-        "Banco de dados não configurado. Defina DATABASE_URL para autenticar.",
+        "Login administrativo indisponível. Revise ADMIN_CPF e ADMIN_PASSWORD.",
     };
   }
 
+  const token = createSessionToken(user);
+
   try {
-    const user = await prisma.user.findUnique({
-      where: { email },
-      select: {
-        id: true,
-        name: true,
-        email: true,
-        role: true,
-        passwordHash: true,
-      },
-    });
-
-    if (
-      !user ||
-      user.role !== "ADMIN" ||
-      !user.passwordHash ||
-      !(await verifyPassword(password, user.passwordHash))
-    ) {
-      return { error: invalidCredentialsMessage };
-    }
-
-    const token = createSessionToken({
-      id: user.id,
-      email: user.email,
-      name: user.name,
-      role: "ADMIN",
-    });
-
     await setAdminSessionCookie(token);
   } catch (error) {
-    console.error("[auth] Falha ao autenticar administrador:", error);
+    console.error("[auth] Falha ao criar sessão administrativa:", error);
 
     return {
       error: "Não foi possível autenticar agora. Tente novamente em instantes.",

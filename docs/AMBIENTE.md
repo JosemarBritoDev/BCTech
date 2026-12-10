@@ -24,7 +24,7 @@ forte. O arquivo `.env` é ignorado pelo Git.
 openssl rand -base64 48
 ```
 
-## Banco e administrador
+## Banco e catálogo
 
 ```bash
 npx prisma migrate dev
@@ -32,17 +32,24 @@ npm run db:generate
 npm run db:seed
 ```
 
-Para o seed criar o administrador, preencha antes:
+O seed é idempotente e sincroniza **apenas** os quatro sistemas oficiais do
+catálogo em `src/lib/products.ts`. Ele não cria clientes, assinaturas, leads,
+chamados nem usuários fictícios.
+
+O acesso ao `/admin` é configurado por CPF e senha no ambiente:
 
 ```env
 ADMIN_NAME="Administrador BCTech"
-ADMIN_EMAIL="admin@britoscode.tech"
+# Exemplo válido — substitua pelo CPF real do administrador.
+ADMIN_CPF="123.456.789-09"
 ADMIN_PASSWORD="uma-senha-com-pelo-menos-12-caracteres"
 ```
 
-Se `ADMIN_EMAIL` e `ADMIN_PASSWORD` estiverem em branco, o seed não cria nem
-altera nenhum usuário. Depois do primeiro seed, remova `ADMIN_PASSWORD` do
-ambiente de produção.
+`ADMIN_CPF` aceita 11 dígitos limpos ou o formato `000.000.000-00`, mas os
+dígitos verificadores precisam ser válidos. `ADMIN_PASSWORD` deve ter pelo menos
+12 caracteres. As credenciais são comparadas em tempo constante com
+`timingSafeEqual`; não existe usuário administrador criado pelo seed. Mantenha
+as duas variáveis configuradas no ambiente de produção.
 
 ## Execução
 
@@ -57,8 +64,11 @@ npm run typecheck  # TypeScript sem emitir arquivos
 O painel fica em **http://localhost:3000/admin**. O login exige:
 
 - `AUTH_SECRET` com pelo menos 32 caracteres;
-- `DATABASE_URL` válida;
-- um usuário com `role = ADMIN` criado pelo seed.
+- `ADMIN_CPF` válido, com 11 dígitos limpos ou no formato `000.000.000-00`;
+- `ADMIN_PASSWORD` com pelo menos 12 caracteres.
+
+O `DATABASE_URL` continua necessário para carregar e alterar os dados do painel,
+mas a conferência das credenciais administrativas não consulta o banco.
 
 As páginas públicas ficam em `/`, `/sistemas/[slug]` e `/acesso`.
 
@@ -71,9 +81,9 @@ As páginas públicas ficam em `/`, `/sistemas/[slug]` e `/acesso`.
 | `NEXT_PUBLIC_WHATSAPP_NUMBER` | público | opcional | WhatsApp comercial com DDI + DDD + número, somente dígitos. Padrão: `5511925191453` |
 | `AUTH_SECRET` | servidor | sim (admin) | Segredo HMAC da sessão, mínimo 32 caracteres |
 | `BCTECH_SYNC_SECRET` | servidor | sim (integração) | Segredo compartilhado com o Atos Office para o webhook `/api/webhooks/sync-client` |
-| `ADMIN_NAME` | servidor | não | Nome do administrador criado pelo seed |
-| `ADMIN_EMAIL` | servidor | não | E-mail do administrador criado pelo seed |
-| `ADMIN_PASSWORD` | servidor | não | Senha do administrador (mínimo 12 caracteres) |
+| `ADMIN_NAME` | servidor | não | Nome exibido no painel para o administrador |
+| `ADMIN_CPF` | servidor | sim (admin) | CPF do administrador, com 11 dígitos ou no formato `000.000.000-00` |
+| `ADMIN_PASSWORD` | servidor | sim (admin) | Senha do administrador (mínimo 12 caracteres) |
 
 Para o formulário de leads, configure:
 

@@ -33,17 +33,21 @@ import { cn } from "@/lib/utils";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = buildMetadata({
-  title: "BCTech — Sistemas de gestão para igrejas, lojas, clínicas e moda",
+  title: "BCTech — Sistemas de gestão prontos e sob medida",
   description:
-    "Conheça o Atos Office, MatCom, BritosCode Health e BCModas: sistemas de gestão da BritosCode Tecnologia para igrejas, materiais de construção, clínicas e moda. Implantação acompanhada e suporte próximo.",
+    "Plataformas prontas para operar e sistemas personalizados para a rotina da sua empresa. Conheça o Atos Office, MatCom, BritosCode Health e BCModas, com implantação acompanhada e suporte próximo da BritosCode.Tech.",
   path: "/",
   keywords: [
+    "sistema de gestão",
     "sistema para igreja",
     "sistema para loja de materiais de construção",
     "sistema para clínica",
     "sistema para loja de moda",
+    "sistema sob medida",
+    "desenvolvimento de sistemas personalizados",
     "software de gestão",
     "BCTech",
+    "BritosCode.Tech",
   ],
 });
 
@@ -68,12 +72,18 @@ const steps = [
   },
 ];
 
+const heroHighlights = [
+  { icon: CalendarCheck, label: "Implantação acompanhada" },
+  { icon: Headset, label: "Suporte humano" },
+  { icon: Layers, label: "Sistemas prontos e sob medida" },
+] as const;
+
 const reasons = [
   {
     icon: Layers,
-    title: "Feito para o seu segmento",
+    title: "Pronto ou sob medida",
     description:
-      "Cada sistema foi pensado para a rotina de igrejas, lojas, clínicas ou moda. Sem telas genéricas e sem trabalho dobrado.",
+      "Sistemas especializados para operações que já têm processos definidos e desenvolvimento sob medida para o que a sua empresa faz de diferente. O ponto de partida é a sua rotina, não uma lista fixa de segmentos.",
   },
   {
     icon: Clock,
@@ -85,7 +95,7 @@ const reasons = [
     icon: Headset,
     title: "Gente do lado",
     description:
-      "Atendimento direto com a equipe BritosCode, da primeira conversa ao suporte depois da implantação.",
+      "Atendimento direto com a equipe BritosCode.Tech, da primeira conversa ao suporte depois da implantação.",
   },
   {
     icon: ShieldCheck,
@@ -109,7 +119,7 @@ const faqs = [
   {
     question: "Como funciona o suporte?",
     answer:
-      "O atendimento é direto com a equipe BritosCode. Você explica a necessidade, recebe orientação e acompanha a solução sem passar por triagens automáticas.",
+      "O atendimento é direto com a equipe BritosCode.Tech. Você explica a necessidade, recebe orientação e acompanha a solução sem passar por triagens automáticas.",
   },
   {
     question: "Posso conhecer o sistema antes de contratar?",
@@ -205,20 +215,22 @@ export default async function Home() {
               <div className="flex max-w-xl flex-col items-start">
                 <span className="inline-flex items-center gap-2 rounded-full border border-brand/30 bg-brand/10 px-3 py-1.5 text-xs font-medium text-brand">
                   <Sparkles className="size-3.5" aria-hidden="true" />
-                  Sistemas BCTech · {SITE.company}
+                  Sistemas &amp; Sob Medida • {SITE.company}
                 </span>
 
                 <h1 className="mt-6 text-balance text-4xl font-semibold tracking-tight text-zinc-50 sm:text-5xl">
-                  Sistemas de gestão para{" "}
-                  <span className="bg-gradient-to-r from-brand via-fuchsia-400 to-accent bg-clip-text text-transparent">
-                    igrejas, lojas, clínicas e moda.
-                  </span>
+                  Sistemas de gestão{" "}
+                  <span className="bg-gradient-to-r from-brand via-fuchsia-400 to-brand bg-clip-text text-transparent">
+                    prontos e sob medida
+                  </span>{" "}
+                  para o seu negócio.
                 </h1>
 
                 <p className="mt-6 max-w-2xl text-balance text-lg leading-relaxed text-zinc-400">
-                  Menos planilhas, mais tempo para o que importa. A BCTech reúne
-                  sistemas feitos para a rotina do seu segmento, com implantação
-                  acompanhada e suporte de gente que conhece a sua operação.
+                  Menos planilhas, mais tempo para o que importa. A{" "}
+                  {SITE.company} reúne plataformas prontas para operar e
+                  desenvolve sistemas personalizados para a rotina da sua
+                  empresa, com implantação acompanhada e suporte direto.
                 </p>
 
                 <div className="mt-9 flex flex-col gap-3 sm:flex-row">
@@ -240,20 +252,25 @@ export default async function Home() {
                   </a>
                 </div>
 
-                <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-zinc-500">
-                  <span className="inline-flex items-center gap-1.5">
-                    <CalendarCheck className="size-3.5 text-accent" aria-hidden="true" />
-                    Implantação acompanhada
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <Headset className="size-3.5 text-accent" aria-hidden="true" />
-                    Suporte humano
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <ShieldCheck className="size-3.5 text-accent" aria-hidden="true" />
-                    Feito para o seu segmento
-                  </span>
-                </div>
+                <ul className="mt-8 grid w-full gap-2.5 sm:grid-cols-3">
+                  {heroHighlights.map((highlight) => {
+                    const Icon = highlight.icon;
+
+                    return (
+                      <li
+                        key={highlight.label}
+                        className="flex h-full items-center gap-2.5 rounded-2xl border border-zinc-800/80 bg-surface/60 px-3 py-2.5"
+                      >
+                        <span className="grid size-7 shrink-0 place-items-center rounded-full border border-brand/20 bg-brand/10 text-brand">
+                          <Icon className="size-3.5" aria-hidden="true" />
+                        </span>
+                        <span className="text-xs font-medium leading-snug text-zinc-300">
+                          {highlight.label}
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
               </div>
 
               <HeroOperationCard />
@@ -265,7 +282,7 @@ export default async function Home() {
                   key={stat.label}
                   className={cn("px-5 py-6 sm:px-6", statDividers[index])}
                 >
-                  <dt className="text-[11px] font-medium uppercase tracking-[0.16em] text-zinc-500">
+                  <dt className="text-[11px] font-medium uppercase tracking-[0.16em] text-zinc-400">
                     {stat.label}
                   </dt>
                   <dd className="mt-2 text-2xl font-semibold tracking-tight text-zinc-100">
@@ -287,13 +304,14 @@ export default async function Home() {
                 Nossos sistemas
               </span>
               <h2 className="mt-3 text-3xl font-semibold tracking-tight text-zinc-50 sm:text-4xl">
-                Um sistema para cada tipo de negócio
+                Sistemas prontos para operar hoje
               </h2>
               <p className="mt-3 text-zinc-400">
                 Escolha o sistema que combina com a sua operação. Todos contam
                 com demonstração guiada e implantação acompanhada pela equipe
                 {" "}
-                {SITE.company}.
+                {SITE.company}. Se a sua rotina pede algo diferente, também
+                desenvolvemos sob medida.
               </p>
             </div>
             <Link
@@ -422,7 +440,7 @@ export default async function Home() {
                       <span className="grid size-11 place-items-center rounded-xl border border-accent/25 bg-accent/10 text-accent">
                         <Icon className="size-5" aria-hidden="true" />
                       </span>
-                      <span className="font-mono text-xs text-zinc-600">
+                      <span className="font-mono text-xs text-zinc-500">
                         0{index + 1}
                       </span>
                     </div>
@@ -461,8 +479,9 @@ export default async function Home() {
               Tecnologia próxima, do tamanho do seu negócio
             </h2>
             <p className="mt-3 text-zinc-400">
-              A BCTech nasce da BritosCode Tecnologia com uma ideia simples:
-              ferramenta boa é a que a equipe consegue usar todos os dias.
+              A BCTech é o ecossistema de sistemas da BritosCode.Tech, criado com
+              uma ideia simples: ferramenta boa é a que a equipe consegue usar
+              todos os dias.
             </p>
           </div>
 

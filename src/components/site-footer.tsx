@@ -26,7 +26,9 @@ const columns = [
     links: [
       {
         label: `WhatsApp · ${SITE.whatsappDisplay}`,
-        href: whatsappHref("Olá! Vim pelo site da BCTech e quero saber mais.") ?? "/#contato",
+        href:
+          whatsappHref("Olá! Vim pelo site da BCTech e quero saber mais.") ??
+          "/#contato",
         external: Boolean(whatsappHref()),
       },
       { label: SITE.email, href: `mailto:${SITE.email}`, external: true },
@@ -40,27 +42,27 @@ export function SiteFooter() {
 
   return (
     <footer className="border-t border-zinc-800/80 bg-surface/40">
-      <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6 lg:px-8">
-        <div className="grid gap-10 md:grid-cols-[1.5fr_repeat(3,1fr)]">
-          <div className="space-y-4">
+      <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6 lg:px-8 lg:py-16">
+        <div className="grid gap-x-8 gap-y-10 sm:grid-cols-2 md:grid-cols-[1.5fr_repeat(3,1fr)]">
+          <div className="space-y-4 sm:col-span-2 md:col-span-1 md:pr-4">
             <Brand />
-            <p className="max-w-xs text-sm leading-relaxed text-zinc-500">
-              Sistemas de gestão para igrejas, lojas de materiais de construção,
-              clínicas e lojas de moda. Tecnologia próxima, feita para a sua
-              rotina.
+            <p className="max-w-xs text-sm leading-relaxed text-zinc-400">
+              Plataformas prontas para operar e sistemas personalizados, com
+              implantação acompanhada e suporte próximo. Tecnologia feita para a
+              rotina da sua empresa.
             </p>
-            <p className="inline-flex items-center gap-2 rounded-full border border-accent/25 bg-accent/10 px-2.5 py-1 text-[11px] font-medium text-accent">
-              <span className="size-1.5 rounded-full bg-accent" />
+            <p className="inline-flex items-center gap-2 rounded-full border border-brand/25 bg-brand/10 px-2.5 py-1 text-[11px] font-medium text-brand">
+              <span className="size-1.5 rounded-full bg-brand" />
               Implantação acompanhada
             </p>
-            <p className="max-w-sm text-xs leading-relaxed text-zinc-600">
+            <p className="max-w-sm text-xs leading-relaxed text-zinc-400">
               {SITE.signature}
             </p>
           </div>
 
           {columns.map((column) => (
             <div key={column.title}>
-              <h3 className="mb-4 text-xs font-semibold uppercase tracking-[0.18em] text-zinc-500">
+              <h3 className="mb-4 text-xs font-semibold uppercase tracking-[0.18em] text-zinc-400">
                 {column.title}
               </h3>
               <ul className="space-y-2.5">
@@ -90,11 +92,11 @@ export function SiteFooter() {
           ))}
         </div>
 
-        <div className="mt-12 flex flex-col gap-3 border-t border-zinc-800/80 pt-6 text-xs text-zinc-500 sm:flex-row sm:items-center sm:justify-between">
-          <p>
+        <div className="mt-12 flex flex-col gap-4 border-t border-zinc-800/80 pt-6 text-xs text-zinc-400 sm:flex-row sm:items-center sm:justify-between">
+          <p className="leading-relaxed">
             © {year} {SITE.name} · {SITE.company}. Todos os direitos reservados.
           </p>
-          <div className="flex flex-wrap items-center gap-4">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <Link href="/acesso" className="transition-colors hover:text-zinc-300">
               Acesso rápido
             </Link>

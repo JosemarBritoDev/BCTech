@@ -1,9 +1,9 @@
-# BCTech — BritosCode Tech
+# BCTech — BritosCode.Tech
 
-Plataforma full-stack da **BritosCode Tech** que centraliza o catálogo dos
+Plataforma full-stack da **BritosCode.Tech** que centraliza o catálogo dos
 quatro sistemas do ecossistema, clientes, leads, assinaturas e suporte.
 
-- **Empresa:** BritosCode Tech
+- **Empresa:** BritosCode.Tech
 - **Produto:** BCTech
 - **WhatsApp:** (11) 92519-1453
 - **E-mail:** operacional.bctech@gmail.com
@@ -25,7 +25,7 @@ quatro sistemas do ecossistema, clientes, leads, assinaturas e suporte.
 flowchart TD
     U[Usuário / Navegador] --> V[Vercel<br/>Next.js 15 App Router]
     V -->|Prisma 7 + adapter-pg| DB[(PostgreSQL)]
-    V -->|CPF + senha + cookie HMAC| A[Auth própria do /admin]
+    V -->|CPF + senha + cookie HMAC| A[Auth própria do /bc-core]
 ```
 
 - **Monólito modular** com App Router e React Server Components.
@@ -40,7 +40,7 @@ flowchart TD
 - **Assinaturas** com campos de integração Asaas.
 - **Sincronização com o Atos Office** em `/api/webhooks/sync-client`, protegida
   por segredo compartilhado e idempotente para clientes e assinaturas.
-- **Auth própria** para o painel `/admin`: login por CPF + senha configurados
+- **Auth própria** para o painel `/bc-core`: login por CPF + senha configurados
   no ambiente, comparação em tempo constante e sessão em cookie `HttpOnly`
   assinado com HMAC-SHA256.
 - **Sem fallback silencioso:** falhas de banco e de autenticação são exibidas de
@@ -130,7 +130,7 @@ npx prisma migrate dev
 npm run db:generate
 
 # 4. Sincronizar o catálogo oficial
-# ADMIN_CPF e ADMIN_PASSWORD (mínimo 12 caracteres) controlam o login do /admin
+# ADMIN_CPF e ADMIN_PASSWORD (mínimo 12 caracteres) controlam o login do /bc-core
 npm run db:seed
 
 # 5. Subir o servidor
@@ -139,7 +139,7 @@ npm run dev
 
 Acesse **http://localhost:3000** para a vitrine, **/sistemas/atos-office** para
 uma página de produto e **/acesso** para os links dos sistemas. O painel fica em
-**/admin**.
+**/bc-core**.
 
 ### Migração de um banco legado
 
@@ -182,7 +182,7 @@ npx prisma migrate deploy
 - `/sistemas/[slug]` detalha benefícios, recursos e formulário com o sistema
   pré-selecionado.
 - `/acesso` concentra os links dos sistemas já contratados, sem expor o
-  `/admin` no header ou no rodapé público.
+  `/bc-core` no header ou no rodapé público.
 - O formulário envia nome, e-mail, WhatsApp, empresa, sistema e mensagem para a
   tabela `leads` via Server Action (`src/app/actions/lead-actions.ts`).
 - Se o PostgreSQL falhar, a ação retorna erro explícito e **não** redireciona
@@ -207,16 +207,18 @@ O guia completo, incluindo o código TypeScript que deve ser colocado no Atos
 Office, está em
 [`docs/INTEGRACAO-ATOSOFFICE.md`](docs/INTEGRACAO-ATOSOFFICE.md).
 
-## Autenticação do /admin
+## Autenticação do /bc-core
 
-- O login usa **CPF + senha** definidos em `ADMIN_CPF` e `ADMIN_PASSWORD`.
+- O login fica em `/bc-core/acesso` e usa **CPF + senha** definidos em
+  `ADMIN_CPF` e `ADMIN_PASSWORD`.
 - O CPF aceita 11 dígitos limpos ou o formato `000.000.000-00`; a máscara é
   aplicada enquanto o usuário digita e os dígitos verificadores são validados.
 - CPF normalizado e senha são comparados em tempo constante com
   `timingSafeEqual` sobre digests SHA-256.
 - A sessão é um cookie `HttpOnly`, `SameSite=Lax`, com payload assinado por
   HMAC-SHA256 e validade de 8 horas.
-- O cookie usa `Secure` automaticamente em produção.
+- O cookie usa `Secure` automaticamente em produção e `Path=/bc-core`.
+- O login tem rate limit de 5 tentativas por minuto por IP.
 - O login falha com mensagem genérica e não revela qual credencial está errada.
 - Sem `AUTH_SECRET` (mínimo 32 caracteres), `ADMIN_CPF` válido ou
   `ADMIN_PASSWORD` com pelo menos 12 caracteres, o login é bloqueado com erro
@@ -313,7 +315,7 @@ vercel --prod
 - Defina `NEXT_PUBLIC_SITE_URL` com a URL final e `NEXT_PUBLIC_WHATSAPP_NUMBER`
   com o WhatsApp comercial que receberá os leads.
 - `ADMIN_CPF` e `ADMIN_PASSWORD` precisam permanecer configurados em produção:
-  são as credenciais usadas pelo login do `/admin`.
+  são as credenciais usadas pelo login do `/bc-core`.
 - Não há mais cron de sandboxes nem portal do cliente.
 
 ### Ordem recomendada
@@ -325,19 +327,35 @@ vercel --prod
 4. Smoke test → home, páginas de sistema, /acesso, envio de lead, login e logout
 ```
 
+## Agentes de IA
+
+Os subagentes do repositório ficam em `.opencode/agents/` e são acionados pelo
+nome: `@ui-ux-designer`, `@fullstack-architect`, `@integration-specialist`,
+`@security-lgpd` e `@qa-reviewer`. O guia com o papel de cada um, os limites e o
+fluxo de validação está em [`AGENTS.md`](./AGENTS.md).
+
 ## Segurança
 
 - `.env` nunca é versionado; apenas `.env.example`.
 - `AUTH_SECRET` nunca deve ser reutilizado entre ambientes.
 - Senhas nunca são armazenadas em texto puro.
-- Cookie de sessão é `HttpOnly`, assinado e expira em 8 horas.
-- O painel `/admin` exige sessão com `role = ADMIN`.
-- O `/admin` não é divulgado no header nem no rodapé público; o acesso rápido
+- Cookie de sessão é `HttpOnly`, `Secure` em produção, `SameSite=Lax`, com
+  `Path=/bc-core`, assinado e com validade de 8 horas.
+- O login em `/bc-core/acesso` tem rate limit de 5 tentativas por minuto por IP
+  e compara credenciais em tempo constante.
+- O painel `/bc-core` exige sessão com `role = ADMIN`.
+- O `/bc-core` não é divulgado no header nem no rodapé público; o acesso rápido
   em `/acesso` aponta apenas para os sistemas dos clientes.
+- `/admin`, `/admin/login` e `/login` retornam 404, sem redirect para a rota
+  privada.
+- `robots.ts`, metadata `noindex` e `X-Robots-Tag` bloqueiam a indexação do
+  backoffice.
+- Cabeçalhos `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`,
+  `Permissions-Policy` e HSTS são aplicados em `next.config.ts`.
 - Leads só recebem confirmação depois de persistidos no PostgreSQL.
 - Nenhuma mutação usa dados mock ou fallback silencioso.
 - Dependências auditadas com `npm audit` antes de cada release.
 
 ---
 
-© BritosCode Tech — BCTech
+© BritosCode.Tech — BCTech

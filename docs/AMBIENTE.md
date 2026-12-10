@@ -36,7 +36,7 @@ O seed é idempotente e sincroniza **apenas** os quatro sistemas oficiais do
 catálogo em `src/lib/products.ts`. Ele não cria clientes, assinaturas, leads,
 chamados nem usuários fictícios.
 
-O acesso ao `/admin` é configurado por CPF e senha no ambiente:
+O acesso ao `/bc-core` é configurado por CPF e senha no ambiente:
 
 ```env
 ADMIN_NAME="Administrador BCTech"
@@ -61,7 +61,8 @@ npm run lint       # ESLint
 npm run typecheck  # TypeScript sem emitir arquivos
 ```
 
-O painel fica em **http://localhost:3000/admin**. O login exige:
+O painel fica em **http://localhost:3000/bc-core** e o login em
+**http://localhost:3000/bc-core/acesso**. O login exige:
 
 - `AUTH_SECRET` com pelo menos 32 caracteres;
 - `ADMIN_CPF` válido, com 11 dígitos limpos ou no formato `000.000.000-00`;

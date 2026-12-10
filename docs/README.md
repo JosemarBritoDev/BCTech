@@ -1,7 +1,7 @@
-# Documentação Técnica — BCTech / BritosCode Tech
+# Documentação Técnica — BCTech / BritosCode.Tech
 
-Esta pasta concentra a documentação técnica do ecossistema **BCTech / BritosCode
-Tech**.
+Esta pasta concentra a documentação técnica do ecossistema
+**BCTech / BritosCode.Tech**.
 
 > ✅ O diretório `docs/` **é versionado no Git**. Não adicione `docs/` ao `.gitignore`.
 
@@ -19,7 +19,7 @@ Tech**.
 
 ## Contexto
 
-- **Empresa:** BritosCode Tech
+- **Empresa:** BritosCode.Tech
 - **Produto:** BCTech
 - **Sistemas:** Atos Office, MatCom, BritosCode Health e BCModas
 - **WhatsApp:** (11) 92519-1453

@@ -12,10 +12,10 @@ const whatsappNumber = rawWhatsappNumber.replace(/\D/g, "");
 
 export const SITE = {
   name: "BCTech",
-  company: "BritosCode Tecnologia",
-  companyShort: "BritosCode Tech",
+  company: "BritosCode.Tech",
+  companyShort: "BritosCode.Tech",
   founder: "Josemar Brito",
-  signature: "BritosCode Tech / BritosCode Tecnologia | Josemar Brito",
+  signature: "BritosCode.Tech · Josemar Brito",
   url: siteUrl,
   email: OFFICIAL_EMAIL,
   supportEmail: OFFICIAL_EMAIL,

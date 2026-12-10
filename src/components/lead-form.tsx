@@ -11,6 +11,7 @@ import {
 import { submitLeadAction } from "@/app/actions/lead-actions";
 import { ProductIcon } from "@/components/product-icon";
 import type { LeadFormState } from "@/lib/leads";
+import { SITE } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
 const initialState: LeadFormState = { status: "idle", message: null };
@@ -287,8 +288,12 @@ export function LeadForm({
           className="mt-0.5 size-3.5 shrink-0 text-zinc-500"
           aria-hidden="true"
         />
-        Seus dados são usados apenas para este atendimento. Ao enviar, você será
-        direcionado ao WhatsApp da equipe BCTech com a mensagem já preenchida.
+        <span>
+          Seus dados são usados apenas para responder a este contato, conforme a
+          LGPD. Ao enviar, você concorda com esse tratamento e será direcionado
+          ao WhatsApp da equipe BCTech. Para corrigir ou excluir seus dados,
+          fale com {SITE.email}.
+        </span>
       </p>
     </form>
   );

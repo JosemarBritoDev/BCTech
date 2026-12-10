@@ -1,6 +1,6 @@
 # Especificação do Banco de Dados
 
-Schema oficial do **BCTech / BritosCode Tech** em PostgreSQL, modelado com
+Schema oficial do **BCTech / BritosCode.Tech** em PostgreSQL, modelado com
 **Prisma 7**.
 
 - Arquivo fonte: [`prisma/schema.prisma`](../prisma/schema.prisma)
@@ -112,7 +112,7 @@ erDiagram
 ### `User` → tabela `users`
 
 Modelo de identidade disponível no domínio para usuários da plataforma. O login
-do painel `/admin` **não** consulta esta tabela: ele usa `ADMIN_CPF` e
+do painel `/bc-core` **não** consulta esta tabela: ele usa `ADMIN_CPF` e
 `ADMIN_PASSWORD` definidos no ambiente.
 
 | Campo | Tipo | Regras |
@@ -253,7 +253,7 @@ chamado ou usuário fictício é criado.
 | `britoscode-health` | BritosCode Health | `ACTIVE` |
 | `bcmodas` | BCModas | `ACTIVE` |
 
-As credenciais do `/admin` vêm de `ADMIN_CPF` e `ADMIN_PASSWORD` no ambiente, não
+As credenciais do `/bc-core` vêm de `ADMIN_CPF` e `ADMIN_PASSWORD` no ambiente, não
 do seed e não da tabela `users`.
 
 ```bash

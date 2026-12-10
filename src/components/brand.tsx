@@ -6,10 +6,9 @@ import { cn } from "@/lib/utils";
 
 type BrandProps = {
   className?: string;
-  showTagline?: boolean;
 };
 
-export function Brand({ className, showTagline = true }: BrandProps) {
+export function Brand({ className }: BrandProps) {
   return (
     <Link
       href="/"
@@ -26,15 +25,8 @@ export function Brand({ className, showTagline = true }: BrandProps) {
           className="size-9 rounded-[11px] object-cover"
         />
       </span>
-      <span className="flex flex-col leading-none">
-        <span className="text-sm font-semibold tracking-tight text-foreground">
-          {SITE.name}
-        </span>
-        {showTagline ? (
-          <span className="mt-1 text-[9px] font-medium uppercase tracking-[0.2em] text-zinc-500">
-            {SITE.company}
-          </span>
-        ) : null}
+      <span className="text-base font-semibold tracking-tight text-foreground">
+        {SITE.name}
       </span>
     </Link>
   );

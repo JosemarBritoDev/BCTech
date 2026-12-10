@@ -74,7 +74,7 @@ catálogo (Atos Office, MatCom, BritosCode Health e BCModas). Clientes,
 assinaturas, leads e chamados não são criados pelo seed: essas tabelas crescem
 somente com dados reais da operação.
 
-O login do `/admin` não usa a tabela `User`; ele valida o CPF normalizado e a
+O login do `/bc-core` não usa a tabela `User`; ele valida o CPF normalizado e a
 senha contra `ADMIN_CPF` e `ADMIN_PASSWORD` no ambiente (comparação em tempo
 constante com `timingSafeEqual`). Consulte
 [`DATABASE_SCHEMA.md`](./DATABASE_SCHEMA.md).

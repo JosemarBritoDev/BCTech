@@ -2,10 +2,10 @@
 
 ## Visão geral
 
-O BCTech é uma aplicação **full-stack monolítica modular** da **BritosCode
-Tech**, baseada no App Router do Next.js 15. A apresentação, as Server Actions e
-as rotas protegidas vivem no mesmo projeto, enquanto o acesso a dados é isolado
-pelo Prisma ORM.
+O BCTech é uma aplicação **full-stack monolítica modular** da
+**BritosCode.Tech**, baseada no App Router do Next.js 15. A apresentação, as
+Server Actions e as rotas protegidas vivem no mesmo projeto, enquanto o acesso
+a dados é isolado pelo Prisma ORM.
 
 ```
 Navegador
@@ -89,7 +89,7 @@ Prisma ORM ──► PostgreSQL
 
 | Modelo | Papel |
 | --- | --- |
-| `User` | Identidade de usuários da plataforma (o `/admin` usa credenciais do ambiente) |
+| `User` | Identidade de usuários da plataforma (o `/bc-core` usa credenciais do ambiente) |
 | `Product` | Catálogo dos quatro sistemas |
 | `Client` | Empresa que contrata sistemas |
 | `Lead` | Contato comercial do funil |
@@ -108,11 +108,22 @@ operacional de assinaturas, clientes, leads e chamados.
 | `/sistemas/[slug]` | Detalhe do sistema, benefícios, recursos e demonstração |
 | `/acesso` | Links rápidos para os sistemas já contratados |
 | `/sitemap.xml` | Sitemap com as rotas públicas |
-| `/robots.txt` | Regras de indexação, com `/admin` bloqueado |
+| `/robots.txt` | Regras de indexação, com `/bc-core` bloqueado |
 | `/manifest.webmanifest` | Metadados de instalação |
 
-O `/admin` permanece apenas como rota operacional, sem link no header ou no
+O `/bc-core` permanece apenas como rota operacional, sem link no header ou no
 rodapé público.
+
+### Rotas privadas
+
+| Rota | Conteúdo |
+| --- | --- |
+| `/bc-core` | Dashboard do backoffice, protegido por sessão `ADMIN` |
+| `/bc-core/acesso` | Login por CPF + senha, com `noindex` |
+| `/bc-core/logout` | `POST` que expira o cookie e volta ao acesso |
+
+As rotas antigas `/admin`, `/admin/login` e `/login` retornam **404** e não
+redirecionam para `/bc-core`, para não revelar a rota privada a robôs.
 
 ## Captação de leads
 
@@ -150,13 +161,21 @@ A regra completa e o código a ser instalado no Atos Office estão em
 - **Comparação:** CPF normalizado e senha são conferidos em tempo constante com
   `timingSafeEqual` sobre digests SHA-256.
 - **Sessão:** payload JSON + assinatura HMAC-SHA256 em cookie `HttpOnly`,
-  `SameSite=Lax`, `Secure` em produção e validade de 8 horas.
-- **Autorização:** o layout protegido do `/admin` valida a sessão e exige
+  `SameSite=Lax`, `Secure` em produção, `Path=/bc-core` e validade de 8 horas.
+- **Rate limit:** no máximo 5 tentativas de login por minuto por IP, em memória,
+  com mensagem genérica.
+- **Autorização:** o layout protegido do `/bc-core` valida a sessão e exige
   `role = ADMIN`.
 - **Falha fechada:** sem `AUTH_SECRET`, `ADMIN_CPF` válido ou `ADMIN_PASSWORD`
   com pelo menos 12 caracteres, o login é bloqueado com erro explícito.
-- **Logout:** rota `POST /admin/logout` remove o cookie e redireciona para o
-  login.
+- **Logout:** rota `POST /bc-core/logout` remove o cookie e redireciona para
+  `/bc-core/acesso`.
+- **Indexação:** `robots.ts` bloqueia `/bc-core`, o layout privado usa
+  `robots: { index: false, follow: false }` e as respostas de `/bc-core`
+  recebem `X-Robots-Tag: noindex, nofollow, noarchive`.
+- **Cabeçalhos:** `next.config.ts` aplica `X-Frame-Options: DENY`,
+  `X-Content-Type-Options: nosniff`, `Referrer-Policy:
+  strict-origin-when-cross-origin`, `Permissions-Policy` e HSTS.
 
 ## Convenções
 

@@ -1,8 +1,23 @@
 # Agentes de IA — OpenCode CLI
 
+> **Fonte oficial:** o acionamento dos subagentes do repositório está no
+> [`AGENTS.md`](../AGENTS.md) da raiz. Os perfis operacionais ficam em
+> [`.opencode/agents/`](../.opencode/agents/). Este documento complementa a
+> visão histórica de papéis e fluxos de apoio.
+
 Este documento define os papéis, responsabilidades, limites e fluxos de handoff
-dos agentes de IA que atuam no ecossistema **BCTech / BritosCode HQ** via
+dos agentes de IA que atuam no ecossistema **BCTech / BritosCode.Tech** via
 [OpenCode CLI](https://opencode.ai).
+
+## Subagentes especialistas do repositório
+
+| Agente | Acione quando |
+| --- | --- |
+| `@ui-ux-designer` | Interfaces, responsividade mobile-first, acessibilidade WCAG AA, temas claro/escuro, micro-interações e copy de conversão. |
+| `@fullstack-architect` | Next.js App Router, TypeScript estrito, Server Actions, Prisma 7 com `@prisma/adapter-pg`, Supabase PostgreSQL e separação de camadas. |
+| `@integration-specialist` | Contrato `/api/webhooks/sync-client`, idempotência, Bearer com `timingSafeEqual`, validação Zod e conexão dos sistemas ao hub. |
+| `@security-lgpd` | OWASP Top 10, LGPD, dados pessoais, autenticação e sessão, rate limiting, cabeçalhos HTTP, robots/noindex e exposição de segredos. |
+| `@qa-reviewer` | Revisão final de responsividade, segredos, fluxos críticos e aprovação em `prisma generate`, `lint`, `typecheck` e `build`. |
 
 ## Princípios gerais
 
@@ -53,7 +68,7 @@ dos agentes de IA que atuam no ecossistema **BCTech / BritosCode HQ** via
 ### Prompt base
 
 ```text
-Atue como Architect Agent da BritosCode.tech. Leia docs/, prisma/schema.prisma
+Atue como Architect Agent da BritosCode.Tech. Leia docs/, prisma/schema.prisma
 e o código atual. Proponha a solução com menor complexidade que atenda aos
 requisitos, listando impacto, riscos e plano de tarefas por agente.
 ```
@@ -101,7 +116,7 @@ npm run db:seed
 ## 3. UI Agent
 
 **Missão:** construir interfaces acessíveis, responsivas e consistentes com a
-identidade visual da BritosCode.
+identidade visual da BritosCode.Tech.
 
 ### Responsabilidades
 
@@ -180,6 +195,51 @@ npx prisma migrate deploy
 
 ---
 
+## 5. Security & LGPD Agent
+
+**Missão:** proteger dados pessoais, credenciais e superfícies de ataque do
+ecossistema **BritosCode.Tech**, com aderência à LGPD e ao OWASP Top 10.
+
+### Responsabilidades
+
+- Garantir que CPF, e-mail, telefone, endereços e segredos nunca sejam gravados
+  em logs, retornados em mensagens de erro ou expostos em `NEXT_PUBLIC_*`.
+- Sanitizar logs de banco e integrações, registrando contexto técnico sem o
+  payload pessoal.
+- Exigir aviso de privacidade e consentimento no formulário público de leads,
+  com finalidade, canal de contato e direito de exclusão.
+- Exigir `timingSafeEqual` para credenciais e assinaturas, cookies `HttpOnly`,
+  `Secure` em produção e `SameSite` `lax` ou `strict`.
+- Exigir rate limiting de 5 tentativas por minuto por IP no login, com mensagem
+  genérica e sem enumeração de usuários.
+- Garantir cabeçalhos de segurança em `next.config.ts`: `X-Frame-Options:
+  DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy:
+  strict-origin-when-cross-origin`, `Permissions-Policy` e HSTS.
+- Garantir `Disallow` no `robots.ts`, metadata `robots: { index: false, follow:
+  false }` e `X-Robots-Tag` no backoffice.
+- Garantir que `/admin`, `/admin/login` e `/login` retornem 404, sem redirect
+  para a rota privada.
+- Revisar dependências com `npm audit` e acompanhar vulnerabilidades.
+
+### Limites
+
+- Não executa operação destrutiva, rotação de segredos ou alteração de
+  credenciais em produção sem aprovação humana.
+- Não substitui parecer jurídico; riscos de LGPD devem ser validados com o
+  encarregado de dados responsável.
+- Não implementa features de produto: aplica correções de segurança e devolve o
+  handoff ao agente responsável.
+
+### Critérios de aceite
+
+- Nenhum dado pessoal ou segredo em logs, erros, HTML ou bundle público.
+- Login com rate limit, comparação em tempo constante e cookie seguro.
+- Rotas antigas do backoffice retornando 404.
+- Cabeçalhos de segurança e bloqueio de indexação ativos.
+- `npm run lint`, `npm run typecheck` e `npm run build` aprovados.
+
+---
+
 ## Matriz de delegação
 
 | Demanda | Agente responsável | Consulta obrigatória |
@@ -187,6 +247,8 @@ npx prisma migrate deploy
 | Nova entidade ou relação | Prisma DB Agent | Architect Agent |
 | Nova página ou componente | UI Agent | Architect Agent |
 | Pipeline, cron, deploy | DevOps Agent | Architect Agent |
+| Autenticação, sessão ou dados pessoais | Security & LGPD Agent | Architect Agent |
+| Login, rate limit ou cabeçalhos HTTP | Security & LGPD Agent | Architect Agent |
 | Decisão transversal | Architect Agent | Todos |
 | Migration destrutiva | Prisma DB Agent | Architect + humano |
 | Incidente em produção | DevOps Agent | Architect + humano |
@@ -205,35 +267,17 @@ Critérios de aceite:
 
 ## Configuração no OpenCode
 
-Exemplo de `opencode.json` na raiz (ajuste permissões conforme o ambiente):
+Os subagentes deste repositório são definidos em `.opencode/agents/*.md` com
+frontmatter `description` e `mode: subagent`. Não é necessário duplicar esses
+perfis em `opencode.json`.
 
-```json
-{
-  "$schema": "https://opencode.ai/config.json",
-  "agent": {
-    "architect": {
-      "description": "Arquiteto principal do ecossistema BCTech",
-      "mode": "primary",
-      "prompt": "{file:./docs/AGENTS.md}"
-    },
-    "prisma-db": {
-      "description": "Especialista em Prisma, migrations e seed",
-      "mode": "subagent",
-      "prompt": "{file:./docs/AGENTS.md}"
-    },
-    "ui": {
-      "description": "Especialista em UI com Next.js e Tailwind",
-      "mode": "subagent",
-      "prompt": "{file:./docs/AGENTS.md}"
-    },
-    "devops": {
-      "description": "Especialista em CI/CD, deploy e observabilidade",
-      "mode": "subagent",
-      "prompt": "{file:./docs/AGENTS.md}"
-    }
-  }
-}
-```
+| Arquivo | Agente |
+| --- | --- |
+| `.opencode/agents/ui-ux-designer.md` | `@ui-ux-designer` |
+| `.opencode/agents/fullstack-architect.md` | `@fullstack-architect` |
+| `.opencode/agents/integration-specialist.md` | `@integration-specialist` |
+| `.opencode/agents/security-lgpd.md` | `@security-lgpd` |
+| `.opencode/agents/qa-reviewer.md` | `@qa-reviewer` |
 
 > Consulte a documentação oficial do OpenCode para customizar permissões de
 > ferramentas (`edit`, `bash`, `webfetch`) por agente.

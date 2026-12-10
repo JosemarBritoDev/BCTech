@@ -17,7 +17,7 @@ type AdminShellProps = {
 
 function LogoutButton({ compact = false }: { compact?: boolean }) {
   return (
-    <form action="/admin/logout" method="post">
+    <form action="/bc-core/logout" method="post">
       <button
         type="submit"
         aria-label="Encerrar sessão"
@@ -86,7 +86,7 @@ export function AdminShell({ user, children }: AdminShellProps) {
         <header className="sticky top-0 z-30 border-b border-zinc-800/80 bg-background/85 backdrop-blur-xl">
           <div className="flex h-16 items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
             <div className="lg:hidden">
-              <Brand showTagline={false} />
+              <Brand />
             </div>
             <div className="hidden min-w-0 lg:block">
               <h1 className="truncate text-sm font-semibold text-zinc-100">

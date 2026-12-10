@@ -7,7 +7,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: `${SITE.name} — Sistemas de gestão`,
     short_name: "BCTech",
     description:
-      "Sistemas de gestão para igrejas, lojas de materiais de construção, clínicas e moda.",
+      "Sistemas de gestão prontos e sob medida para a rotina da sua empresa, com implantação acompanhada e suporte próximo.",
     start_url: "/",
     display: "standalone",
     background_color: "#f4f5f7",

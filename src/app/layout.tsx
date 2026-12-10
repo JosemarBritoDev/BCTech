@@ -16,14 +16,14 @@ const geistMono = Geist_Mono({
 });
 
 const description =
-  "Sistemas de gestão da BritosCode Tecnologia para igrejas, lojas de materiais de construção, clínicas e lojas de moda. Conheça o Atos Office, MatCom, BritosCode Health e BCModas.";
+  "Sistemas de gestão prontos e sob medida da BritosCode.Tech para a rotina da sua empresa. Conheça o Atos Office, MatCom, BritosCode Health e BCModas, com implantação acompanhada e suporte próximo.";
 
 const themeInitScript = `(function(){try{var t=localStorage.getItem("bctech-theme");if(t==="dark"){document.documentElement.classList.add("dark");}}catch(e){}})();`;
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE.url),
   title: {
-    default: "BCTech | Sistemas de gestão para o seu negócio",
+    default: "BCTech | Sistemas de gestão prontos e sob medida",
     template: "%s | BCTech",
   },
   description,
@@ -33,7 +33,10 @@ export const metadata: Metadata = {
   publisher: SITE.company,
   keywords: [
     "BCTech",
-    "BritosCode Tecnologia",
+    "BritosCode.Tech",
+    "sistema de gestão",
+    "sistema sob medida",
+    "desenvolvimento de sistemas personalizados",
     "sistema para igreja",
     "Atos Office",
     "sistema para loja de materiais de construção",
@@ -53,20 +56,20 @@ export const metadata: Metadata = {
     locale: "pt_BR",
     url: "/",
     siteName: SITE.name,
-    title: "BCTech | Sistemas de gestão para o seu negócio",
+    title: "BCTech | Sistemas de gestão prontos e sob medida",
     description,
     images: [
       {
         url: "/og.png",
         width: 1200,
         height: 630,
-        alt: "BCTech — sistemas de gestão para igrejas, lojas, clínicas e moda.",
+        alt: "BCTech — sistemas de gestão prontos e sob medida.",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "BCTech | Sistemas de gestão para o seu negócio",
+    title: "BCTech | Sistemas de gestão prontos e sob medida",
     description,
     images: ["/og.png"],
   },

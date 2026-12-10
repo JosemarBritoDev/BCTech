@@ -6,7 +6,7 @@ const ogImage = {
   url: "/og.png",
   width: 1200,
   height: 630,
-  alt: "BCTech — sistemas de gestão para igrejas, lojas, clínicas e moda.",
+  alt: "BCTech — sistemas de gestão prontos e sob medida.",
 };
 
 type BuildMetadataOptions = {

@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
 export const SESSION_COOKIE_NAME = "bctech_admin_session";
-export const SESSION_COOKIE_PATH = "/admin";
+export const SESSION_COOKIE_PATH = "/bc-core";
 export const SESSION_MAX_AGE_SECONDS = 60 * 60 * 8;
 
 export type SessionRole = "ADMIN" | "CLIENT";
@@ -144,7 +144,7 @@ export async function requireAdmin(): Promise<AdminSession> {
   const session = await getAdminSession();
 
   if (!session || session.role !== "ADMIN") {
-    redirect("/admin/login");
+    redirect("/bc-core/acesso");
   }
 
   return session;
@@ -164,5 +164,12 @@ export async function setAdminSessionCookie(token: string): Promise<void> {
 
 export async function clearAdminSessionCookie(): Promise<void> {
   const cookieStore = await cookies();
-  cookieStore.delete(SESSION_COOKIE_NAME);
+
+  cookieStore.set(SESSION_COOKIE_NAME, "", {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: SESSION_COOKIE_PATH,
+    maxAge: 0,
+  });
 }

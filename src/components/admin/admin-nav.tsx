@@ -14,17 +14,17 @@ import {
 import { cn } from "@/lib/utils";
 
 const navItems = [
-  { label: "Dashboard", href: "/admin", icon: LayoutDashboard },
-  { label: "Leads", href: "/admin/leads", icon: UsersRound },
-  { label: "Clientes", href: "/admin/clientes", icon: Building2 },
-  { label: "Produtos", href: "/admin/produtos", icon: Boxes },
-  { label: "Assinaturas", href: "/admin/assinaturas", icon: CreditCard },
-  { label: "Tickets", href: "/admin/tickets", icon: LifeBuoy },
+  { label: "Dashboard", href: "/bc-core", icon: LayoutDashboard },
+  { label: "Leads", href: "/bc-core/leads", icon: UsersRound },
+  { label: "Clientes", href: "/bc-core/clientes", icon: Building2 },
+  { label: "Produtos", href: "/bc-core/produtos", icon: Boxes },
+  { label: "Assinaturas", href: "/bc-core/assinaturas", icon: CreditCard },
+  { label: "Tickets", href: "/bc-core/tickets", icon: LifeBuoy },
 ] as const;
 
 function isActive(pathname: string, href: string) {
-  if (href === "/admin") {
-    return pathname === "/admin";
+  if (href === "/bc-core") {
+    return pathname === "/bc-core";
   }
 
   return pathname === href || pathname.startsWith(`${href}/`);

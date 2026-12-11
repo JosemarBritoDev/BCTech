@@ -7,6 +7,7 @@ import { AdminFlash } from "@/components/admin/admin-flash";
 import { PageHeader } from "@/components/admin/page-header";
 import { readStringParam } from "@/lib/admin/helpers";
 import { getProductById } from "@/lib/admin/products";
+import { formatDate } from "@/lib/utils";
 import { updateProductAction } from "../actions";
 import { ProductForm } from "../product-form";
 
@@ -49,10 +50,10 @@ export default async function AdminEditProductPage({
       <PageHeader
         eyebrow="Vitrine"
         title={product.name}
-        description={`/sistemas/${product.slug} · atualizado em ${new Intl.DateTimeFormat(
-          "pt-BR",
+        description={`/sistemas/${product.slug} · atualizado em ${formatDate(
+          product.updatedAt,
           { dateStyle: "short", timeStyle: "short" },
-        ).format(product.updatedAt)}`}
+        )}`}
         actions={
           <>
             <Link

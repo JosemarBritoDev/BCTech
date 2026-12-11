@@ -55,20 +55,6 @@ export function toDateInputValue(date: Date | null | undefined) {
   return date.toISOString().slice(0, 10);
 }
 
-export function formatDateUtc(
-  date: Date,
-  options: Intl.DateTimeFormatOptions = {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  },
-) {
-  return new Intl.DateTimeFormat("pt-BR", {
-    ...options,
-    timeZone: "UTC",
-  }).format(date);
-}
-
 export function dueDayLabel(dueDay: number | null | undefined) {
   return dueDay ? `Todo dia ${dueDay}` : "Dia não definido";
 }

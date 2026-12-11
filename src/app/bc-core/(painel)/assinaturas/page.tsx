@@ -10,7 +10,6 @@ import { Pagination } from "@/components/admin/pagination";
 import { SubscriptionStatusBadge } from "@/components/admin/status-badges";
 import { adminFieldClass } from "@/components/admin/form";
 import {
-  formatDateUtc,
   readPageParam,
   readStringParam,
 } from "@/lib/admin/helpers";
@@ -26,7 +25,7 @@ import {
   SUBSCRIPTION_STATUS_OPTIONS,
   subscriptionStatusMeta,
 } from "@/lib/admin/labels";
-import { cn, formatCurrency } from "@/lib/utils";
+import { cn, formatCurrency, formatDate } from "@/lib/utils";
 import { quickUpdateSubscriptionAction } from "./actions";
 import { logServerError } from "@/lib/security/log";
 
@@ -204,7 +203,7 @@ export default async function AdminSubscriptionsPage({
                     </td>
                     <td className="px-5 py-4 text-xs text-zinc-400">
                       {subscription.currentPeriodEnd
-                        ? formatDateUtc(subscription.currentPeriodEnd)
+                        ? formatDate(subscription.currentPeriodEnd)
                         : "Sem data"}
                       {subscription.dueDay ? (
                         <p className="mt-0.5 text-[11px] text-zinc-500">

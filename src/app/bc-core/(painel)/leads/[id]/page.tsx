@@ -16,7 +16,6 @@ import { ConfirmSubmitButton } from "@/components/admin/confirm-submit-button";
 import { PageHeader } from "@/components/admin/page-header";
 import { LeadStatusBadge } from "@/components/admin/status-badges";
 import {
-  formatDateUtc,
   leadWhatsAppHref,
   readStringParam,
 } from "@/lib/admin/helpers";
@@ -163,7 +162,7 @@ export default async function AdminLeadDetailPage({
               Última atualização
             </p>
             <p className="mt-1 text-sm text-zinc-400">
-              {formatDateUtc(lead.updatedAt, {
+              {formatDate(lead.updatedAt, {
                 day: "2-digit",
                 month: "2-digit",
                 year: "numeric",

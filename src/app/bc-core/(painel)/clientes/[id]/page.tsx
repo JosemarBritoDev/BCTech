@@ -28,7 +28,6 @@ import {
   type BillingStatus,
 } from "@/lib/admin/labels";
 import {
-  formatDateUtc,
   readStringParam,
   toProtocol,
 } from "@/lib/admin/helpers";
@@ -290,7 +289,7 @@ export default async function AdminClientDetailPage({
                     </td>
                     <td className="px-5 py-4 text-xs text-zinc-400">
                       {subscription.currentPeriodEnd
-                        ? formatDateUtc(subscription.currentPeriodEnd)
+                        ? formatDate(subscription.currentPeriodEnd)
                         : "Sem data"}
                       {subscription.dueDay
                         ? ` · dia ${subscription.dueDay}`

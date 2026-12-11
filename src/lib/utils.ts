@@ -22,8 +22,11 @@ export function formatCurrency(
   }).format(value);
 }
 
+export const APP_TIME_ZONE = "America/Sao_Paulo";
+
 /**
- * Formata datas em pt-BR, aceitando ISO string ou Date.
+ * Formata datas em pt-BR no fuso oficial de Brasília/São Paulo.
+ * O fuso é sempre aplicado, mesmo em SSR na Vercel (UTC).
  */
 export function formatDate(
   value: string | Date,
@@ -35,5 +38,8 @@ export function formatDate(
 ) {
   const date = typeof value === "string" ? new Date(value) : value;
 
-  return new Intl.DateTimeFormat("pt-BR", options).format(date);
+  return new Intl.DateTimeFormat("pt-BR", {
+    ...options,
+    timeZone: APP_TIME_ZONE,
+  }).format(date);
 }

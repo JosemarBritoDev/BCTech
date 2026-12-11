@@ -26,7 +26,6 @@ import {
   type AdminDashboard,
 } from "@/lib/admin/dashboard";
 import {
-  formatDateUtc,
   leadWhatsAppHref,
   startOfTodayUtc,
 } from "@/lib/admin/helpers";
@@ -346,7 +345,7 @@ export default async function AdminDashboardPage() {
                       {renewal.productName} · {renewal.planName}
                     </p>
                     <p className="mt-1 text-[11px] text-zinc-500">
-                      {formatDateUtc(renewal.currentPeriodEnd)} ·{" "}
+                      {formatDate(renewal.currentPeriodEnd)} ·{" "}
                       {renewal.dueDay
                         ? `dia ${renewal.dueDay}`
                         : "dia não definido"}

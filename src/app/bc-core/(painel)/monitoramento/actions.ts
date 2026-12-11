@@ -63,13 +63,18 @@ async function checkService(id: string): Promise<void> {
       cache: "no-store",
       redirect: "follow",
       signal: AbortSignal.timeout(8_000),
+      headers: {
+        "User-Agent": "BritosCode-HealthCheck/1.0",
+        Accept: "application/json,text/html",
+      },
     });
     latencyMs = Math.max(0, Math.round(performance.now() - startedAt));
-    status = !response.ok
-      ? "OFFLINE"
-      : latencyMs > 2_500
-        ? "DEGRADED"
-        : "ONLINE";
+    status =
+      response.status >= 500
+        ? "OFFLINE"
+        : latencyMs >= 2_500
+          ? "DEGRADED"
+          : "ONLINE";
   } catch {
     latencyMs = Math.max(0, Math.round(performance.now() - startedAt));
   }

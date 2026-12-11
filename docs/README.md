@@ -23,6 +23,9 @@ Esta pasta concentra a documentação técnica do ecossistema
 - **Produto:** BCTech
 - **Sistemas:** Atos Office, MatCom, BritosCode Health e BCModas
 - **WhatsApp:** (11) 92519-1453
-- **E-mail:** operacional.bctech@gmail.com
+- **Contato geral e comercial:** contato@britoscode.tech
+- **Suporte técnico:** suporte@britoscode.tech
+- **Privacidade e DPO:** privacidade@britoscode.tech
+- **Operacional e integrações:** operacional@britoscode.tech
 - **Repositório:** https://github.com/JosemarBritoDev/BCTech
 - **Branch principal:** `main`

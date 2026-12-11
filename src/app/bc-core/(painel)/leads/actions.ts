@@ -10,6 +10,7 @@ import {
   formDataToObject,
   leadUpdateSchema,
 } from "@/lib/admin/schemas";
+import { logServerError } from "@/lib/security/log";
 
 export type LeadActionState = {
   error: string | null;
@@ -38,7 +39,7 @@ export async function updateLeadAction(
       },
     });
   } catch (error) {
-    console.error("[admin] Falha ao atualizar lead:", error);
+    logServerError("[admin] Falha ao atualizar lead:", error);
 
     return {
       error:
@@ -69,7 +70,7 @@ export async function deleteLeadAction(formData: FormData): Promise<void> {
 
     await prisma.lead.delete({ where: { id } });
   } catch (error) {
-    console.error("[admin] Falha ao excluir lead:", error);
+    logServerError("[admin] Falha ao excluir lead:", error);
 
     redirect(
       `/bc-core/leads?erro=${encodeURIComponent(

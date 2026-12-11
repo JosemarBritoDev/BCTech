@@ -31,6 +31,8 @@ import {
   startOfTodayUtc,
 } from "@/lib/admin/helpers";
 import { cn, formatCurrency, formatDate } from "@/lib/utils";
+import { logServerError } from "@/lib/security/log";
+import { promoteTicketToRoadmapAction } from "./escritorio/actions";
 
 export const dynamic = "force-dynamic";
 
@@ -52,12 +54,9 @@ function AdminLoadError() {
           Não foi possível carregar o painel
         </h2>
         <p className="mt-1 text-sm text-zinc-400">
-          O banco de dados não respondeu. Verifique a variável{" "}
-          <code className="rounded bg-zinc-900 px-1 py-0.5 text-xs text-zinc-300">
-            DATABASE_URL
-          </code>{" "}
-          e a disponibilidade do PostgreSQL. Nenhum dado de demonstração é
-          exibido.
+          O banco de dados não respondeu. Verifique a configuração de conexão
+          com o banco e a disponibilidade do PostgreSQL. Nenhum dado de
+          demonstração é exibido.
         </p>
       </div>
     </div>
@@ -87,13 +86,45 @@ function renewalHint(date: Date) {
   return `Vencido há ${Math.abs(days)} dia${Math.abs(days) === 1 ? "" : "s"}`;
 }
 
+function ticketCategoryLabel(category: string) {
+  switch (category) {
+    case "BUG":
+      return "Erro / Bug";
+    case "IMPROVEMENT":
+      return "Melhoria";
+    case "FEATURE":
+      return "Nova Funcionalidade";
+    default:
+      return "Suporte";
+  }
+}
+
+function ticketSystemLabel(sourceSystem: string | null, productName: string) {
+  switch (sourceSystem) {
+    case "atosoffice":
+    case "atos-office":
+      return "Atos Office";
+    case "bchealth":
+    case "britoscode-health":
+      return "BritosCode Health";
+    case "bcmodas":
+      return "BCModas";
+    case "matcom":
+      return "MatCom";
+    case "bctech":
+      return "BCTech";
+    default:
+      return productName;
+  }
+}
+
 export default async function AdminDashboardPage() {
   let dashboard: AdminDashboard;
 
   try {
     dashboard = await getAdminDashboard();
   } catch (error) {
-    console.error("[admin] Falha ao carregar o dashboard:", error);
+    logServerError("[admin] Falha ao carregar o dashboard:", error);
     return <AdminLoadError />;
   }
 
@@ -375,7 +406,7 @@ export default async function AdminDashboardPage() {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[760px] text-left text-sm">
+            <table className="w-full min-w-[1080px] text-left text-sm">
               <caption className="sr-only">
                 Chamados abertos de clientes BCTech
               </caption>
@@ -385,7 +416,10 @@ export default async function AdminDashboardPage() {
                     Chamado
                   </th>
                   <th scope="col" className="px-5 py-3 font-medium">
-                    Cliente
+                    Sistema / solicitante
+                  </th>
+                  <th scope="col" className="px-5 py-3 font-medium">
+                    Categoria
                   </th>
                   <th scope="col" className="px-5 py-3 font-medium">
                     Prioridade
@@ -395,6 +429,9 @@ export default async function AdminDashboardPage() {
                   </th>
                   <th scope="col" className="px-5 py-3 font-medium">
                     Aberto em
+                  </th>
+                  <th scope="col" className="px-5 py-3 font-medium">
+                    Roadmap
                   </th>
                 </tr>
               </thead>
@@ -412,11 +449,27 @@ export default async function AdminDashboardPage() {
                         {ticket.title}
                       </Link>
                       <p className="mt-0.5 text-xs text-zinc-500">
-                        {ticket.productName}
+                        {ticket.externalTicketId
+                          ? `ID externo: ${ticket.externalTicketId}`
+                          : ticket.productName}
                       </p>
                     </td>
                     <td className="px-5 py-4 text-sm text-zinc-300">
-                      {ticket.clientName}
+                      <p>{ticketSystemLabel(ticket.sourceSystem, ticket.productName)}</p>
+                      <p className="mt-1 text-xs text-zinc-500">
+                        {ticket.reporterName ?? ticket.clientName}
+                        {ticket.reporterContact ? ` · ${ticket.reporterContact}` : ""}
+                      </p>
+                      {ticket.pageUrl ? (
+                        <a href={ticket.pageUrl} target="_blank" rel="noreferrer" className="mt-1 block max-w-56 truncate text-xs text-brand hover:underline">
+                          {ticket.pageUrl}
+                        </a>
+                      ) : null}
+                    </td>
+                    <td className="px-5 py-4">
+                      <span className="rounded-full border border-brand/30 bg-brand/10 px-2.5 py-1 text-xs text-brand">
+                        {ticketCategoryLabel(ticket.category)}
+                      </span>
                     </td>
                     <td className="px-5 py-4">
                       <TicketPriorityBadge priority={ticket.priority} />
@@ -430,6 +483,18 @@ export default async function AdminDashboardPage() {
                         month: "2-digit",
                         year: "numeric",
                       })}
+                    </td>
+                    <td className="px-5 py-4">
+                      {ticket.promotedToRoadmap ? (
+                        <span className="text-xs text-accent">Promovido</span>
+                      ) : (
+                        <form action={promoteTicketToRoadmapAction}>
+                          <input type="hidden" name="id" value={ticket.id} />
+                          <button className="rounded-lg border border-brand/30 px-2.5 py-1.5 text-xs text-brand hover:bg-brand/10">
+                            Promover para Roadmap
+                          </button>
+                        </form>
+                      )}
                     </td>
                   </tr>
                 ))}

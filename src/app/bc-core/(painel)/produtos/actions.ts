@@ -10,6 +10,7 @@ import {
   productSchema,
 } from "@/lib/admin/schemas";
 import { requirePrismaClient } from "@/lib/prisma";
+import { logServerError } from "@/lib/security/log";
 
 export type ProductActionState = {
   error: string | null;
@@ -62,7 +63,7 @@ export async function createProductAction(
       },
     });
   } catch (error) {
-    console.error("[admin] Falha ao criar produto:", error);
+    logServerError("[admin] Falha ao criar produto:", error);
 
     return {
       error:
@@ -135,7 +136,7 @@ export async function updateProductAction(
       },
     });
   } catch (error) {
-    console.error("[admin] Falha ao atualizar produto:", error);
+    logServerError("[admin] Falha ao atualizar produto:", error);
 
     return {
       error:
@@ -176,7 +177,7 @@ export async function toggleProductPublishedAction(
 
     slug = product.slug;
   } catch (error) {
-    console.error("[admin] Falha ao alterar publicação do produto:", error);
+    logServerError("[admin] Falha ao alterar publicação do produto:", error);
 
     redirect(
       `/bc-core/produtos?erro=${encodeURIComponent(

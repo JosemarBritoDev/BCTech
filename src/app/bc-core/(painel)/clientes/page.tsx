@@ -25,6 +25,7 @@ import {
 } from "@/lib/admin/clients";
 import { cn, formatCurrency } from "@/lib/utils";
 import { setClientArchivedAction } from "./actions";
+import { logServerError } from "@/lib/security/log";
 
 export const dynamic = "force-dynamic";
 
@@ -62,7 +63,7 @@ export default async function AdminClientsPage({
   try {
     data = await getClientsPage(filter, page);
   } catch (error) {
-    console.error("[admin] Falha ao listar clientes:", error);
+    logServerError("[admin] Falha ao listar clientes:", error);
     return <AdminDataError />;
   }
 

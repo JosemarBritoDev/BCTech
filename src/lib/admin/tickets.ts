@@ -1,4 +1,5 @@
 import type {
+  TicketCategory,
   TicketPriority,
   TicketStatus,
 } from "@/generated/prisma/enums";
@@ -10,12 +11,20 @@ import { requirePrismaClient } from "@/lib/prisma";
 
 export type TicketListItem = {
   id: string;
-  clientId: string;
+  clientId: string | null;
   clientName: string;
   productName: string;
   title: string;
   status: TicketStatus;
   priority: TicketPriority;
+  category: TicketCategory;
+  sourceSystem: string | null;
+  reporterName: string | null;
+  reporterContact: string | null;
+  pageUrl: string | null;
+  userAgent: string | null;
+  externalTicketId: string | null;
+  promotedToRoadmap: boolean;
   createdAt: Date;
 };
 
@@ -23,6 +32,12 @@ export type TicketDetail = TicketListItem & {
   description: string;
   productId: string;
   updatedAt: Date;
+  userAgent: string | null;
+  reporterName: string | null;
+  reporterContact: string | null;
+  pageUrl: string | null;
+  sourceSystem: string | null;
+  externalTicketId: string | null;
 };
 
 export type TicketsPage = {
@@ -48,7 +63,8 @@ export async function getTicketsPage(
   const totalPages = totalPagesFor(total);
   const safePage = Math.min(Math.max(1, page), totalPages);
 
-  const records = await prisma.ticket.findMany({
+  const [records, roadmapRecords] = await Promise.all([
+    prisma.ticket.findMany({
     where,
     skip: (safePage - 1) * ADMIN_PAGE_SIZE,
     take: ADMIN_PAGE_SIZE,
@@ -59,21 +75,46 @@ export async function getTicketsPage(
       title: true,
       status: true,
       priority: true,
+      category: true,
+      sourceSystem: true,
+      reporterName: true,
+      reporterContact: true,
+      pageUrl: true,
+      userAgent: true,
+      externalTicketId: true,
       createdAt: true,
       client: { select: { name: true } },
       product: { select: { name: true } },
     },
-  });
+    }),
+    prisma.roadmapItem.findMany({
+      where: { sourceTicketId: { not: null } },
+      select: { sourceTicketId: true },
+    }),
+  ]);
+  const promotedIds = new Set(
+    roadmapRecords
+      .map((item) => item.sourceTicketId)
+      .filter((id): id is string => id !== null),
+  );
 
   return {
     items: records.map((ticket) => ({
       id: ticket.id,
       clientId: ticket.clientId,
-      clientName: ticket.client.name,
+      clientName: ticket.client?.name ?? ticket.reporterName ?? "Sem cliente",
       productName: ticket.product.name,
       title: ticket.title,
       status: ticket.status,
       priority: ticket.priority,
+      category: ticket.category,
+      sourceSystem: ticket.sourceSystem,
+      reporterName: ticket.reporterName,
+      reporterContact: ticket.reporterContact,
+      pageUrl: ticket.pageUrl,
+      userAgent: ticket.userAgent,
+      externalTicketId: ticket.externalTicketId,
+      promotedToRoadmap: promotedIds.has(ticket.id),
       createdAt: ticket.createdAt,
     })),
     total,
@@ -95,6 +136,13 @@ export async function getTicketById(id: string): Promise<TicketDetail | null> {
       description: true,
       status: true,
       priority: true,
+      category: true,
+      sourceSystem: true,
+      reporterName: true,
+      reporterContact: true,
+      pageUrl: true,
+      userAgent: true,
+      externalTicketId: true,
       createdAt: true,
       updatedAt: true,
       client: { select: { name: true } },
@@ -109,13 +157,21 @@ export async function getTicketById(id: string): Promise<TicketDetail | null> {
   return {
     id: ticket.id,
     clientId: ticket.clientId,
-    clientName: ticket.client.name,
+    clientName: ticket.client?.name ?? ticket.reporterName ?? "Sem cliente",
     productId: ticket.productId,
     productName: ticket.product.name,
     title: ticket.title,
     description: ticket.description,
     status: ticket.status,
     priority: ticket.priority,
+    category: ticket.category,
+    sourceSystem: ticket.sourceSystem,
+    reporterName: ticket.reporterName,
+    reporterContact: ticket.reporterContact,
+    pageUrl: ticket.pageUrl,
+    userAgent: ticket.userAgent,
+    externalTicketId: ticket.externalTicketId,
+    promotedToRoadmap: false,
     createdAt: ticket.createdAt,
     updatedAt: ticket.updatedAt,
   };

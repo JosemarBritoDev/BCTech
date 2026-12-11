@@ -89,10 +89,12 @@ export const ticketPriorityMeta: Record<TicketPriority, StatusMeta> = {
   LOW: { label: "Baixa", tone: "zinc" },
   MEDIUM: { label: "Média", tone: "brand" },
   HIGH: { label: "Alta", tone: "red" },
+  URGENT: { label: "Urgente", tone: "red" },
 };
 
 export const TICKET_PRIORITY_OPTIONS = [
   "LOW",
   "MEDIUM",
   "HIGH",
+  "URGENT",
 ] as const satisfies readonly TicketPriority[];

@@ -28,6 +28,7 @@ import {
 } from "@/lib/admin/labels";
 import { cn, formatCurrency } from "@/lib/utils";
 import { quickUpdateSubscriptionAction } from "./actions";
+import { logServerError } from "@/lib/security/log";
 
 export const dynamic = "force-dynamic";
 
@@ -72,7 +73,7 @@ export default async function AdminSubscriptionsPage({
       getSubscriptionCounts(),
     ]);
   } catch (error) {
-    console.error("[admin] Falha ao listar assinaturas:", error);
+    logServerError("[admin] Falha ao listar assinaturas:", error);
     return <AdminDataError />;
   }
 

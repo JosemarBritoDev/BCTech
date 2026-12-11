@@ -6,6 +6,8 @@ export const ADMIN_PASSWORD_MIN_LENGTH = 12;
 
 const DEFAULT_ADMIN_NAME = "Administrador BCTech";
 const MIN_AUTH_SECRET_LENGTH = 32;
+export const PUBLIC_AUTH_CONFIG_ERROR =
+  "Acesso administrativo indisponível. Contate o responsável pelo sistema.";
 
 export type AdminCredentials = {
   cpf: string;
@@ -67,6 +69,22 @@ export function getAdminAuthConfigError(): string | null {
   }
 
   return null;
+}
+
+/**
+ * Versão segura para exibir na tela pública de login. Em produção, nunca
+ * revela nomes de variáveis internas nem detalhes da política de senha.
+ */
+export function getPublicAdminAuthConfigError(): string | null {
+  const configError = getAdminAuthConfigError();
+
+  if (!configError) {
+    return null;
+  }
+
+  return process.env.NODE_ENV === "production"
+    ? PUBLIC_AUTH_CONFIG_ERROR
+    : configError;
 }
 
 export function isAdminAuthConfigured(): boolean {

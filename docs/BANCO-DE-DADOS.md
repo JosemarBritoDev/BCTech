@@ -16,7 +16,7 @@ tipado em `src/generated/prisma` (diretório ignorado pelo Git).
 ```bash
 npm run db:generate   # gera o Prisma Client
 npm run db:migrate    # cria/aplica migrations em desenvolvimento
-npm run db:seed       # sincroniza os quatro sistemas oficiais
+npm run db:seed       # sincroniza sistemas, atalhos e serviços operacionais
 npm run db:push       # sincroniza o schema sem migration (prototipação)
 npm run db:studio     # abre o Prisma Studio
 ```
@@ -69,10 +69,10 @@ migrations: {
 npm run db:seed
 ```
 
-O script é idempotente e sincroniza **apenas** os quatro sistemas oficiais do
-catálogo (Atos Office, MatCom, BritosCode Health e BCModas). Clientes,
-assinaturas, leads e chamados não são criados pelo seed: essas tabelas crescem
-somente com dados reais da operação.
+O script é idempotente: sincroniza os quatro sistemas oficiais do catálogo e
+insere atalhos e serviços monitorados apenas quando suas tabelas estão vazias.
+Clientes, assinaturas, leads, chamados e credenciais demo não são criados pelo
+seed.
 
 O login do `/bc-core` não usa a tabela `User`; ele valida o CPF normalizado e a
 senha contra `ADMIN_CPF` e `ADMIN_PASSWORD` no ambiente (comparação em tempo
@@ -87,6 +87,11 @@ constante com `timingSafeEqual`). Consulte
   `OVERDUE`/`CANCELLED` para `PAST_DUE`/`CANCELED`, cria os campos de
   identificação do cliente (`email`, `phone`, `externalId`) e o índice único de
   assinatura por cliente + produto.
+- `20261211120000_operacoes_escritorio_monitoramento` adiciona operações,
+  monitoramento e metadados de integração dos tickets.
+- `20261211123000_tipos_operacionais` e
+  `20261211124500_sistema_slug_enum` tipam categorias, estados, provedores,
+  grupos e slugs de sistema como enums PostgreSQL.
 
 Bancos antigos com `Tenant`, `SaasProduct`, `Account` ou `DemoSandbox` precisam
 de:

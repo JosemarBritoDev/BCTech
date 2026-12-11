@@ -27,6 +27,7 @@ import { LEAD_STATUS_OPTIONS, leadStatusMeta } from "@/lib/admin/labels";
 import type { LeadStatus } from "@/generated/prisma/enums";
 import { formatDate } from "@/lib/utils";
 import { deleteLeadAction } from "./actions";
+import { logServerError } from "@/lib/security/log";
 
 export const dynamic = "force-dynamic";
 
@@ -60,7 +61,7 @@ export default async function AdminLeadsPage({
   try {
     data = await getLeadsPage(status, page);
   } catch (error) {
-    console.error("[admin] Falha ao listar leads:", error);
+    logServerError("[admin] Falha ao listar leads:", error);
     return <AdminDataError />;
   }
 

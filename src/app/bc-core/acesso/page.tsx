@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { ArrowLeft, ShieldCheck } from "lucide-react";
 
 import { Brand } from "@/components/brand";
-import { getAdminAuthConfigError } from "@/lib/admin/auth";
+import { getPublicAdminAuthConfigError } from "@/lib/admin/auth";
 import { getAdminSession } from "@/lib/auth/session";
 import { SITE } from "@/lib/site";
 import { LoginForm } from "./login-form";
@@ -24,7 +24,7 @@ export default async function LoginPage() {
     redirect("/bc-core");
   }
 
-  const configError = getAdminAuthConfigError();
+  const configError = getPublicAdminAuthConfigError();
 
   return (
     <main className="relative flex min-h-screen items-center justify-center overflow-hidden px-4 py-12">

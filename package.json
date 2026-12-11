@@ -38,5 +38,13 @@
     "tailwindcss": "^4",
     "tsx": "^4.23.15",
     "typescript": "^5"
+  },
+  "overrides": {
+    "@prisma/config": {
+      "effect": "3.22.6"
+    },
+    "next": {
+      "postcss": "8.5.34"
+    }
   }
 }

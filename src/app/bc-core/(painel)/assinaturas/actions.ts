@@ -12,6 +12,7 @@ import {
   subscriptionSchema,
 } from "@/lib/admin/schemas";
 import { requirePrismaClient } from "@/lib/prisma";
+import { logServerError } from "@/lib/security/log";
 
 export type SubscriptionActionState = {
   error: string | null;
@@ -79,7 +80,7 @@ export async function createSubscriptionAction(
       },
     });
   } catch (error) {
-    console.error("[admin] Falha ao criar assinatura:", error);
+    logServerError("[admin] Falha ao criar assinatura:", error);
 
     return {
       error:
@@ -137,7 +138,7 @@ export async function updateSubscriptionAction(
       },
     });
   } catch (error) {
-    console.error("[admin] Falha ao atualizar assinatura:", error);
+    logServerError("[admin] Falha ao atualizar assinatura:", error);
 
     return {
       error:
@@ -180,7 +181,7 @@ export async function quickUpdateSubscriptionAction(
       },
     });
   } catch (error) {
-    console.error("[admin] Falha ao atualizar status da assinatura:", error);
+    logServerError("[admin] Falha ao atualizar status da assinatura:", error);
 
     redirect(
       `/bc-core/assinaturas?erro=${encodeURIComponent(

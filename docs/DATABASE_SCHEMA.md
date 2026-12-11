@@ -9,6 +9,10 @@ Schema oficial do **BCTech / BritosCode.Tech** em PostgreSQL, modelado com
 - Migration inicial: `prisma/migrations/20261209120000_init`
 - Sincronização Atos Office:
   `prisma/migrations/20261210013332_atosoffice_sync_integration`
+- Operações e monitoramento:
+  `prisma/migrations/20261211120000_operacoes_escritorio_monitoramento`
+- Enums operacionais:
+  `20261211123000_tipos_operacionais` e `20261211124500_sistema_slug_enum`
 - Client gerado: `src/generated/prisma` (ignorado no Git)
 
 ## Diagrama de entidades
@@ -85,14 +89,57 @@ erDiagram
 
     Ticket {
         string id PK
-        string clientId FK
+        string clientId FK "opcional"
         string productId FK
         string title
         string description
+        TicketCategory category
         TicketStatus status
         TicketPriority priority
+        string sourceSystem
+        string externalTicketId
         datetime createdAt
         datetime updatedAt
+    }
+
+    OfficeTask {
+        string id PK
+        string title
+        OfficeTaskPriority priority
+        string category
+        OfficeSystemSlug systemSlug
+        boolean completed
+        datetime createdAt
+        datetime updatedAt
+    }
+
+    OfficeNote {
+        string id PK
+        string title
+        string content
+        boolean pinned
+        boolean archived
+        OfficeSystemSlug systemSlug
+    }
+
+    RoadmapItem {
+        string id PK
+        string title
+        OfficeSystemSlug systemSlug
+        RoadmapStatus status
+        RoadmapPriority priority
+        string sourceTicketId UK
+    }
+
+    MonitoredService {
+        string id PK
+        string name
+        OfficeSystemSlug systemSlug
+        string healthUrl
+        HostingProvider hostingProvider
+        MonitoredServiceStatus lastStatus
+        int lastLatencyMs
+        datetime lastCheckedAt
     }
 ```
 
@@ -104,8 +151,17 @@ erDiagram
 | `ProductStatus` | `ACTIVE`, `BETA`, `DEMO` | Estágio de cada sistema |
 | `SubscriptionStatus` | `TRIAL`, `ACTIVE`, `INACTIVE`, `PAST_DUE`, `CANCELED` | Situação da assinatura |
 | `TicketStatus` | `OPEN`, `IN_PROGRESS`, `RESOLVED` | Andamento do chamado |
-| `TicketPriority` | `LOW`, `MEDIUM`, `HIGH` | Urgência do chamado |
+| `TicketPriority` | `LOW`, `MEDIUM`, `HIGH`, `URGENT` | Urgência do chamado |
+| `TicketCategory` | `BUG`, `IMPROVEMENT`, `FEATURE`, `SUPPORT` | Categoria do chamado |
 | `LeadStatus` | `NEW`, `CONTACTED`, `QUALIFIED`, `CONVERTED`, `LOST` | Funil comercial |
+| `OfficeTaskPriority` | `LOW`, `NORMAL`, `HIGH`, `URGENT` | Prioridade de tarefa interna |
+| `OfficeSystemSlug` | `bctech`, `atosoffice`, `bchealth`, `bcmodas`, `matcom` | Sistema do escritório |
+| `MessageChannel` | `WHATSAPP`, `EMAIL`, `COMMERCIAL`, `SUPPORT` | Canal de mensagem |
+| `ShortcutGroup` | `INFRASTRUCTURE`, `FINANCIAL`, `MARKETING`, `DEVELOPMENT` | Grupo de atalhos |
+| `RoadmapPriority` | `NORMAL`, `HIGH`, `URGENT` | Prioridade do roadmap |
+| `RoadmapStatus` | `IDEA`, `PLANNING`, `IN_DEV`, `DEPLOYED` | Estado do roadmap |
+| `HostingProvider` | `VERCEL`, `ORACLE_CLOUD_VPS`, `RENDER`, `SUPABASE` | Hospedagem monitorada |
+| `MonitoredServiceStatus` | `ONLINE`, `DEGRADED`, `OFFLINE`, `UNKNOWN` | Último estado de saúde |
 
 ## Entidades
 
@@ -214,21 +270,36 @@ Contrato de billing entre cliente e sistema, com campos de integração Asaas.
 
 ### `Ticket` → tabela `tickets`
 
-Chamado de suporte de um cliente sobre um sistema.
+Chamado de suporte, bug ou sugestão associado a um sistema; vínculo do cliente
+é opcional para integrações sem cadastro prévio.
 
 | Campo | Tipo | Regras |
 | --- | --- | --- |
 | `id` | `String` | PK, `cuid()` |
-| `clientId` | `String` | FK → `Client.id`, `onDelete: Cascade` |
+| `clientId` | `String?` | FK → `Client.id`, `onDelete: SetNull` |
 | `productId` | `String` | FK → `Product.id`, `onDelete: Restrict` |
 | `title` | `String` | Resumo do problema |
 | `description` | `String` | Detalhamento |
+| `category` | `TicketCategory` | Default `SUPPORT` |
 | `status` | `TicketStatus` | Default `OPEN` |
 | `priority` | `TicketPriority` | Default `MEDIUM` |
+| `sourceSystem` | `String?` | Slug do sistema de origem |
+| `reporterName`, `reporterContact` | `String?` | Solicitante e contato |
+| `pageUrl`, `userAgent` | `String?` | Metadados técnicos opcionais |
+| `externalTicketId` | `String?` | ID para upsert idempotente |
 | `createdAt` | `DateTime` | Default `now()` |
 | `updatedAt` | `DateTime` | `@updatedAt` |
 
-Índices compostos: `(clientId, status)`; simples: `productId`, `priority`.
+Índice único composto: `(sourceSystem, externalTicketId)`; índices simples:
+`clientId/status`, `productId`, `priority`, `category` e `sourceSystem`.
+
+### Operações internas
+
+`OfficeTask`, `OfficeNote`, `DemoCredential`, `MessageTemplate`,
+`QuickShortcut` e `RoadmapItem` armazenam os dados privados do Meu Escritório.
+`MonitoredService` persiste URL, provedor, estado, latência e data da última
+checagem. As páginas e Server Actions dessas tabelas exigem sessão `ADMIN`.
+Credenciais demo não são inseridas pelo seed.
 
 ## Convenções de modelagem
 
@@ -242,9 +313,12 @@ Chamado de suporte de um cliente sobre um sistema.
 
 ## Seed
 
-`prisma/seed.ts` é **idempotente** e usa `upsert` por `slug` para sincronizar
-**apenas** o catálogo oficial de sistemas. Nenhum cliente, assinatura, lead,
-chamado ou usuário fictício é criado.
+`prisma/seed.ts` é **idempotente**: usa `upsert` para o catálogo oficial e cria
+atalhos/serviços iniciais somente quando as tabelas estão vazias. Nenhum
+cliente, assinatura, lead, chamado, usuário ou credencial fictícia é criado.
+Os atalhos incluem Vercel, Supabase, Cloudflare, GitHub, GitHub Actions, Asaas,
+PagBank, Google Search Console e Bing Webmaster Tools. BCModas fica sem URL de
+health check até que o endpoint oficial esteja definido.
 
 | Slug | Sistema | Status |
 | --- | --- | --- |

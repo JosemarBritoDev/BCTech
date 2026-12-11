@@ -10,6 +10,7 @@ import {
   ticketSchema,
 } from "@/lib/admin/schemas";
 import { requirePrismaClient } from "@/lib/prisma";
+import { logServerError } from "@/lib/security/log";
 
 export type TicketActionState = {
   error: string | null;
@@ -74,7 +75,7 @@ export async function createTicketAction(
       },
     });
   } catch (error) {
-    console.error("[admin] Falha ao criar chamado:", error);
+    logServerError("[admin] Falha ao criar chamado:", error);
 
     return {
       error:
@@ -129,7 +130,7 @@ export async function updateTicketAction(
       },
     });
   } catch (error) {
-    console.error("[admin] Falha ao atualizar chamado:", error);
+    logServerError("[admin] Falha ao atualizar chamado:", error);
 
     return {
       error:
@@ -163,7 +164,7 @@ export async function resolveTicketAction(formData: FormData): Promise<void> {
       data: { status: "RESOLVED" },
     });
   } catch (error) {
-    console.error("[admin] Falha ao resolver chamado:", error);
+    logServerError("[admin] Falha ao resolver chamado:", error);
 
     redirect(
       `/bc-core/tickets?erro=${encodeURIComponent(

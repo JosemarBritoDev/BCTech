@@ -29,6 +29,16 @@ function emptyToNull(value: unknown) {
   return value;
 }
 
+function isHttpUrl(value: string): boolean {
+  try {
+    const url = new URL(value);
+
+    return url.protocol === "http:" || url.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
 const optionalUrl = z.preprocess(
   emptyToNull,
   z
@@ -36,6 +46,7 @@ const optionalUrl = z.preprocess(
     .trim()
     .max(500, "A URL deve ter no máximo 500 caracteres.")
     .url("Informe uma URL válida, começando com http:// ou https://.")
+    .refine(isHttpUrl, "Informe uma URL http:// ou https://.")
     .nullable(),
 );
 
@@ -150,9 +161,10 @@ export const ticketStatusSchema = z.enum(
   { error: "Selecione um status válido." },
 );
 
-export const ticketPrioritySchema = z.enum(["LOW", "MEDIUM", "HIGH"], {
-  error: "Selecione uma prioridade válida.",
-});
+export const ticketPrioritySchema = z.enum(
+  ["LOW", "MEDIUM", "HIGH", "URGENT"],
+  { error: "Selecione uma prioridade válida." },
+);
 
 export const leadUpdateSchema = z.object({
   id: idField,

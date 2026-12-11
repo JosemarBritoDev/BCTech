@@ -42,7 +42,11 @@ import type {
   TicketStatus,
 } from "@/generated/prisma/enums";
 import { formatDate } from "@/lib/utils";
+import {
+  promoteTicketToRoadmapAction,
+} from "../escritorio/actions";
 import { resolveTicketAction } from "./actions";
+import { logServerError } from "@/lib/security/log";
 
 export const dynamic = "force-dynamic";
 
@@ -66,6 +70,38 @@ function parsePriority(value: string | undefined): TicketPriority | null {
   );
 }
 
+function ticketCategoryLabel(category: string) {
+  switch (category) {
+    case "BUG":
+      return "Erro / Bug";
+    case "IMPROVEMENT":
+      return "Melhoria";
+    case "FEATURE":
+      return "Nova Funcionalidade";
+    default:
+      return "Suporte";
+  }
+}
+
+function ticketSystemLabel(sourceSystem: string | null, productName: string) {
+  switch (sourceSystem) {
+    case "atosoffice":
+    case "atos-office":
+      return "Atos Office";
+    case "bchealth":
+    case "britoscode-health":
+      return "BritosCode Health";
+    case "bcmodas":
+      return "BCModas";
+    case "matcom":
+      return "MatCom";
+    case "bctech":
+      return "BCTech";
+    default:
+      return productName;
+  }
+}
+
 export default async function AdminTicketsPage({
   searchParams,
 }: TicketsPageProps) {
@@ -81,7 +117,7 @@ export default async function AdminTicketsPage({
   try {
     data = await getTicketsPage(status, priority, page);
   } catch (error) {
-    console.error("[admin] Falha ao listar tickets:", error);
+    logServerError("[admin] Falha ao listar tickets:", error);
     return <AdminDataError />;
   }
 
@@ -184,7 +220,7 @@ export default async function AdminTicketsPage({
       ) : (
         <div className="overflow-hidden rounded-2xl border border-zinc-800 bg-surface">
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[1040px] text-left text-sm">
+            <table className="w-full min-w-[1280px] text-left text-sm">
               <caption className="sr-only">
                 Chamados de suporte dos clientes BCTech
               </caption>
@@ -194,7 +230,10 @@ export default async function AdminTicketsPage({
                     Protocolo / chamado
                   </th>
                   <th scope="col" className="px-5 py-3 font-medium">
-                    Cliente
+                    Sistema / solicitante
+                  </th>
+                  <th scope="col" className="px-5 py-3 font-medium">
+                    Categoria
                   </th>
                   <th scope="col" className="px-5 py-3 font-medium">
                     Prioridade
@@ -207,6 +246,9 @@ export default async function AdminTicketsPage({
                   </th>
                   <th scope="col" className="px-5 py-3 text-right font-medium">
                     Ações
+                  </th>
+                  <th scope="col" className="px-5 py-3 text-right font-medium">
+                    Roadmap
                   </th>
                 </tr>
               </thead>
@@ -228,15 +270,24 @@ export default async function AdminTicketsPage({
                       </p>
                     </td>
                     <td className="px-5 py-4">
-                      <Link
-                        href={`/bc-core/clientes/${ticket.clientId}`}
-                        className="text-sm text-zinc-300 transition-colors hover:text-brand"
-                      >
-                        {ticket.clientName}
-                      </Link>
-                      <p className="mt-0.5 text-xs text-zinc-500">
-                        {ticket.productName}
+                      <p className="mb-1 text-xs font-medium text-brand">
+                        {ticketSystemLabel(ticket.sourceSystem, ticket.productName)}
                       </p>
+                      {ticket.clientId ? (
+                        <Link href={`/bc-core/clientes/${ticket.clientId}`} className="text-sm text-zinc-300 transition-colors hover:text-brand">
+                          {ticket.clientName}
+                        </Link>
+                      ) : <span className="text-sm text-zinc-300">{ticket.clientName}</span>}
+                      <p className="mt-0.5 text-xs text-zinc-500">
+                        {ticket.externalTicketId ? `ID externo: ${ticket.externalTicketId}` : "Sem cliente vinculado"}
+                      </p>
+                      {ticket.reporterContact ? <p className="mt-1 text-xs text-zinc-500">{ticket.reporterContact}</p> : null}
+                      {ticket.pageUrl ? <a href={ticket.pageUrl} target="_blank" rel="noreferrer" className="mt-1 block max-w-60 truncate text-xs text-brand hover:underline">{ticket.pageUrl}</a> : null}
+                      {ticket.userAgent ? <p title={ticket.userAgent} className="mt-1 max-w-60 truncate text-[10px] text-zinc-600">User-Agent: {ticket.userAgent}</p> : null}
+                    </td>
+                    <td className="px-5 py-4">
+                      <span className="rounded-full border border-brand/30 bg-brand/10 px-2.5 py-1 text-xs text-brand">{ticketCategoryLabel(ticket.category)}</span>
+                      <p className="mt-2 text-xs text-zinc-500">{ticket.reporterName ?? ticket.clientName}</p>
                     </td>
                     <td className="px-5 py-4">
                       <TicketPriorityBadge priority={ticket.priority} />
@@ -285,6 +336,18 @@ export default async function AdminTicketsPage({
                           </form>
                         ) : null}
                       </div>
+                    </td>
+                    <td className="px-5 py-4 text-right">
+                      {ticket.promotedToRoadmap ? (
+                        <span className="text-xs text-accent">Promovido</span>
+                      ) : (
+                        <form action={promoteTicketToRoadmapAction}>
+                          <input type="hidden" name="id" value={ticket.id} />
+                          <button className="rounded-lg border border-brand/30 px-2.5 py-1.5 text-xs text-brand transition-colors hover:bg-brand/10">
+                            Promover para Roadmap
+                          </button>
+                        </form>
+                      )}
                     </td>
                   </tr>
                 ))}

@@ -1,4 +1,4 @@
-import { timingSafeEqual } from "node:crypto";
+import { createHash, timingSafeEqual } from "node:crypto";
 
 import { NextResponse } from "next/server";
 
@@ -8,6 +8,7 @@ import {
   SyncProductNotFoundError,
   syncClientRegistration,
 } from "@/lib/integrations/client-sync";
+import { logServerError } from "@/lib/security/log";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -16,9 +17,9 @@ function isAuthorized(request: Request) {
   const secret = process.env.BCTECH_SYNC_SECRET;
 
   if (!secret) {
-    console.error(
-      "[webhook] BCTECH_SYNC_SECRET não configurada. A rota de sincronização está bloqueada.",
-    );
+    logServerError("[webhook] Configuração de sincronização inválida.", {
+      code: "SYNC_CONFIG",
+    });
     return false;
   }
 
@@ -28,12 +29,14 @@ function isAuthorized(request: Request) {
     return false;
   }
 
-  const expected = Buffer.from(`Bearer ${secret}`, "utf8");
-  const provided = Buffer.from(authorization, "utf8");
+  const expectedDigest = createHash("sha256")
+    .update(`Bearer ${secret}`, "utf8")
+    .digest();
+  const providedDigest = createHash("sha256")
+    .update(authorization, "utf8")
+    .digest();
 
-  return (
-    provided.length === expected.length && timingSafeEqual(provided, expected)
-  );
+  return timingSafeEqual(expectedDigest, providedDigest);
 }
 
 function unauthorizedResponse() {
@@ -94,7 +97,7 @@ export async function POST(request: Request) {
       );
     }
 
-    console.error("[webhook] Falha ao sincronizar cliente:", error);
+    logServerError("[webhook] Falha ao sincronizar cliente:", error);
 
     return NextResponse.json(
       { ok: false, error: "Não foi possível sincronizar o cliente." },

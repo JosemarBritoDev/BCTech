@@ -97,7 +97,9 @@ NEXT_PUBLIC_WHATSAPP_NUMBER="5511925191453"
 O WhatsApp oficial da BCTech é **(11) 92519-1453**. Quando
 `NEXT_PUBLIC_WHATSAPP_NUMBER` não é informado, esse número é usado como padrão.
 Sem número válido, o lead é salvo no PostgreSQL, mas não há redirecionamento.
-O e-mail oficial é `operacional.bctech@gmail.com`.
+Os canais oficiais são: `contato@britoscode.tech` (geral e comercial),
+`suporte@britoscode.tech` (suporte técnico), `privacidade@britoscode.tech`
+(privacidade e DPO) e `operacional@britoscode.tech` (operacional e integrações).
 
 Para receber cadastros e assinaturas do Atos Office, configure
 `BCTECH_SYNC_SECRET` com o mesmo valor usado no Atos Office e consulte

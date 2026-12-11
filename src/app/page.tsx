@@ -468,7 +468,7 @@ export default async function Home() {
         </section>
 
         <section
-          id="porque"
+          id="sobre"
           className="mx-auto max-w-6xl scroll-mt-20 px-4 py-20 sm:px-6 lg:px-8 lg:py-24"
         >
           <div className="max-w-2xl">

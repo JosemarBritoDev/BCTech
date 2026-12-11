@@ -6,7 +6,10 @@ quatro sistemas do ecossistema, clientes, leads, assinaturas e suporte.
 - **Empresa:** BritosCode.Tech
 - **Produto:** BCTech
 - **WhatsApp:** (11) 92519-1453
-- **E-mail:** operacional.bctech@gmail.com
+- **Contato geral e comercial:** contato@britoscode.tech
+- **Suporte técnico:** suporte@britoscode.tech
+- **Privacidade e DPO:** privacidade@britoscode.tech
+- **Operacional e integrações:** operacional@britoscode.tech
 - **Repositório:** https://github.com/JosemarBritoDev/BCTech
 - **Branch principal:** `main`
 
@@ -338,11 +341,15 @@ fluxo de validação está em [`AGENTS.md`](./AGENTS.md).
 
 - `.env` nunca é versionado; apenas `.env.example`.
 - `AUTH_SECRET` nunca deve ser reutilizado entre ambientes.
-- Senhas nunca são armazenadas em texto puro.
+- Senhas de usuários do banco não são armazenadas em texto puro. A credencial
+  administrativa é fornecida por variável de ambiente e não é persistida no
+  banco.
 - Cookie de sessão é `HttpOnly`, `Secure` em produção, `SameSite=Lax`, com
   `Path=/bc-core`, assinado e com validade de 8 horas.
-- O login em `/bc-core/acesso` tem rate limit de 5 tentativas por minuto por IP
-  e compara credenciais em tempo constante.
+- O login em `/bc-core/acesso` tem rate limit de 5 tentativas por minuto por IP,
+  usando o cabeçalho de IP confiável da plataforma e comparando credenciais em
+  tempo constante. O contador é em memória e, em múltiplas instâncias, o limite
+  é aplicado por instância.
 - O painel `/bc-core` exige sessão com `role = ADMIN`.
 - O `/bc-core` não é divulgado no header nem no rodapé público; o acesso rápido
   em `/acesso` aponta apenas para os sistemas dos clientes.
@@ -354,7 +361,9 @@ fluxo de validação está em [`AGENTS.md`](./AGENTS.md).
   `Permissions-Policy` e HSTS são aplicados em `next.config.ts`.
 - Leads só recebem confirmação depois de persistidos no PostgreSQL.
 - Nenhuma mutação usa dados mock ou fallback silencioso.
-- Dependências auditadas com `npm audit` antes de cada release.
+- Dependências auditadas com `npm audit` antes de cada release. Os `overrides`
+  do `package.json` mantêm `postcss` e `effect` corrigidos dentro de `next` e
+  `@prisma/config`; revise-os a cada upgrade dessas dependências.
 
 ---
 

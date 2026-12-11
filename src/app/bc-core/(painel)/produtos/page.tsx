@@ -19,6 +19,7 @@ import { readPageParam, readStringParam } from "@/lib/admin/helpers";
 import { getProductsPage, type ProductsPage } from "@/lib/admin/products";
 import { formatDate } from "@/lib/utils";
 import { toggleProductPublishedAction } from "./actions";
+import { logServerError } from "@/lib/security/log";
 
 export const dynamic = "force-dynamic";
 
@@ -45,7 +46,7 @@ export default async function AdminProductsPage({
   try {
     data = await getProductsPage(page);
   } catch (error) {
-    console.error("[admin] Falha ao listar produtos:", error);
+    logServerError("[admin] Falha ao listar produtos:", error);
     return <AdminDataError />;
   }
 

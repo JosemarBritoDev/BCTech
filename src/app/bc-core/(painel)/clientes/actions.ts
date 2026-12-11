@@ -10,6 +10,7 @@ import {
   formDataToObject,
 } from "@/lib/admin/schemas";
 import { requirePrismaClient } from "@/lib/prisma";
+import { logServerError } from "@/lib/security/log";
 
 export type ClientActionState = {
   error: string | null;
@@ -63,7 +64,7 @@ export async function createClientAction(
       },
     });
   } catch (error) {
-    console.error("[admin] Falha ao criar cliente:", error);
+    logServerError("[admin] Falha ao criar cliente:", error);
 
     return {
       error:
@@ -143,7 +144,7 @@ export async function updateClientAction(
       },
     });
   } catch (error) {
-    console.error("[admin] Falha ao atualizar cliente:", error);
+    logServerError("[admin] Falha ao atualizar cliente:", error);
 
     return {
       error:
@@ -180,7 +181,7 @@ export async function setClientArchivedAction(
       data: { archived: nextArchived },
     });
   } catch (error) {
-    console.error("[admin] Falha ao alterar arquivamento do cliente:", error);
+    logServerError("[admin] Falha ao alterar arquivamento do cliente:", error);
 
     redirect(
       `/bc-core/clientes?erro=${encodeURIComponent(

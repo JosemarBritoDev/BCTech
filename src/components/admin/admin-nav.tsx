@@ -8,6 +8,8 @@ import {
   CreditCard,
   LayoutDashboard,
   LifeBuoy,
+  MonitorCheck,
+  BriefcaseBusiness,
   UsersRound,
 } from "lucide-react";
 
@@ -15,6 +17,8 @@ import { cn } from "@/lib/utils";
 
 const navItems = [
   { label: "Dashboard", href: "/bc-core", icon: LayoutDashboard },
+  { label: "Meu Escritório", href: "/bc-core/escritorio", icon: BriefcaseBusiness },
+  { label: "Monitoramento", href: "/bc-core/monitoramento", icon: MonitorCheck },
   { label: "Leads", href: "/bc-core/leads", icon: UsersRound },
   { label: "Clientes", href: "/bc-core/clientes", icon: Building2 },
   { label: "Produtos", href: "/bc-core/produtos", icon: Boxes },

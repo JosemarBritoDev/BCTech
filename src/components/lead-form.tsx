@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useState } from "react";
 import {
   CheckCircle2,
@@ -20,6 +21,9 @@ const fieldClassName =
   "w-full rounded-xl border border-zinc-800 bg-background px-3 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-600 transition-colors focus:border-brand/60 focus:outline-none focus:ring-2 focus:ring-brand/20 disabled:cursor-not-allowed disabled:opacity-60";
 
 const labelClassName = "text-xs font-medium text-zinc-400";
+
+const privacyNoticeLinkClassName =
+  "font-medium text-zinc-300 underline decoration-zinc-500 underline-offset-2 transition-colors duration-200 hover:text-brand hover:decoration-brand";
 
 export type LeadProductOption = {
   slug: string;
@@ -283,18 +287,38 @@ export function LeadForm({
         {isPending ? "Enviando..." : "Enviar e falar no WhatsApp"}
       </button>
 
-      <p className="flex items-start justify-center gap-1.5 text-center text-[11px] leading-relaxed text-zinc-600">
+      <div className="flex items-start gap-2 rounded-xl border border-zinc-800/70 bg-surface-elevated/40 px-3 py-2.5 text-left text-xs leading-relaxed text-zinc-400">
         <ShieldCheck
-          className="mt-0.5 size-3.5 shrink-0 text-zinc-500"
+          className="mt-0.5 size-3.5 shrink-0 text-brand"
           aria-hidden="true"
         />
-        <span>
-          Seus dados são usados apenas para responder a este contato, conforme a
-          LGPD. Ao enviar, você concorda com esse tratamento e será direcionado
-          ao WhatsApp da equipe BCTech. Para corrigir ou excluir seus dados,
-          fale com {SITE.email}.
-        </span>
-      </p>
+        <p className="text-pretty">
+          A BritosCode.Tech trata os dados informados para responder a este
+          contato e elaborar uma proposta, conforme a{" "}
+          <Link
+            href="/politica-de-privacidade"
+            className={privacyNoticeLinkClassName}
+          >
+            Política de Privacidade
+          </Link>{" "}
+          e o{" "}
+          <Link href="/lgpd" className={privacyNoticeLinkClassName}>
+            Portal LGPD
+          </Link>
+          . Ao enviar, você declara que leu este aviso e concorda com esse
+          tratamento, e será direcionado ao WhatsApp da equipe BCTech com os
+          dados deste formulário na mensagem. Para acessar, corrigir ou excluir
+          seus dados, fale com{" "}
+          <a
+            href={`mailto:${SITE.privacyEmail}`}
+            className={privacyNoticeLinkClassName}
+          >
+            {SITE.privacyEmail}
+          </a>
+          . Não envie dados sensíveis, como informações de saúde, religião ou
+          biometria.
+        </p>
+      </div>
     </form>
   );
 }

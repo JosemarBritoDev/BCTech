@@ -44,6 +44,14 @@ enum TicketPriority {
   LOW
   MEDIUM
   HIGH
+  URGENT
+}
+
+enum TicketCategory {
+  BUG
+  IMPROVEMENT
+  FEATURE
+  SUPPORT
 }
 
 enum LeadStatus {
@@ -52,6 +60,62 @@ enum LeadStatus {
   QUALIFIED
   CONVERTED
   LOST
+}
+
+enum OfficeTaskPriority {
+  LOW
+  NORMAL
+  HIGH
+  URGENT
+}
+
+enum MessageChannel {
+  WHATSAPP
+  EMAIL
+  COMMERCIAL
+  SUPPORT
+}
+
+enum ShortcutGroup {
+  INFRASTRUCTURE
+  FINANCIAL
+  MARKETING
+  DEVELOPMENT
+}
+
+enum RoadmapPriority {
+  NORMAL
+  HIGH
+  URGENT
+}
+
+enum RoadmapStatus {
+  IDEA
+  PLANNING
+  IN_DEV
+  DEPLOYED
+}
+
+enum HostingProvider {
+  VERCEL
+  ORACLE_CLOUD_VPS
+  RENDER
+  SUPABASE
+}
+
+enum MonitoredServiceStatus {
+  ONLINE
+  DEGRADED
+  OFFLINE
+  UNKNOWN
+}
+
+enum OfficeSystemSlug {
+  bctech
+  atosoffice
+  bchealth
+  bcmodas
+  matcom
 }
 
 // ---------------------------------------------------------------------------
@@ -173,21 +237,141 @@ model Subscription {
 // ---------------------------------------------------------------------------
 
 model Ticket {
-  id          String         @id @default(cuid())
-  clientId    String
-  productId   String
-  title       String
-  description String
-  status      TicketStatus   @default(OPEN)
-  priority    TicketPriority @default(MEDIUM)
-  createdAt   DateTime       @default(now())
-  updatedAt   DateTime       @updatedAt
+  id               String         @id @default(cuid())
+  clientId         String?
+  productId        String
+  title            String
+  description      String
+  category         TicketCategory @default(SUPPORT)
+  status           TicketStatus   @default(OPEN)
+  priority         TicketPriority @default(MEDIUM)
+  sourceSystem     String?
+  reporterName     String?
+  reporterContact  String?
+  pageUrl          String?
+  userAgent        String?
+  externalTicketId String?
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
 
-  client  Client  @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  client  Client? @relation(fields: [clientId], references: [id], onDelete: SetNull)
   product Product @relation(fields: [productId], references: [id], onDelete: Restrict)
 
+  @@unique([sourceSystem, externalTicketId])
   @@index([clientId, status])
   @@index([productId])
   @@index([priority])
+  @@index([category])
+  @@index([sourceSystem])
   @@map("tickets")
+}
+
+// ---------------------------------------------------------------------------
+// Operações do escritório (backoffice /bc-core)
+// ---------------------------------------------------------------------------
+
+model OfficeTask {
+  id         String             @id @default(cuid())
+  title      String
+  priority   OfficeTaskPriority @default(NORMAL)
+  category   String             @default("Geral")
+  systemSlug OfficeSystemSlug?
+  completed  Boolean            @default(false)
+  createdAt  DateTime           @default(now())
+  updatedAt  DateTime           @updatedAt
+
+  @@index([completed, createdAt])
+  @@index([systemSlug])
+  @@map("office_tasks")
+}
+
+model OfficeNote {
+  id         String            @id @default(cuid())
+  title      String
+  content    String
+  pinned     Boolean           @default(false)
+  archived   Boolean           @default(false)
+  systemSlug OfficeSystemSlug?
+  createdAt  DateTime          @default(now())
+  updatedAt  DateTime          @updatedAt
+
+  @@index([archived, pinned, updatedAt])
+  @@index([systemSlug])
+  @@map("office_notes")
+}
+
+model DemoCredential {
+  id              String           @id @default(cuid())
+  label           String
+  systemSlug      OfficeSystemSlug
+  roleBadge       String
+  loginIdentifier String
+  secretValue     String
+  loginUrl        String?
+  notes           String?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  @@index([systemSlug])
+  @@map("demo_credentials")
+}
+
+model MessageTemplate {
+  id         String            @id @default(cuid())
+  title      String
+  channel    MessageChannel
+  systemSlug OfficeSystemSlug?
+  body       String
+  createdAt  DateTime          @default(now())
+  updatedAt  DateTime          @updatedAt
+
+  @@index([channel])
+  @@index([systemSlug])
+  @@map("message_templates")
+}
+
+model QuickShortcut {
+  id        String        @id @default(cuid())
+  name      String
+  url       String
+  group     ShortcutGroup
+  createdAt DateTime      @default(now())
+
+  @@index([group])
+  @@map("quick_shortcuts")
+}
+
+model RoadmapItem {
+  id               String           @id @default(cuid())
+  title            String
+  systemSlug       OfficeSystemSlug
+  moduleTag        String
+  priority         RoadmapPriority  @default(NORMAL)
+  status           RoadmapStatus    @default(IDEA)
+  scopeDescription String
+  sourceTicketId   String?          @unique
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+
+  @@index([status])
+  @@index([systemSlug])
+  @@map("roadmap_items")
+}
+
+model MonitoredService {
+  id              String                 @id @default(cuid())
+  name            String
+  systemSlug      OfficeSystemSlug
+  healthUrl       String?
+  adminUrl        String?
+  hostingProvider HostingProvider
+  active          Boolean                @default(true)
+  lastStatus      MonitoredServiceStatus @default(UNKNOWN)
+  lastLatencyMs   Int?
+  lastCheckedAt   DateTime?
+  createdAt       DateTime               @default(now())
+
+  @@index([systemSlug])
+  @@index([active])
+  @@map("monitored_services")
 }

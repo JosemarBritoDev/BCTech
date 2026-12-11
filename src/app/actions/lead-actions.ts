@@ -9,6 +9,7 @@ import {
 } from "@/lib/leads";
 import { requirePrismaClient } from "@/lib/prisma";
 import { whatsappHref } from "@/lib/site";
+import { logServerError } from "@/lib/security/log";
 
 const databaseError =
   "Não conseguimos registrar seu contato agora. Tente novamente em instantes ou fale com a equipe pelo WhatsApp.";
@@ -64,7 +65,7 @@ export async function submitLeadAction(
       },
     });
   } catch (error) {
-    console.error("[leads] Falha ao registrar lead no PostgreSQL:", error);
+    logServerError("[leads] Falha ao registrar lead no PostgreSQL:", error);
 
     return { status: "error", message: databaseError };
   }

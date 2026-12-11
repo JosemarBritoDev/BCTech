@@ -1,6 +1,7 @@
 import type {
   LeadStatus,
   SubscriptionStatus,
+  TicketCategory,
   TicketPriority,
   TicketStatus,
 } from "@/generated/prisma/enums";
@@ -40,6 +41,13 @@ export type DashboardTicket = {
   createdAt: Date;
   clientName: string;
   productName: string;
+  category: TicketCategory;
+  sourceSystem: string | null;
+  reporterName: string | null;
+  reporterContact: string | null;
+  pageUrl: string | null;
+  externalTicketId: string | null;
+  promotedToRoadmap: boolean;
 };
 
 export type DashboardMetrics = {
@@ -83,6 +91,7 @@ export async function getAdminDashboard(): Promise<AdminDashboard> {
     recentLeadRecords,
     renewalRecords,
     openTicketRecords,
+    roadmapRecords,
   ] = await Promise.all([
     prisma.lead.count({ where: { status: "NEW" } }),
     prisma.lead.count(),
@@ -161,12 +170,27 @@ export async function getAdminDashboard(): Promise<AdminDashboard> {
         title: true,
         status: true,
         priority: true,
+        category: true,
+        sourceSystem: true,
+        reporterName: true,
+        reporterContact: true,
+        pageUrl: true,
+        externalTicketId: true,
         createdAt: true,
         client: { select: { name: true } },
         product: { select: { name: true } },
       },
     }),
+    prisma.roadmapItem.findMany({
+      where: { sourceTicketId: { not: null } },
+      select: { sourceTicketId: true },
+    }),
   ]);
+  const promotedTicketIds = new Set(
+    roadmapRecords
+      .map((item) => item.sourceTicketId)
+      .filter((id): id is string => id !== null),
+  );
 
   return {
     metrics: {
@@ -206,8 +230,15 @@ export async function getAdminDashboard(): Promise<AdminDashboard> {
       status: ticket.status,
       priority: ticket.priority,
       createdAt: ticket.createdAt,
-      clientName: ticket.client.name,
+      clientName: ticket.client?.name ?? ticket.reporterName ?? "Sem cliente",
       productName: ticket.product.name,
+      category: ticket.category,
+      sourceSystem: ticket.sourceSystem,
+      reporterName: ticket.reporterName,
+      reporterContact: ticket.reporterContact,
+      pageUrl: ticket.pageUrl,
+      externalTicketId: ticket.externalTicketId,
+      promotedToRoadmap: promotedTicketIds.has(ticket.id),
     })),
   };
 }

@@ -18,7 +18,7 @@ Next.js 15 (App Router / React Server Components)
    ├── src/lib/auth     → sessão HMAC
    ├── src/lib/admin    → consultas e autenticação do painel
    ├── src/lib/cpf      → normalização, máscara e validação de CPF
-   ├── src/lib/integrations → sincronização com o Atos Office
+   ├── src/lib/integrations → sincronização com sistemas integrados
    ├── src/lib/products → catálogo dos quatro sistemas
    │
    ▼
@@ -53,11 +53,11 @@ Prisma ORM ──► PostgreSQL
 │   ├── app/
 │   │   ├── acesso/           # Acesso rápido aos sistemas
 │   │   ├── actions/          # Server Actions de leads
-│   │   ├── admin/
-│   │   │   ├── (painel)/     # Rotas protegidas
-│   │   │   ├── login/        # Login próprio
+│   │   ├── bc-core/
+│   │   │   ├── (painel)/     # Dashboard, escritório, monitoramento e CRM
+│   │   │   ├── acesso/       # Login próprio
 │   │   │   └── logout/       # Limpeza da sessão
-│   │   ├── api/webhooks/     # Sincronização com o Atos Office
+│   │   ├── api/webhooks/     # Sincronização de clientes e chamados
 │   │   ├── sistemas/[slug]/  # Páginas comerciais por sistema
 │   │   ├── globals.css
 │   │   ├── layout.tsx        # Layout raiz e metadados
@@ -94,7 +94,12 @@ Prisma ORM ──► PostgreSQL
 | `Client` | Empresa que contrata sistemas |
 | `Lead` | Contato comercial do funil |
 | `Subscription` | Contrato e billing por sistema |
-| `Ticket` | Suporte de um cliente sobre um sistema |
+| `Ticket` | Chamados de clientes e integrações, com categoria e metadados técnicos |
+| `OfficeTask`, `OfficeNote` | Tarefas e notas internas multi-sistema |
+| `DemoCredential` | Credenciais de demonstração visíveis apenas na sessão admin |
+| `MessageTemplate`, `QuickShortcut` | Textos operacionais e atalhos configuráveis |
+| `RoadmapItem` | Ideias, módulos e itens promovidos de chamados |
+| `MonitoredService` | URLs, provedores, latência e estado de monitoramento |
 
 O catálogo público em `src/lib/products.ts` é a fonte única para a vitrine,
 páginas de detalhe, formulário e seed. O banco continua sendo a fonte
@@ -119,6 +124,9 @@ rodapé público.
 | Rota | Conteúdo |
 | --- | --- |
 | `/bc-core` | Dashboard do backoffice, protegido por sessão `ADMIN` |
+| `/bc-core/escritorio` | Tarefas, notas, credenciais demo, templates, atalhos e roadmap |
+| `/bc-core/monitoramento` | Checagem de serviços, latência e edição de URLs |
+| `/bc-core/tickets` | Fila de suporte com origem, categoria e promoção ao roadmap |
 | `/bc-core/acesso` | Login por CPF + senha, com `noindex` |
 | `/bc-core/logout` | `POST` que expira o cookie e volta ao acesso |
 
@@ -153,6 +161,16 @@ com `Authorization: Bearer <BCTECH_SYNC_SECRET>`. O Route Handler:
 A regra completa e o código a ser instalado no Atos Office estão em
 [`INTEGRACAO-ATOSOFFICE.md`](./INTEGRACAO-ATOSOFFICE.md).
 
+Sistemas integrados enviam chamados para `POST /api/webhooks/sync-ticket` com
+`Authorization: Bearer <BCTECH_WEBHOOK_SECRET>`. O endpoint valida os dados com
+Zod, relaciona o produto e o cliente, e atualiza chamados reenviados usando a
+chave `(sourceSystem, externalTicketId)`. O cliente e os metadados técnicos
+opcionais não são incluídos nos logs da rota.
+
+As Server Actions de `/bc-core/escritorio` e `/bc-core/monitoramento` verificam
+a sessão `ADMIN` antes de consultar ou alterar dados. A checagem ativa busca
+apenas serviços ativados, usa timeout de 8 segundos e grava estado e latência.
+
 ## Autenticação
 
 - **Credenciais:** CPF e senha definidos em `ADMIN_CPF` e `ADMIN_PASSWORD`.
@@ -163,11 +181,15 @@ A regra completa e o código a ser instalado no Atos Office estão em
 - **Sessão:** payload JSON + assinatura HMAC-SHA256 em cookie `HttpOnly`,
   `SameSite=Lax`, `Secure` em produção, `Path=/bc-core` e validade de 8 horas.
 - **Rate limit:** no máximo 5 tentativas de login por minuto por IP, em memória,
-  com mensagem genérica.
+  com mensagem genérica. O IP vem de `x-real-ip` e, na ausência dele, da última
+  entrada de `x-forwarded-for`; em múltiplas instâncias o limite é aplicado por
+  instância.
 - **Autorização:** o layout protegido do `/bc-core` valida a sessão e exige
   `role = ADMIN`.
 - **Falha fechada:** sem `AUTH_SECRET`, `ADMIN_CPF` válido ou `ADMIN_PASSWORD`
-  com pelo menos 12 caracteres, o login é bloqueado com erro explícito.
+  com pelo menos 12 caracteres, o login é bloqueado. Em produção a tela exibe
+  uma mensagem genérica; os detalhes ficam restritos ao ambiente local e aos
+  logs sanitizados do servidor.
 - **Logout:** rota `POST /bc-core/logout` remove o cookie e redireciona para
   `/bc-core/acesso`.
 - **Indexação:** `robots.ts` bloqueia `/bc-core`, o layout privado usa

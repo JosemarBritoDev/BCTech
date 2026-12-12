@@ -12,8 +12,7 @@ const ATOS_OFFICE_SLUG = "atos-office";
 
 export type SdrEtapaCadencia = "initial" | "followup1" | "followup2";
 
-const FORBIDDEN_PATTERNS: readonly RegExp[] = [
-  /(?:https?:\/\/|www\.)\S+/i,
+const COMMERCIAL_FORBIDDEN_PATTERNS: readonly RegExp[] = [
   /\bR\$\s*[\d.,]+/i,
   /\breais?\b/i,
   /\bpre[çc]os?\b/i,
@@ -28,6 +27,8 @@ const FORBIDDEN_PATTERNS: readonly RegExp[] = [
   /\bprometemos\b/i,
   /\basseguramos\b/i,
 ];
+
+const URL_PATTERN = /(?:https?:\/\/|www\.)\S+|\batosoffice\.com\b/i;
 
 const geminiResponseSchema = z.object({
   candidates: z
@@ -81,8 +82,16 @@ function stripMarkdown(value: string): string {
   );
 }
 
-function containsForbidden(value: string): boolean {
-  return FORBIDDEN_PATTERNS.some((pattern) => pattern.test(value));
+function containsForbidden(value: string, etapa: SdrEtapaCadencia): boolean {
+  if (COMMERCIAL_FORBIDDEN_PATTERNS.some((pattern) => pattern.test(value))) {
+    return true;
+  }
+
+  if (etapa === "initial" && URL_PATTERN.test(value)) {
+    return true;
+  }
+
+  return false;
 }
 
 function countQuestions(value: string): number {
@@ -102,32 +111,37 @@ function truncateAtWord(value: string, maxLength: number): string {
   return `${safeCut.trim()}…`;
 }
 
+function formatSiteLink(urlSistema: string): string {
+  return urlSistema.replace(/^https?:\/\//i, "").replace(/\/$/, "");
+}
+
 function getFallbackQuestion(
   sistema: SdrSistemaInput,
   etapa: SdrEtapaCadencia,
 ): string {
   if (etapa === "followup1") {
     return sistema.slug === ATOS_OFFICE_SLUG
-      ? "Conseguiu dar uma olhada na mensagem anterior sobre a organização da secretaria e escalas?"
-      : `Conseguiu ver minha mensagem anterior sobre como o ${sistema.nome} pode apoiar vocês?`;
+      ? "Vocês costumam testar ferramentas com cadastro e uso gratuito antes de começar o novo ano?"
+      : `Vocês costumam conhecer plataformas com opção de cadastro e uso gratuito antes do novo ano?`;
   }
 
   if (etapa === "followup2") {
-    return "Prefere que eu encerre o contato por aqui ou retomamos em outro momento?";
+    return "Prefere que eu encerre o acompanhamento por aqui ou retomamos quando quiserem testar?";
   }
 
   return sistema.slug === ATOS_OFFICE_SLUG
-    ? "Faz sentido conversarmos sobre como a igreja organiza isso hoje?"
-    : `Faz sentido conversarmos sobre como o ${sistema.nome} pode ajudar nisso?`;
+    ? "Hoje vocês já usam algum sistema para organizar a igreja ou ainda dependem de planilhas e caderno?"
+    : `Hoje vocês já usam algum sistema para organizar a rotina ou ainda dependem de planilhas e caderno?`;
 }
 
 function finalizeMessage(
   candidate: string,
   question: string,
+  etapa: SdrEtapaCadencia,
 ): string | null {
   const cleaned = stripMarkdown(candidate);
 
-  if (!cleaned || containsForbidden(cleaned)) {
+  if (!cleaned || containsForbidden(cleaned, etapa)) {
     return null;
   }
 
@@ -156,7 +170,7 @@ function finalizeMessage(
 
   if (
     !message ||
-    containsForbidden(message) ||
+    containsForbidden(message, etapa) ||
     countQuestions(message) !== 1
   ) {
     return null;
@@ -171,25 +185,27 @@ function buildFallbackMessage(
   etapa: SdrEtapaCadencia,
 ): string {
   const question = getFallbackQuestion(sistema, etapa);
+  const linkLimpo = formatSiteLink(sistema.urlSistema);
 
   if (etapa === "followup1") {
     const base =
       sistema.slug === ATOS_OFFICE_SLUG
-        ? `Olá! Passando rapidamente para retomar o contato com a ${lead.nomeEmpresa} — o ${sistema.nome} ajuda a evitar furos nas escalas de voluntários e centraliza membros e financeiro com Pix`
-        : `Olá! Passando rapidamente para retomar o contato com a ${lead.nomeEmpresa} sobre o ${sistema.nome}, que simplifica a gestão diária da equipe`;
+        ? `Olá! Passando para retomar o contato com a ${lead.nomeEmpresa} — o novo ano está chegando e o ${sistema.nome} tem opção de cadastro e uso gratuito para conhecer na prática: ${linkLimpo}`
+        : `Olá! Passando para retomar o contato com a ${lead.nomeEmpresa} — o ${sistema.nome} tem opção de cadastro e uso gratuito para conhecer na prática: ${linkLimpo}`;
 
-    return finalizeMessage(base, question) ?? `${base}. ${question}`;
+    return finalizeMessage(base, question, etapa) ?? `${base}. ${question}`;
   }
 
   if (etapa === "followup2") {
-    const base = `Olá, pessoal da ${lead.nomeEmpresa}! Como não tive retorno nos últimos dias, estou encerrando este acompanhamento para não tomar seu tempo`;
-    return finalizeMessage(base, question) ?? `${base}. ${question}`;
+    const base = `Olá, pessoal da ${lead.nomeEmpresa}! Como não tive retorno nos últimos dias, vou encerrar por aqui para não incomodar, mas o cadastro e uso gratuito seguem em ${linkLimpo}`;
+    return finalizeMessage(base, question, etapa) ?? `${base}. ${question}`;
   }
 
   const gancho = lead.ganchoAbordagem
     ? stripMarkdown(lead.ganchoAbordagem)
     : "";
-  const seguro = gancho && !containsForbidden(gancho) ? gancho : null;
+  const seguro =
+    gancho && !containsForbidden(gancho, "initial") ? gancho : null;
   const base =
     seguro ??
     buildGancho(sistema, {
@@ -198,31 +214,41 @@ function buildFallbackMessage(
     });
 
   return (
-    finalizeMessage(base, question) ??
-    `Olá! Encontrei a ${lead.nomeEmpresa} e quero apresentar o ${sistema.nome}. ${question}`
+    finalizeMessage(base, question, etapa) ??
+    `Olá! O novo ano já está chegando e é uma ótima hora para a ${lead.nomeEmpresa} se atualizar com tecnologia, coisa que muita gente ainda não tem — apresento o ${sistema.nome}. ${question}`
   );
 }
 
-function buildEtapaInstrucao(etapa: SdrEtapaCadencia): string {
+function buildEtapaInstrucao(
+  etapa: SdrEtapaCadencia,
+  sistema: SdrSistemaInput,
+): string {
+  const linkLimpo = formatSiteLink(sistema.urlSistema);
+
   if (etapa === "followup1") {
     return [
       "Contexto da etapa: Este é o FOLLOW-UP 1 (2 dias após a primeira mensagem, sem resposta).",
-      "- Seja breve (até 350 caracteres), educado e sem cobrança.",
-      "- Traga um gancho prático de benefício concreto do sistema para o dia a dia da organização.",
-      "- Termine com uma pergunta leve de resposta rápida.",
+      "- Seja breve (até 420 caracteres), cordial e sem pressão.",
+      `- Cite que a plataforma possui opção de cadastro e uso gratuito para conhecer e inclua o endereço ${linkLimpo}.`,
+      "- Termine com uma única pergunta leve.",
     ].join("\n");
   }
 
   if (etapa === "followup2") {
     return [
       "Contexto da etapa: Este é o FOLLOW-UP 2 / ENCERRAMENTO (último contato após 5 dias sem resposta).",
-      "- Seja muito breve (até 320 caracteres), respeitoso e sem pressão.",
-      "- Avise que está encerrando o acompanhamento para não incomodar, deixando a porta aberta caso precisem no futuro.",
-      "- Termine com uma única pergunta simples de encerramento.",
+      "- Seja breve (até 380 caracteres), respeitoso e sem insistência.",
+      `- Avise que está encerrando o acompanhamento para não incomodar, deixando o endereço ${linkLimpo} e a possibilidade de cadastro/uso gratuito disponíveis para quando quiserem ver.`,
+      "- Termine com uma única pergunta simples.",
     ].join("\n");
   }
 
-  return "Contexto da etapa: Esta é a PRIMEIRA ABORDAGEM fria no WhatsApp.";
+  return [
+    "Contexto da etapa: Esta é a PRIMEIRA ABORDAGEM no WhatsApp.",
+    "- Gere curiosidade sobre a chegada do novo ano e a importância de se atualizar com tecnologia (algo que muitas igrejas ainda não têm).",
+    "- NÃO inclua links ou URLs nesta primeira mensagem.",
+    "- Termine com uma única pergunta simples.",
+  ].join("\n");
 }
 
 function buildPrompt(
@@ -234,7 +260,7 @@ function buildPrompt(
     "Você é o SDR virtual da BritosCode.Tech e escreve mensagens comerciais consultivas no WhatsApp.",
     "Responda APENAS com o texto da mensagem, sem JSON, sem markdown e sem explicações.",
     "",
-    buildEtapaInstrucao(etapa),
+    buildEtapaInstrucao(etapa, sistema),
     "",
     "<dados_do_sistema>",
     `Nome: ${sistema.nome}`,
@@ -255,7 +281,7 @@ function buildPrompt(
     "Regras obrigatórias:",
     "- Português do Brasil, tom cordial, consultivo e respeitoso.",
     "- Máximo de 600 caracteres e exatamente uma pergunta.",
-    "- Não use links, preço, desconto, prazo, garantia ou promessa de resultado.",
+    "- Não cite preço, valor, mensalidade, desconto, garantia ou promessa de resultado.",
     "- Não peça dados de membros, dízimos, ofertas, documentos ou informações sensíveis.",
     "- Não invente funcionalidades; use apenas os dados do sistema acima.",
     "- Para o Atos Office, cite membros, escalas de voluntários, células e financeiro transparente com Pix quando fizer sentido.",
@@ -355,7 +381,7 @@ export async function gerarMensagemInicial(
   const question = getFallbackQuestion(sistema, etapa);
 
   if (generated) {
-    const sanitized = finalizeMessage(generated, question);
+    const sanitized = finalizeMessage(generated, question, etapa);
 
     if (sanitized) {
       return {

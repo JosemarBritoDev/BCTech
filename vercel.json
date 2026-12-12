@@ -4,10 +4,6 @@
     {
       "path": "/api/bc-core/prospeccao/agendar",
       "schedule": "0 11 * * 1-5"
-    },
-    {
-      "path": "/api/bc-core/prospeccao/disparar",
-      "schedule": "*/5 11-20 * * 1-5"
     }
   ]
 }

@@ -18,6 +18,9 @@ dos agentes de IA que atuam no ecossistema **BCTech / BritosCode.Tech** via
 | `@integration-specialist` | Contrato `/api/webhooks/sync-client`, idempotência, Bearer com `timingSafeEqual`, validação Zod e conexão dos sistemas ao hub. |
 | `@security-lgpd` | OWASP Top 10, LGPD, dados pessoais, autenticação e sessão, rate limiting, cabeçalhos HTTP, robots/noindex e exposição de segredos. |
 | `@qa-reviewer` | Revisão final de responsividade, segredos, fluxos críticos e aprovação em `prisma generate`, `lint`, `typecheck` e `build`. |
+| `@prospeccao-architect` | Arquitetura serverless do módulo de prospecção, schema dinâmico, QStash, jitter, blacklist, circuit breaker, Serper.dev/BrasilAPI. |
+| `@sdr-copywriter-engineer` | Prompts de SDR com Gemini, `ProspeccaoSistema` em runtime, estados `IA`/`PAUSED_HUMAN`, intenção de proposta e alerta ao gestor. |
+| `@bc-core-ui-builder` | Telas do painel `/bc-core`, identidade preto/roxo, Tailwind/Shadcn, `noindex`, sessão e navegação. |
 
 ## Princípios gerais
 
@@ -278,6 +281,9 @@ perfis em `opencode.json`.
 | `.opencode/agents/integration-specialist.md` | `@integration-specialist` |
 | `.opencode/agents/security-lgpd.md` | `@security-lgpd` |
 | `.opencode/agents/qa-reviewer.md` | `@qa-reviewer` |
+| `.opencode/agents/prospeccao-architect.md` | `@prospeccao-architect` |
+| `.opencode/agents/sdr-copywriter-engineer.md` | `@sdr-copywriter-engineer` |
+| `.opencode/agents/bc-core-ui-builder.md` | `@bc-core-ui-builder` |
 
 > Consulte a documentação oficial do OpenCode para customizar permissões de
 > ferramentas (`edit`, `bash`, `webfetch`) por agente.

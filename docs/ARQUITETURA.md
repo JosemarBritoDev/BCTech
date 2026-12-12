@@ -100,6 +100,8 @@ Prisma ORM ──► PostgreSQL
 | `MessageTemplate`, `QuickShortcut` | Textos operacionais e atalhos configuráveis |
 | `RoadmapItem` | Ideias, módulos e itens promovidos de chamados |
 | `MonitoredService` | URLs, provedores, latência e estado de monitoramento |
+| `ProspeccaoSistema`, `ProspeccaoCampanha`, `ProspeccaoLead` | Catálogo dinâmico de prospecção B2B, campanhas e leads por segmento |
+| `ProspeccaoMensagem`, `ProspeccaoBlacklist` | Histórico idempotente de WhatsApp e bloqueio global de telefones |
 
 O catálogo público em `src/lib/products.ts` é a fonte única para a vitrine,
 páginas de detalhe, formulário e seed. O banco continua sendo a fonte
@@ -132,6 +134,47 @@ rodapé público.
 
 As rotas antigas `/admin`, `/admin/login` e `/login` retornam **404** e não
 redirecionam para `/bc-core`, para não revelar a rota privada a robôs.
+
+## Prospecção B2B (serverless)
+
+Superfície interna em `/api/bc-core/prospeccao/*`, consumida pelo painel e por
+jobs. Nenhum worker permanente: **Vercel** (Route Handlers curtos) + **Supabase
+PostgreSQL** (Prisma 7) + **Upstash QStash** + gateway externo de WhatsApp.
+
+| Rota | Método | Autenticação | Papel |
+| --- | --- | --- | --- |
+| `/garimpar` | `POST` | sessão `ADMIN` + `Origin` | Busca empresas (Serper Maps ou Receita), normaliza telefone, deduplica, consulta blacklist e grava até 20 leads `NA_FILA` |
+| `/agendar` | `POST` | sessão `ADMIN` + `Origin` | Distribui leads `NA_FILA` em slots com jitter de 8–16 min e limite diário por campanha |
+| `/agendar` | `GET` | token interno | Cron diário (11:00 UTC = 08:00 BRT) e Schedule do QStash |
+| `/disparar` | `POST` | token interno | Job do QStash para um lead; corpo vazio executa o lote vencido |
+| `/disparar` | `GET` | token interno | Cron de fallback a cada 5 minutos em dias úteis |
+| `/api/webhooks/prospeccao-whatsapp` | `POST` | segredo do gateway | Normaliza WPPConnect/Evolution, registra mensagens, aplica opt-out/blacklist, responde com IA (máx. 3/dia) e faz handoff humano com alerta |
+
+Regras do fluxo assíncrono:
+
+- **Sem outbox dedicado:** o lead é gravado como `AGENDADO` com
+  `agendadoPara` e o job é publicado no QStash logo depois. Se o publish
+  falhar, o lead continua `AGENDADO` e o cron de `/disparar` o processa na
+  janela — o banco permanece a fonte da verdade.
+- **Idempotência:** dedupe do QStash `prospeccao:<leadId>:initial` e
+  `ProspeccaoMensagem.idempotencyKey = initial:<leadId>` com unique constraint.
+  Reserva de slot via `updateMany` condicional em `status = AGENDADO`.
+- **Jitter e janela:** 8–16 minutos calculados no servidor com
+  `crypto.randomInt`, janela seg–sex 08:30–17:30 em `America/Sao_Paulo`,
+  feriados opcionais em `PROSPECCAO_FERIADOS`, horizonte de 7 dias e no máximo
+  50 agendamentos por execução. O handler de disparo **revalida** janela,
+  campanha, pausa humana e blacklist antes de enviar.
+- **Gateway:** `whatsapp.ts` (checagem de número) e `gateway.ts` (envio)
+  isolam WPPConnect/Z-API/UaZapi atrás de contrato tipado. URLs vêm apenas de
+  `WHATSAPP_GATEWAY_URL` (sem entrada do usuário, evitando SSRF), com timeout
+  curto e falha explícita; HTTP não-2xx nunca vira `SENT`.
+- **SDR:** Gemini opcional (`GEMINI_API_KEY`/`GEMINI_MODEL`), timeout de 15 s e
+  fallback determinístico. A primeira mensagem tem no máximo 600 caracteres,
+  uma pergunta e nenhum link, preço, prazo ou garantia.
+- **Dry run:** `PROSPECCAO_DRY_RUN=true` gera a prévia, reagenda o lead e não
+  envia, não grava mensagem e não marca `ABORDADO`.
+- **Privacidade:** logs apenas com IDs, status e código de erro. Telefone, CNPJ,
+  e-mail e conteúdo de conversa nunca são logados.
 
 ## Captação de leads
 
@@ -179,7 +222,11 @@ apenas serviços ativados, usa timeout de 8 segundos e grava estado e latência.
 - **Comparação:** CPF normalizado e senha são conferidos em tempo constante com
   `timingSafeEqual` sobre digests SHA-256.
 - **Sessão:** payload JSON + assinatura HMAC-SHA256 em cookie `HttpOnly`,
-  `SameSite=Lax`, `Secure` em produção, `Path=/bc-core` e validade de 8 horas.
+  `SameSite=Lax`, `Secure` em produção e validade de 8 horas. O login grava
+  dois cookies com o mesmo token: `bctech_admin_session` (`Path=/bc-core`) para
+  as páginas e `bctech_admin_api_session` (`Path=/api/bc-core`) para as rotas
+  internas de API. O logout limpa ambos; `getAdminApiSession()` aceita o cookie
+  de API e, como fallback em chamadas servidor-a-servidor, o cookie de página.
 - **Rate limit:** no máximo 5 tentativas de login por minuto por IP, em memória,
   com mensagem genérica. O IP vem de `x-real-ip` e, na ausência dele, da última
   entrada de `x-forwarded-for`; em múltiplas instâncias o limite é aplicado por

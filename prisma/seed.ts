@@ -48,6 +48,78 @@ async function seedProducts() {
 }
 
 /**
+ * Sistemas do módulo de prospecção B2B. Cadastrados apenas quando ausentes:
+ * um registro já existente é preservado para não sobrescrever edições feitas
+ * no painel `/bc-core` (público-alvo, dores, instruções do SDR etc.).
+ */
+const PROSPECCAO_SISTEMAS = [
+  {
+    slug: "atos-office",
+    nome: "Atos Office",
+    urlSistema: "https://atosoffice.com",
+    produtoSlug: "atos-office",
+    publicoAlvo:
+      "Igrejas evangélicas e ministérios de pequeno e médio porte, com atenção a pastores, secretários e líderes administrativos responsáveis por membresia, escalas, células e tesouraria.",
+    doresResolvidas:
+      "A membresia da igreja fica dispersa em planilhas e cadernos, escalas de voluntários são combinadas no WhatsApp e se perdem, células não têm acompanhamento de líderes, visitantes e encontros, e o financeiro carece de transparência: dízimos e ofertas sem controle claro e sem Pix integrado para contribuição e prestação de contas. O Atos Office centraliza membros, escalas, células e financeiro em um único sistema.",
+    instrucoesSdr: [
+      "Você é o SDR da BritosCode.Tech responsável por abordar igrejas evangélicas e ministérios e apresentar o Atos Office.",
+      "",
+      "Pilares da oferta: membresia organizada, escalas de voluntários, acompanhamento de células e financeiro transparente com relatórios e Pix integrado.",
+      "",
+      "Regras obrigatórias:",
+      "- Trate o contato com respeito e cordialidade, como liderança da igreja; evite informalidade excessiva.",
+      "- Nunca prometa crescimento, avivamento, resultado financeiro ou qualquer resultado garantido.",
+      "- Nunca peça dados de membros, dízimos ou ofertas, em nenhuma etapa da conversa.",
+      "- Não invente preço, prazo ou funcionalidade; use apenas o que está cadastrado para o Atos Office.",
+      "- Respeite imediatamente qualquer pedido de saída, parada ou remoção do contato.",
+      "",
+      "Qualificação: entenda o porte da igreja (membros, células e equipe), a rotina atual (planilhas, WhatsApp, sistema existente), as dores prioritárias e quem decide a contratação.",
+      "",
+      "Quando houver fit, convide o decisor para uma demonstração do Atos Office. Proposta comercial é sempre conduzida por uma pessoa da equipe.",
+    ].join("\n"),
+  },
+] as const;
+
+async function seedProspeccaoSistemas() {
+  for (const sistema of PROSPECCAO_SISTEMAS) {
+    const produto = await prisma.product.findUnique({
+      where: { slug: sistema.produtoSlug },
+      select: { id: true },
+    });
+
+    const existente = await prisma.prospeccaoSistema.findUnique({
+      where: { slug: sistema.slug },
+      select: { id: true },
+    });
+
+    if (existente) {
+      console.log(
+        `↷ Sistema de prospecção preservado: ${sistema.nome} (${sistema.slug})`,
+      );
+      continue;
+    }
+
+    await prisma.prospeccaoSistema.create({
+      data: {
+        nome: sistema.nome,
+        slug: sistema.slug,
+        urlSistema: sistema.urlSistema,
+        publicoAlvo: sistema.publicoAlvo,
+        doresResolvidas: sistema.doresResolvidas,
+        instrucoesSdr: sistema.instrucoesSdr,
+        ativo: true,
+        produtoId: produto?.id ?? null,
+      },
+    });
+
+    console.log(
+      `✔ Sistema de prospecção criado: ${sistema.nome} (${sistema.slug})`,
+    );
+  }
+}
+
+/**
  * Atalhos operacionais do escritório. Criados apenas quando a tabela está
  * vazia para não sobrescrever ajustes feitos pela operação.
  */
@@ -127,6 +199,7 @@ async function seedMonitoredServices() {
 
 async function main() {
   await seedProducts();
+  await seedProspeccaoSistemas();
   await seedQuickShortcuts();
   await seedMonitoredServices();
 }

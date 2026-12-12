@@ -19,6 +19,10 @@ clientes e assinaturas dos sistemas:
 O BCTech também desenvolve **sistemas sob medida** para empresas que não se
 encaixam apenas em um produto pronto.
 
+O BCTech também abriga o módulo de **prospecção B2B** dentro do painel privado
+`/bc-core`, com catálogo dinâmico de sistemas, campanhas, fila assíncrona,
+conversas de WhatsApp e operação de SDR.
+
 ## Marca
 
 1. A marca oficial é sempre **BritosCode.Tech**.
@@ -51,6 +55,9 @@ com `@nome-do-agente` ou delegue explicitamente pela descrição.
 | `@integration-specialist` | `.opencode/agents/integration-specialist.md` | Evoluir o webhook `/api/webhooks/sync-client`, conectar Atos Office, BritosCode Health, BCModas e MatCom, tratar idempotência, autenticação Bearer, Zod e falhas de integração. |
 | `@security-lgpd` | `.opencode/agents/security-lgpd.md` | Revisar OWASP Top 10, LGPD, proteção de dados pessoais, autenticação e sessão, rate limiting, cabeçalhos HTTP, robots/noindex e exposição de segredos em logs ou variáveis `NEXT_PUBLIC_*`. |
 | `@qa-reviewer` | `.opencode/agents/qa-reviewer.md` | Antes de concluir qualquer entrega: revisar responsividade, segredos, fluxos críticos e rodar `prisma generate`, `lint`, `typecheck` e `build`. |
+| `@prospeccao-architect` | `.opencode/agents/prospeccao-architect.md` | Projetar o módulo de prospecção B2B: schema Prisma dinâmico, QStash, filas com jitter, blacklist, circuit breaker, Serper.dev/BrasilAPI e arquitetura serverless. |
+| `@sdr-copywriter-engineer` | `.opencode/agents/sdr-copywriter-engineer.md` | Construir prompts de SDR com Gemini, injetar `ProspeccaoSistema` em runtime, operar a máquina de estados do webhook e alertar o gestor sobre intenção de proposta. |
+| `@bc-core-ui-builder` | `.opencode/agents/bc-core-ui-builder.md` | Construir telas do painel privado `/bc-core` com Next.js, Tailwind e Shadcn/UI, identidade preto/roxo, `noindex`, sessão e navegação com Meu Escritório e Monitoramento. |
 
 ### `@ui-ux-designer`
 
@@ -130,12 +137,70 @@ Além dos comandos, o revisor valida:
 - consistência da marca **BritosCode.Tech** e do hub **BCTech**;
 - ausência de dados fictícios em seeds e produção.
 
+### `@prospeccao-architect`
+
+Acione para:
+
+- modelar `ProspeccaoSistema`, ofertas, campanhas, leads, conversas, mensagens,
+  fila, blacklist e alertas;
+- desenhar outbox + Upstash QStash com jitter de 8 a 16 minutos em horário
+  comercial;
+- garantir idempotência, retries, DLQ e circuit breaker por instância;
+- integrar Serper.dev e BrasilAPI com cache, normalização e tratamento de quota;
+- revisar aderência a Vercel + Supabase PostgreSQL e gateway externo
+  (WPPConnect no Render ou Z-API/UaZapi).
+
+Entregáveis esperados: schema/migração, fluxo assíncrono, regras anti-banimento,
+testes e riscos.
+
+Restrições: nunca VPS dedicada, worker permanente ou processo em background
+próprio; nada de envio em massa sem opt-out e limites.
+
+### `@sdr-copywriter-engineer`
+
+Acione para:
+
+- montar prompt dinâmico a partir de `ProspeccaoSistema` (nome, URL,
+  público-alvo, dores, pitch e oferta);
+- manter o foco inicial no **Atos Office** — membros, escalas de voluntários,
+  células e financeiro com Pix — sem impedir novos sistemas cadastrados;
+- implementar a máquina de estados `IA` / `PAUSED_HUMAN`, opt-out e handoff;
+- detectar intenção de proposta/negociação e alertar o WhatsApp do gestor
+  (Josemar);
+- revisar guardrails, prompt injection, saída estruturada e versionamento.
+
+Entregáveis esperados: prompt versionado, schema de saída, máquina de estados,
+testes com dry-run e riscos.
+
+Restrições: nunca inventar preço, prazo ou funcionalidade; proposta comercial é
+sempre humana; nenhum disparo para lead real sem dry-run e aprovação.
+
+### `@bc-core-ui-builder`
+
+Acione para:
+
+- criar ou ajustar telas em `/bc-core/*`, incluindo o módulo de prospecção;
+- manter a identidade dark preto/roxo com os tokens do projeto;
+- preservar `requireAdmin`, `noindex`, `X-Robots-Tag` e o bloqueio do
+  `robots.ts`;
+- integrar sidebar, menu mobile e menu superior com **Meu Escritório** e
+  **Monitoramento**;
+- revisar responsividade, estados, acessibilidade e performance.
+
+Entregáveis esperados: telas, componentes reutilizáveis, checklist visual e
+validações.
+
+Restrições: sem regra de negócio em componente, sem schema Prisma, sem cor
+hardcoded, sem link público para o painel e sem dados fictícios.
+
 ## Fluxo recomendado
 
 1. **Entender:** leia este guia, a documentação e o código envolvido.
-2. **Desenhar:** consulte `@fullstack-architect` para mudanças de código/dados
-   e `@ui-ux-designer` para mudanças visuais.
-3. **Integrar:** use `@integration-specialist` quando houver sistemas externos.
+2. **Desenhar:** consulte `@fullstack-architect` para código/dados,
+   `@prospeccao-architect` para o módulo de prospecção e
+   `@ui-ux-designer`/`@bc-core-ui-builder` para interfaces.
+3. **Integrar:** use `@integration-specialist` para sistemas externos e
+   `@sdr-copywriter-engineer` para prompts, webhook conversacional e alertas.
 4. **Blindar:** acione `@security-lgpd` para mudanças de autenticação, dados
    pessoais, rotas privadas ou configuração de rede.
 5. **Implementar:** mudanças pequenas, tipadas e revisáveis.
@@ -153,6 +218,12 @@ Além dos comandos, o revisor valida:
 - Nunca executar operação destrutiva em banco sem backup e aprovação humana.
 - Nunca registrar CPF, e-mail, telefone ou segredos em logs e mensagens de erro.
 - Nunca aprovar entrega com `lint`, `typecheck` ou `build` falhando.
+- Nunca sugerir VPS dedicada: prospecção 100% Vercel + Supabase + QStash, com
+  gateway de WhatsApp externo.
+- Nunca disparar em massa: respeitar blacklist, opt-out, horário comercial,
+  jitter de 8 a 16 minutos e limites por instância.
+- Nunca inventar preço, prazo ou funcionalidade em prompt ou mensagem; os dados
+  vêm de `ProspeccaoSistema` e a proposta comercial é humana.
 - Manter a marca **BritosCode.Tech** em todo o projeto.
 
 ## Handoff mínimo

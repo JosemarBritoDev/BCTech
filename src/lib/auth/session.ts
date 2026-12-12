@@ -4,6 +4,15 @@ import { redirect } from "next/navigation";
 
 export const SESSION_COOKIE_NAME = "bctech_admin_session";
 export const SESSION_COOKIE_PATH = "/bc-core";
+
+/**
+ * O cookie de página usa `Path=/bc-core` e não é enviado pelo navegador para
+ * `/api/bc-core/*`. Este segundo cookie carrega a mesma sessão HMAC com
+ * `Path=/api/bc-core` para autenticar as rotas internas da API.
+ */
+export const API_SESSION_COOKIE_NAME = "bctech_admin_api_session";
+export const API_SESSION_COOKIE_PATH = "/api/bc-core";
+
 export const SESSION_MAX_AGE_SECONDS = 60 * 60 * 8;
 
 export type SessionRole = "ADMIN" | "CLIENT";
@@ -150,26 +159,75 @@ export async function requireAdmin(): Promise<AdminSession> {
   return session;
 }
 
+/**
+ * Sessão para rotas internas da API (`/api/bc-core/*`). Lê o cookie de API e,
+ * como fallback para chamadas feitas no servidor (onde o path do cookie não
+ * importa), aceita o cookie de página. Exige papel `ADMIN`.
+ */
+export async function getAdminApiSession(): Promise<AdminSession | null> {
+  if (!isAuthConfigured()) {
+    return null;
+  }
+
+  const cookieStore = await cookies();
+  const tokens = [
+    cookieStore.get(API_SESSION_COOKIE_NAME)?.value,
+    cookieStore.get(SESSION_COOKIE_NAME)?.value,
+  ];
+
+  for (const token of tokens) {
+    if (!token) {
+      continue;
+    }
+
+    const session = verifySessionToken(token);
+
+    if (session?.role === "ADMIN") {
+      return session;
+    }
+  }
+
+  return null;
+}
+
 export async function setAdminSessionCookie(token: string): Promise<void> {
   const cookieStore = await cookies();
-
-  cookieStore.set(SESSION_COOKIE_NAME, token, {
+  const baseOptions = {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
+    sameSite: "lax" as const,
+  };
+
+  cookieStore.set(SESSION_COOKIE_NAME, token, {
+    ...baseOptions,
     path: SESSION_COOKIE_PATH,
+    maxAge: SESSION_MAX_AGE_SECONDS,
+  });
+
+  cookieStore.set(API_SESSION_COOKIE_NAME, token, {
+    ...baseOptions,
+    path: API_SESSION_COOKIE_PATH,
     maxAge: SESSION_MAX_AGE_SECONDS,
   });
 }
 
 export async function clearAdminSessionCookie(): Promise<void> {
   const cookieStore = await cookies();
-
-  cookieStore.set(SESSION_COOKIE_NAME, "", {
+  const baseOptions = {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
+    sameSite: "lax" as const,
+  };
+
+  cookieStore.set(SESSION_COOKIE_NAME, "", {
+    ...baseOptions,
     path: SESSION_COOKIE_PATH,
+    maxAge: 0,
+  });
+
+  cookieStore.set(API_SESSION_COOKIE_NAME, "", {
+    ...baseOptions,
+    path: API_SESSION_COOKIE_PATH,
     maxAge: 0,
   });
 }

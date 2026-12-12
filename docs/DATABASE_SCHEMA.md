@@ -13,6 +13,9 @@ Schema oficial do **BCTech / BritosCode.Tech** em PostgreSQL, modelado com
   `prisma/migrations/20261211120000_operacoes_escritorio_monitoramento`
 - Enums operacionais:
   `20261211123000_tipos_operacionais` e `20261211124500_sistema_slug_enum`
+- Prospecção B2B: `prisma/migrations/20261212024824_prospeccao_b2b`
+- Agendamento de prospecção:
+  `prisma/migrations/20261212030149_prospeccao_agendamento`
 - Client gerado: `src/generated/prisma` (ignorado no Git)
 
 ## Diagrama de entidades
@@ -24,6 +27,10 @@ erDiagram
     Product ||--o{ Ticket : "recebe"
     Client ||--o{ Ticket : "abre"
     Product ||--o{ Lead : "interessa"
+    Product ||--o{ ProspeccaoSistema : "vincula"
+    ProspeccaoSistema ||--o{ ProspeccaoCampanha : "gera"
+    ProspeccaoCampanha ||--o{ ProspeccaoLead : "contém"
+    ProspeccaoLead ||--o{ ProspeccaoMensagem : "troca"
 
     User {
         string id PK
@@ -141,6 +148,57 @@ erDiagram
         int lastLatencyMs
         datetime lastCheckedAt
     }
+
+    ProspeccaoSistema {
+        string id PK
+        string nome
+        string slug UK
+        string urlSistema
+        string publicoAlvo
+        string doresResolvidas
+        string instrucoesSdr
+        boolean ativo
+        string produtoId FK "opcional"
+    }
+
+    ProspeccaoCampanha {
+        string id PK
+        string sistemaId FK
+        string nome
+        string nichoBusca
+        string cidade
+        int limiteDiario
+        ProspeccaoCampanhaStatus status
+    }
+
+    ProspeccaoLead {
+        string id PK
+        string campanhaId FK
+        string nomeEmpresa
+        string telefone UK "E.164 sem +"
+        ProspeccaoOrigem origem
+        ProspeccaoLeadStatus status
+        ProspeccaoModoAtendimento modoAtendimento
+        datetime agendadoPara
+        datetime pausadoAte
+        datetime ultimaInteracao
+    }
+
+    ProspeccaoMensagem {
+        string id PK
+        string leadId FK
+        ProspeccaoMensagemDirecao direcao
+        ProspeccaoMensagemAutor autor
+        string conteudo
+        string messageIdExterno UK
+        string idempotencyKey UK
+    }
+
+    ProspeccaoBlacklist {
+        string id PK
+        string telefone UK
+        string motivo
+    }
 ```
 
 ## Enums
@@ -162,6 +220,12 @@ erDiagram
 | `RoadmapStatus` | `IDEA`, `PLANNING`, `IN_DEV`, `DEPLOYED` | Estado do roadmap |
 | `HostingProvider` | `VERCEL`, `ORACLE_CLOUD_VPS`, `RENDER`, `SUPABASE` | Hospedagem monitorada |
 | `MonitoredServiceStatus` | `ONLINE`, `DEGRADED`, `OFFLINE`, `UNKNOWN` | Último estado de saúde |
+| `ProspeccaoCampanhaStatus` | `ATIVA`, `PAUSADA`, `CONCLUIDA` | Estado da campanha de prospecção |
+| `ProspeccaoLeadStatus` | `NA_FILA`, `AGENDADO`, `ABORDADO`, `EM_CONVERSA`, `QUENTE_PROPOSTA`, `DESCARTADO`, `BLACKLIST` | Etapa do lead no funil |
+| `ProspeccaoModoAtendimento` | `IA`, `HUMANO` | Condução da conversa (pausa humana) |
+| `ProspeccaoMensagemDirecao` | `ENVIADA`, `RECEBIDA` | Direção da mensagem |
+| `ProspeccaoMensagemAutor` | `IA`, `HUMANO`, `LEAD` | Autor da mensagem |
+| `ProspeccaoOrigem` | `GOOGLE_MAPS`, `RECEITA_FEDERAL` | Origem pública do lead |
 
 ## Entidades
 
@@ -293,6 +357,48 @@ Chamado de suporte, bug ou sugestão associado a um sistema; vínculo do cliente
 Índice único composto: `(sourceSystem, externalTicketId)`; índices simples:
 `clientId/status`, `productId`, `priority`, `category` e `sourceSystem`.
 
+### Prospecção B2B
+
+Módulo de prospecção serverless do `/bc-core`. O catálogo de sistemas é
+**dinâmico** (tabela, não enum): novos sistemas entram por cadastro no painel,
+sem deploy.
+
+| Modelo | Tabela | Papel |
+| --- | --- | --- |
+| `ProspeccaoSistema` | `prospeccao_sistemas` | Sistema vendável com `slug` único, `publicoAlvo`, `doresResolvidas`, `instrucoesSdr` e vínculo opcional a `Product` (`SetNull`) |
+| `ProspeccaoCampanha` | `prospeccao_campanhas` | Campanha por sistema e segmento; `limiteDiario` default 25, `status` default `ATIVA` |
+| `ProspeccaoLead` | `prospeccao_leads` | Empresa prospectada com `telefone` único, origem, gancho, status, modo de atendimento e `agendadoPara` |
+| `ProspeccaoMensagem` | `prospeccao_mensagens` | Histórico de mensagens com `messageIdExterno` e `idempotencyKey` únicos para idempotência de webhook e de envio |
+| `ProspeccaoBlacklist` | `prospeccao_blacklist` | Bloqueio global por telefone único, com motivo e data |
+
+Relações e integridade:
+
+- `ProspeccaoSistema.produtoId` → `Product.id` com `onDelete: SetNull`; o sistema
+  de prospecção sobrevive ao arquivamento do produto.
+- `ProspeccaoCampanha.sistemaId` e `ProspeccaoLead.campanhaId` usam
+  `onDelete: Restrict` para preservar histórico; arquive em vez de apagar.
+- `ProspeccaoMensagem.leadId` usa `onDelete: Restrict`.
+- Índices: `sistemas(ativo)`, `campanhas(sistemaId)`, `campanhas(status)`,
+  `leads(campanhaId, status)`, `leads(status)`, `leads(status, agendadoPara)`,
+  `leads(campanhaId, agendadoPara)`, `leads(modoAtendimento)`,
+  `leads(ultimaInteracao)` e `mensagens(leadId, criadoEm)`.
+
+> **Telefone:** `ProspeccaoLead.telefone` e `ProspeccaoBlacklist.telefone` são
+> únicos e devem estar sempre normalizados em **E.164 sem `+`**, no formato
+> `55DDDNUMERO` (ex.: `5511999999999`). Normalize antes de gravar, comparar ou
+> enviar; nunca confie no formato digitado.
+>
+> `messageIdExterno` é o ID da mensagem no gateway de WhatsApp e garante que
+> reentregas do webhook não dupliquem o histórico. `idempotencyKey` identifica a
+> unidade de envio (ex.: `initial:<leadId>`) e impede que QStash, cron ou retry
+> manual disparem a mesma mensagem duas vezes. `agendadoPara` guarda o instante
+> UTC do slot com jitter; `pausadoAte` e `ultimaInteracao` apoiam a janela
+> comercial, o limite diário e a pausa humana.
+
+O seed cria o sistema `atos-office` uma única vez e **preserva edições feitas no
+painel** (público-alvo, dores e instruções do SDR não são sobrescritos em
+execuções seguintes).
+
 ### Operações internas
 
 `OfficeTask`, `OfficeNote`, `DemoCredential`, `MessageTemplate`,
@@ -318,7 +424,9 @@ atalhos/serviços iniciais somente quando as tabelas estão vazias. Nenhum
 cliente, assinatura, lead, chamado, usuário ou credencial fictícia é criado.
 Os atalhos incluem Vercel, Supabase, Cloudflare, GitHub, GitHub Actions, Asaas,
 PagBank, Google Search Console e Bing Webmaster Tools. BCModas fica sem URL de
-health check até que o endpoint oficial esteja definido.
+health check até que o endpoint oficial esteja definido. O sistema de prospecção
+`atos-office` é criado apenas se ainda não existir, preservando edições feitas no
+painel `/bc-core`.
 
 | Slug | Sistema | Status |
 | --- | --- | --- |

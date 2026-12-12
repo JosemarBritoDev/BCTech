@@ -1,0 +1,154 @@
+import { ProspeccaoError } from "./errors";
+import { fetchWithTimeout, isAbortError } from "./http";
+import { whatsappCheckResponseSchema } from "./schemas";
+
+const GATEWAY_CHECK_TIMEOUT_MS = 8_000;
+const GATEWAY_CHECK_CONCURRENCY = 3;
+const DEFAULT_CHECK_PATH = "/check-number";
+
+export function isWhatsAppGatewayConfigured(): boolean {
+  return Boolean(process.env.WHATSAPP_GATEWAY_URL?.trim());
+}
+
+function buildCheckEndpoint(): string {
+  const baseUrl = process.env.WHATSAPP_GATEWAY_URL?.trim();
+
+  if (!baseUrl) {
+    throw new ProspeccaoError(
+      503,
+      "GATEWAY_NOT_CONFIGURED",
+      "Gateway de WhatsApp não configurado.",
+    );
+  }
+
+  const checkPath =
+    process.env.WHATSAPP_GATEWAY_CHECK_PATH?.trim() || DEFAULT_CHECK_PATH;
+  const normalizedPath = checkPath.startsWith("/")
+    ? checkPath
+    : `/${checkPath}`;
+
+  return `${baseUrl.replace(/\/+$/, "")}${normalizedPath}`;
+}
+
+async function verificarNumero(
+  endpoint: string,
+  telefone: string,
+  token: string | null,
+): Promise<boolean> {
+  let response: Response;
+
+  try {
+    response = await fetchWithTimeout(
+      endpoint,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({ phone: telefone }),
+      },
+      GATEWAY_CHECK_TIMEOUT_MS,
+    );
+  } catch (error) {
+    if (isAbortError(error)) {
+      throw new ProspeccaoError(
+        502,
+        "GATEWAY_TIMEOUT",
+        "Tempo esgotado ao validar os números no gateway de WhatsApp.",
+      );
+    }
+
+    throw new ProspeccaoError(
+      502,
+      "GATEWAY_UNAVAILABLE",
+      "Não foi possível validar os números no gateway de WhatsApp.",
+    );
+  }
+
+  if (!response.ok) {
+    throw new ProspeccaoError(
+      502,
+      "GATEWAY_FAILURE",
+      "Não foi possível validar os números no gateway de WhatsApp.",
+    );
+  }
+
+  let json: unknown;
+
+  try {
+    json = await response.json();
+  } catch {
+    throw new ProspeccaoError(
+      502,
+      "GATEWAY_INVALID_RESPONSE",
+      "Resposta inválida do gateway de WhatsApp.",
+    );
+  }
+
+  const parsed = whatsappCheckResponseSchema.safeParse(json);
+
+  if (!parsed.success) {
+    throw new ProspeccaoError(
+      502,
+      "GATEWAY_INVALID_RESPONSE",
+      "Resposta inválida do gateway de WhatsApp.",
+    );
+  }
+
+  if (typeof parsed.data.exists === "boolean") {
+    return parsed.data.exists;
+  }
+
+  if (typeof parsed.data.numberExists === "boolean") {
+    return parsed.data.numberExists;
+  }
+
+  if (parsed.data.status === "exists") {
+    return true;
+  }
+
+  if (parsed.data.status === "not_exists") {
+    return false;
+  }
+
+  throw new ProspeccaoError(
+    502,
+    "GATEWAY_INVALID_RESPONSE",
+    "Resposta inválida do gateway de WhatsApp.",
+  );
+}
+
+/**
+ * Valida números no gateway antes de persistir leads. Qualquer falha de rede,
+ * HTTP ou payload interrompe o lote com erro 502 (fail closed). Números
+ * inexistentes são simplesmente omitidos do conjunto retornado.
+ */
+export async function validarTelefonesNoGateway(
+  telefones: string[],
+): Promise<Set<string>> {
+  const endpoint = buildCheckEndpoint();
+  const token = process.env.WHATSAPP_GATEWAY_TOKEN?.trim() || null;
+  const validos = new Set<string>();
+  const fila = [...telefones];
+  let index = 0;
+
+  async function worker(): Promise<void> {
+    while (index < fila.length) {
+      const current = index;
+      index += 1;
+      const telefone = fila[current];
+      const exists = await verificarNumero(endpoint, telefone, token);
+
+      if (exists) {
+        validos.add(telefone);
+      }
+    }
+  }
+
+  const workers = Math.min(GATEWAY_CHECK_CONCURRENCY, fila.length);
+
+  await Promise.all(Array.from({ length: workers }, () => worker()));
+
+  return validos;
+}

@@ -1,0 +1,481 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+
+import { Prisma } from "@/generated/prisma/client";
+import {
+  NOVO_PRODUTO_VALUE,
+  prospeccaoCampanhaCreateSchema,
+  prospeccaoConversaAcaoSchema,
+  prospeccaoSistemaCreateSchema,
+  prospeccaoSistemaUpdateSchema,
+  slugComIndice,
+  slugifySistema,
+} from "@/lib/admin/prospeccao-schemas";
+import { firstValidationError, formDataToObject } from "@/lib/admin/schemas";
+import { requireAdmin } from "@/lib/auth/session";
+import { requirePrismaClient } from "@/lib/prisma";
+import {
+  consultarGateway,
+  obterQrCodeGateway,
+  type GatewayStatus,
+  type QrCodeResultado,
+} from "@/lib/prospeccao/painel-data";
+import { logServerError } from "@/lib/security/log";
+
+export type ProspeccaoSistemaActionState = {
+  error: string | null;
+  ok?: boolean;
+};
+
+export type ProspeccaoCampanhaActionState = {
+  error: string | null;
+  campanhaId?: string;
+  campanhaNome?: string;
+  sistemaId?: string;
+};
+
+const PROSPECCAO_PATH = "/bc-core/prospeccao";
+
+function isUniqueConstraintError(error: unknown): boolean {
+  return (
+    error instanceof Prisma.PrismaClientKnownRequestError &&
+    error.code === "P2002"
+  );
+}
+
+/**
+ * Gera um slug único para `ProspeccaoSistema`, tentando até 20 sufixos
+ * (`-2` a `-20`). Retorna `null` quando todas as opções estão em uso.
+ */
+async function gerarSlugUnico(nome: string): Promise<string | null> {
+  const prisma = requirePrismaClient();
+  const base = slugifySistema(nome);
+
+  for (let indice = 0; indice < 20; indice += 1) {
+    const candidato = slugComIndice(base, indice);
+    const existente = await prisma.prospeccaoSistema.findUnique({
+      where: { slug: candidato },
+      select: { id: true },
+    });
+
+    if (!existente) {
+      return candidato;
+    }
+  }
+
+  return null;
+}
+
+function revalidateProspeccao() {
+  revalidatePath(PROSPECCAO_PATH);
+}
+
+export async function criarSistemaAction(
+  _previousState: ProspeccaoSistemaActionState,
+  formData: FormData,
+): Promise<ProspeccaoSistemaActionState> {
+  await requireAdmin();
+
+  const parsed = prospeccaoSistemaCreateSchema.safeParse(
+    formDataToObject(formData),
+  );
+
+  if (!parsed.success) {
+    return { error: firstValidationError(parsed.error) };
+  }
+
+  const input = parsed.data;
+
+  try {
+    const prisma = requirePrismaClient();
+    const criarProduto = input.produtoId === NOVO_PRODUTO_VALUE;
+    let produtoExistenteId: string | null = null;
+
+    if (!criarProduto && input.produtoId) {
+      const produto = await prisma.product.findUnique({
+        where: { id: input.produtoId },
+        select: { id: true },
+      });
+
+      if (!produto) {
+        return {
+          error:
+            "O produto selecionado não existe mais. Atualize a página e tente novamente.",
+        };
+      }
+
+      produtoExistenteId = produto.id;
+    }
+
+    if (criarProduto && input.produtoSlug) {
+      const slugEmUso = await prisma.product.findUnique({
+        where: { slug: input.produtoSlug },
+        select: { id: true },
+      });
+
+      if (slugEmUso) {
+        return {
+          error:
+            "Já existe um produto com este slug. Ajuste o identificador do novo produto.",
+        };
+      }
+    }
+
+    const slug = await gerarSlugUnico(input.nome);
+
+    if (!slug) {
+      return {
+        error:
+          "Não foi possível gerar um identificador único para o sistema. Altere o nome e tente novamente.",
+      };
+    }
+
+    await prisma.$transaction(async (tx) => {
+      let produtoId = produtoExistenteId;
+
+      if (criarProduto) {
+        const produto = await tx.product.create({
+          data: {
+            name: input.produtoNome ?? input.nome,
+            slug: input.produtoSlug ?? slug,
+            description: input.produtoDescricao ?? input.publicoAlvo,
+            status: "ACTIVE",
+            published: false,
+            demoUrl: input.urlSistema,
+          },
+          select: { id: true },
+        });
+
+        produtoId = produto.id;
+      }
+
+      await tx.prospeccaoSistema.create({
+        data: {
+          nome: input.nome,
+          slug,
+          urlSistema: input.urlSistema,
+          publicoAlvo: input.publicoAlvo,
+          doresResolvidas: input.doresResolvidas,
+          instrucoesSdr: input.instrucoesSdr,
+          ativo: input.ativo,
+          produtoId,
+        },
+      });
+    });
+
+    revalidateProspeccao();
+    revalidatePath("/bc-core/produtos");
+
+    return { error: null, ok: true };
+  } catch (error) {
+    if (isUniqueConstraintError(error)) {
+      return {
+        error:
+          "Já existe um produto ou sistema com este identificador. Ajuste o slug do produto e tente novamente.",
+      };
+    }
+
+    logServerError("[prospeccao] Falha ao criar sistema:", error);
+
+    return {
+      error: "Não foi possível salvar o sistema agora. Tente novamente em instantes.",
+    };
+  }
+}
+
+export async function atualizarSistemaAction(
+  _previousState: ProspeccaoSistemaActionState,
+  formData: FormData,
+): Promise<ProspeccaoSistemaActionState> {
+  await requireAdmin();
+
+  const parsed = prospeccaoSistemaUpdateSchema.safeParse(
+    formDataToObject(formData),
+  );
+
+  if (!parsed.success) {
+    return { error: firstValidationError(parsed.error) };
+  }
+
+  const input = parsed.data;
+
+  try {
+    const prisma = requirePrismaClient();
+    const sistema = await prisma.prospeccaoSistema.findUnique({
+      where: { id: input.id },
+      select: { id: true },
+    });
+
+    if (!sistema) {
+      return {
+        error: "Sistema não encontrado. Atualize a página e tente novamente.",
+      };
+    }
+
+    const criarProduto = input.produtoId === NOVO_PRODUTO_VALUE;
+    let produtoExistenteId: string | null = null;
+
+    if (!criarProduto && input.produtoId) {
+      const produto = await prisma.product.findUnique({
+        where: { id: input.produtoId },
+        select: { id: true },
+      });
+
+      if (!produto) {
+        return {
+          error:
+            "O produto selecionado não existe mais. Atualize a página e tente novamente.",
+        };
+      }
+
+      produtoExistenteId = produto.id;
+    }
+
+    if (criarProduto && input.produtoSlug) {
+      const slugEmUso = await prisma.product.findUnique({
+        where: { slug: input.produtoSlug },
+        select: { id: true },
+      });
+
+      if (slugEmUso) {
+        return {
+          error:
+            "Já existe um produto com este slug. Ajuste o identificador do novo produto.",
+        };
+      }
+    }
+
+    // O slug do sistema é imutável na edição: preserva URLs e referências.
+    await prisma.$transaction(async (tx) => {
+      let produtoId = produtoExistenteId;
+
+      if (criarProduto) {
+        const produto = await tx.product.create({
+          data: {
+            name: input.produtoNome ?? input.nome,
+            slug: input.produtoSlug ?? input.id,
+            description: input.produtoDescricao ?? input.publicoAlvo,
+            status: "ACTIVE",
+            published: false,
+            demoUrl: input.urlSistema,
+          },
+          select: { id: true },
+        });
+
+        produtoId = produto.id;
+      }
+
+      await tx.prospeccaoSistema.update({
+        where: { id: input.id },
+        data: {
+          nome: input.nome,
+          urlSistema: input.urlSistema,
+          publicoAlvo: input.publicoAlvo,
+          doresResolvidas: input.doresResolvidas,
+          instrucoesSdr: input.instrucoesSdr,
+          ativo: input.ativo,
+          produtoId,
+        },
+      });
+    });
+
+    revalidateProspeccao();
+    revalidatePath("/bc-core/produtos");
+
+    return { error: null, ok: true };
+  } catch (error) {
+    if (isUniqueConstraintError(error)) {
+      return {
+        error:
+          "Já existe um produto ou sistema com este identificador. Ajuste o slug do produto e tente novamente.",
+      };
+    }
+
+    logServerError("[prospeccao] Falha ao atualizar sistema:", error);
+
+    return {
+      error: "Não foi possível salvar o sistema agora. Tente novamente em instantes.",
+    };
+  }
+}
+
+export async function criarCampanhaAction(
+  _previousState: ProspeccaoCampanhaActionState,
+  formData: FormData,
+): Promise<ProspeccaoCampanhaActionState> {
+  await requireAdmin();
+
+  const parsed = prospeccaoCampanhaCreateSchema.safeParse(
+    formDataToObject(formData),
+  );
+
+  if (!parsed.success) {
+    return { error: firstValidationError(parsed.error) };
+  }
+
+  const input = parsed.data;
+
+  try {
+    const prisma = requirePrismaClient();
+    const sistema = await prisma.prospeccaoSistema.findFirst({
+      where: { id: input.sistemaId, ativo: true },
+      select: { id: true },
+    });
+
+    if (!sistema) {
+      return {
+        error:
+          "Selecione um sistema ativo. Sistemas inativos não podem receber novas campanhas.",
+      };
+    }
+
+    const campanha = await prisma.prospeccaoCampanha.create({
+      data: {
+        sistemaId: sistema.id,
+        nome: input.nome,
+        nichoBusca: input.nichoBusca,
+        cidade: input.cidade,
+        limiteDiario: input.limiteDiario,
+        status: "ATIVA",
+      },
+      select: { id: true, nome: true, sistemaId: true },
+    });
+
+    revalidateProspeccao();
+
+    return {
+      error: null,
+      campanhaId: campanha.id,
+      campanhaNome: campanha.nome,
+      sistemaId: campanha.sistemaId,
+    };
+  } catch (error) {
+    logServerError("[prospeccao] Falha ao criar campanha:", error);
+
+    return {
+      error: "Não foi possível criar a campanha agora. Tente novamente em instantes.",
+    };
+  }
+}
+
+/**
+ * Chave geral de pausa. Se existe campanha ATIVA, pausa todas as ativas;
+ * caso contrário, reativa todas as pausadas. Campanhas concluídas não mudam.
+ */
+export async function alternarPausaProspeccaoAction(): Promise<void> {
+  await requireAdmin();
+
+  try {
+    const prisma = requirePrismaClient();
+    const ativas = await prisma.prospeccaoCampanha.count({
+      where: { status: "ATIVA" },
+    });
+
+    if (ativas > 0) {
+      await prisma.prospeccaoCampanha.updateMany({
+        where: { status: "ATIVA" },
+        data: { status: "PAUSADA" },
+      });
+    } else {
+      await prisma.prospeccaoCampanha.updateMany({
+        where: { status: "PAUSADA" },
+        data: { status: "ATIVA" },
+      });
+    }
+
+    revalidateProspeccao();
+  } catch (error) {
+    logServerError("[prospeccao] Falha ao alternar pausa geral:", error);
+  }
+}
+
+export async function consultarStatusGatewayAction(): Promise<GatewayStatus> {
+  await requireAdmin();
+
+  return consultarGateway();
+}
+
+export async function obterQrCodeAction(): Promise<QrCodeResultado> {
+  await requireAdmin();
+
+  return obterQrCodeGateway();
+}
+
+function returnToSeguro(value: string | undefined): string {
+  const raw = value?.trim();
+
+  if (!raw || !raw.startsWith(PROSPECCAO_PATH) || raw.includes("\\")) {
+    return PROSPECCAO_PATH;
+  }
+
+  return raw;
+}
+
+function hrefComErro(href: string, message: string): string {
+  const separator = href.includes("?") ? "&" : "?";
+
+  return `${href}${separator}erro=${encodeURIComponent(message)}`;
+}
+
+async function alterarModoAtendimento(
+  formData: FormData,
+  modo: "HUMANO" | "IA",
+): Promise<void> {
+  await requireAdmin();
+
+  const parsed = prospeccaoConversaAcaoSchema.safeParse(
+    formDataToObject(formData),
+  );
+
+  if (!parsed.success) {
+    redirect(
+      hrefComErro(PROSPECCAO_PATH, firstValidationError(parsed.error)),
+    );
+  }
+
+  const returnTo = returnToSeguro(parsed.data.returnTo);
+  let falha: string | null = null;
+
+  try {
+    const prisma = requirePrismaClient();
+    const lead = await prisma.prospeccaoLead.findUnique({
+      where: { id: parsed.data.leadId },
+      select: { id: true, status: true },
+    });
+
+    if (!lead) {
+      falha = "Lead não encontrado. Atualize a página e tente novamente.";
+    } else if (lead.status === "BLACKLIST") {
+      falha = "Este lead está na blacklist. Nenhum envio será feito.";
+    } else {
+      await prisma.prospeccaoLead.update({
+        where: { id: lead.id },
+        data: {
+          modoAtendimento: modo,
+          pausadoAte: null,
+        },
+      });
+
+      revalidateProspeccao();
+    }
+  } catch (error) {
+    logServerError("[prospeccao] Falha ao alterar modo de atendimento:", error);
+    falha = "Não foi possível atualizar o atendimento agora.";
+  }
+
+  if (falha) {
+    redirect(hrefComErro(returnTo, falha));
+  }
+
+  redirect(returnTo);
+}
+
+export async function assumirConversaAction(formData: FormData): Promise<void> {
+  await alterarModoAtendimento(formData, "HUMANO");
+}
+
+export async function devolverParaIAAction(formData: FormData): Promise<void> {
+  await alterarModoAtendimento(formData, "IA");
+}

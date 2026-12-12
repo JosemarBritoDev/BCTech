@@ -140,19 +140,20 @@ model User {
 // ---------------------------------------------------------------------------
 
 model Product {
-  id            String         @id @default(cuid())
-  slug          String         @unique
-  name          String
-  description   String
-  status        ProductStatus  @default(ACTIVE)
-  published     Boolean        @default(true)
-  demoUrl       String?
-  repositoryUrl String?
-  subscriptions Subscription[]
-  tickets       Ticket[]
-  leads         Lead[]
-  createdAt     DateTime       @default(now())
-  updatedAt     DateTime       @updatedAt
+  id                 String              @id @default(cuid())
+  slug               String              @unique
+  name               String
+  description        String
+  status             ProductStatus       @default(ACTIVE)
+  published          Boolean             @default(true)
+  demoUrl            String?
+  repositoryUrl      String?
+  subscriptions      Subscription[]
+  tickets            Ticket[]
+  leads              Lead[]
+  prospeccaoSistemas ProspeccaoSistema[]
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
 
   @@index([published])
   @@map("products")
@@ -374,4 +375,153 @@ model MonitoredService {
   @@index([systemSlug])
   @@index([active])
   @@map("monitored_services")
+}
+
+// ---------------------------------------------------------------------------
+// Prospecção B2B (outreach via WhatsApp)
+// ---------------------------------------------------------------------------
+
+/// Estado da campanha de prospecção. Enum interno estável; o sistema
+/// prospectado NÃO é enum — vive na tabela `prospeccao_sistemas`.
+enum ProspeccaoCampanhaStatus {
+  ATIVA
+  PAUSADA
+  CONCLUIDA
+}
+
+/// Etapa do lead no funil de prospecção.
+enum ProspeccaoLeadStatus {
+  NA_FILA
+  AGENDADO
+  ABORDADO
+  EM_CONVERSA
+  QUENTE_PROPOSTA
+  DESCARTADO
+  BLACKLIST
+}
+
+/// Quem conduz a conversa: IA (SDR automático) ou humano (pausa manual).
+enum ProspeccaoModoAtendimento {
+  IA
+  HUMANO
+}
+
+/// Direção da mensagem no histórico da conversa.
+enum ProspeccaoMensagemDirecao {
+  ENVIADA
+  RECEBIDA
+}
+
+/// Autor da mensagem registrada.
+enum ProspeccaoMensagemAutor {
+  IA
+  HUMANO
+  LEAD
+}
+
+/// Origem pública dos dados de prospecção.
+enum ProspeccaoOrigem {
+  GOOGLE_MAPS
+  RECEITA_FEDERAL
+}
+
+/// Catálogo dinâmico de sistemas vendáveis. Cadastrado pelo painel `/bc-core`
+/// sem deploy: novos sistemas entram como linha nesta tabela.
+model ProspeccaoSistema {
+  id              String               @id @default(cuid())
+  nome            String
+  slug            String               @unique
+  urlSistema      String
+  publicoAlvo     String
+  doresResolvidas String
+  instrucoesSdr   String
+  ativo           Boolean              @default(true)
+  produtoId       String?
+  produto         Product?             @relation(fields: [produtoId], references: [id], onDelete: SetNull)
+  criadoEm        DateTime             @default(now())
+  campanhas       ProspeccaoCampanha[]
+
+  @@index([ativo])
+  @@map("prospeccao_sistemas")
+}
+
+/// Campanha por sistema e segmento geográfico. `onDelete: Restrict` no sistema
+/// preserva o histórico de campanhas já executadas.
+model ProspeccaoCampanha {
+  id           String                   @id @default(cuid())
+  sistemaId    String
+  nome         String
+  nichoBusca   String
+  cidade       String
+  limiteDiario Int                      @default(25)
+  status       ProspeccaoCampanhaStatus @default(ATIVA)
+  criadoEm     DateTime                 @default(now())
+
+  sistema ProspeccaoSistema @relation(fields: [sistemaId], references: [id], onDelete: Restrict)
+  leads   ProspeccaoLead[]
+
+  @@index([sistemaId])
+  @@index([status])
+  @@map("prospeccao_campanhas")
+}
+
+/// Empresa e telefone prospectados. O telefone é único globalmente e deve
+/// estar sempre normalizado em E.164 sem "+", no formato `55DDDNUMERO`
+/// (ex.: `5511999999999`), antes de gravar, comparar ou enviar.
+model ProspeccaoLead {
+  id              String                    @id @default(cuid())
+  campanhaId      String
+  nomeEmpresa     String
+  telefone        String                    @unique
+  endereco        String?
+  temSite         Boolean                   @default(false)
+  siteUrl         String?
+  origem          ProspeccaoOrigem
+  ganchoAbordagem String?
+  status          ProspeccaoLeadStatus      @default(NA_FILA)
+  modoAtendimento ProspeccaoModoAtendimento @default(IA)
+  agendadoPara    DateTime?
+  pausadoAte      DateTime?
+  ultimaInteracao DateTime?
+  criadoEm        DateTime                  @default(now())
+
+  campanha  ProspeccaoCampanha   @relation(fields: [campanhaId], references: [id], onDelete: Restrict)
+  mensagens ProspeccaoMensagem[]
+
+  @@index([campanhaId, status])
+  @@index([status])
+  @@index([status, agendadoPara])
+  @@index([campanhaId, agendadoPara])
+  @@index([modoAtendimento])
+  @@index([ultimaInteracao])
+  @@map("prospeccao_leads")
+}
+
+/// Histórico de mensagens trocadas com o lead. `messageIdExterno` garante
+/// idempotência no webhook de entrada do gateway de WhatsApp.
+model ProspeccaoMensagem {
+  id               String                    @id @default(cuid())
+  leadId           String
+  direcao          ProspeccaoMensagemDirecao
+  autor            ProspeccaoMensagemAutor
+  conteudo         String
+  messageIdExterno String?                   @unique
+  idempotencyKey   String?                   @unique
+  criadoEm         DateTime                  @default(now())
+
+  lead ProspeccaoLead @relation(fields: [leadId], references: [id], onDelete: Restrict)
+
+  @@index([leadId, criadoEm])
+  @@map("prospeccao_mensagens")
+}
+
+/// Bloqueio global de telefones (opt-out, denúncia, número inválido etc.).
+/// Consultado no enfileiramento e imediatamente antes de cada envio.
+model ProspeccaoBlacklist {
+  id       String   @id @default(cuid())
+  telefone String   @unique
+  motivo   String
+  criadoEm DateTime @default(now())
+
+  @@map("prospeccao_blacklist")
 }

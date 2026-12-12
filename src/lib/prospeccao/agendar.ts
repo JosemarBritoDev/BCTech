@@ -2,6 +2,7 @@ import type { PrismaClient } from "@/generated/prisma/client";
 import { requirePrismaClient } from "@/lib/prisma";
 
 import {
+  addBusinessDays,
   getInitialCursor,
   loadHolidays,
   nextBusinessStart,
@@ -18,6 +19,9 @@ import {
 const MAX_AGENDAMENTOS_POR_EXECUCAO = 50;
 const HORIZONTE_DIAS = 7;
 const MAX_DIAS_SEM_VAGA = 60;
+const DIAS_PARA_FOLLOWUP_1 = 2;
+const DIAS_PARA_FOLLOWUP_2 = 3;
+const DIAS_PARA_DESCARTE = 2;
 
 export type AgendarSkips = {
   limiteDiarioZero: number;
@@ -28,6 +32,8 @@ export type AgendarResultado = {
   ok: true;
   campanhasProcessadas: number;
   leadsAgendados: number;
+  followupsAgendados: number;
+  leadsDescartados: number;
   porDia: Record<string, number>;
   jobsPublicados: number;
   jobsFalhos: number;
@@ -81,10 +87,9 @@ async function getContagensPorDia(
 }
 
 /**
- * Distribui leads `NA_FILA` em slots com jitter de 8 a 16 minutos, dentro da
- * janela de dias úteis 08:30–17:30 BRT, respeitando o limite diário de cada
- * campanha e um horizonte de 7 dias. Leads que não couberem permanecem
- * `NA_FILA` para a próxima execução.
+ * Distribui leads `NA_FILA` e follow-ups vencidos (`ABORDADO` sem resposta)
+ * em slots com jitter de 8 a 16 minutos, dentro da janela diária 08:30–19:00
+ * BRT todos os dias, respeitando o limite diário de cada campanha.
  */
 export async function agendarProspeccao(
   now = new Date(),
@@ -113,6 +118,8 @@ export async function agendarProspeccao(
   };
   let cursor = getInitialCursor(now, holidays);
   let total = 0;
+  let followupsAgendados = 0;
+  let leadsDescartados = 0;
 
   for (const campanha of campanhas) {
     if (total >= MAX_AGENDAMENTOS_POR_EXECUCAO) {
@@ -132,7 +139,89 @@ export async function agendarProspeccao(
       inicioDoDia,
       horizonEnd,
     );
-    const leads = await prisma.prospeccaoLead.findMany({
+
+    const abordados = await prisma.prospeccaoLead.findMany({
+      where: {
+        campanhaId: campanha.id,
+        status: "ABORDADO",
+        modoAtendimento: "IA",
+        ultimaInteracao: { not: null },
+        OR: [{ pausadoAte: null }, { pausadoAte: { lte: now } }],
+      },
+      orderBy: { ultimaInteracao: "asc" },
+      select: {
+        id: true,
+        ultimaInteracao: true,
+        mensagens: {
+          select: {
+            direcao: true,
+            idempotencyKey: true,
+          },
+        },
+      },
+      take: MAX_AGENDAMENTOS_POR_EXECUCAO,
+    });
+
+    const candidatosFollowup: string[] = [];
+
+    for (const lead of abordados) {
+      if (!lead.ultimaInteracao) {
+        continue;
+      }
+
+      const jaRespondeu = lead.mensagens.some((m) => m.direcao === "RECEBIDA");
+      if (jaRespondeu) {
+        continue;
+      }
+
+      const keys = new Set(
+        lead.mensagens
+          .map((m) => m.idempotencyKey)
+          .filter((k): k is string => Boolean(k)),
+      );
+
+      const temInitial = keys.has(`initial:${lead.id}`);
+      const temFollowup1 = keys.has(`followup1:${lead.id}`);
+      const temFollowup2 = keys.has(`followup2:${lead.id}`);
+
+      if (temFollowup2) {
+        const prazoDescarte = addBusinessDays(
+          lead.ultimaInteracao,
+          DIAS_PARA_DESCARTE,
+          holidays,
+        );
+
+        if (now >= prazoDescarte) {
+          const descartado = await prisma.prospeccaoLead.updateMany({
+            where: { id: lead.id, status: "ABORDADO" },
+            data: { status: "DESCARTADO", agendadoPara: null },
+          });
+
+          if (descartado.count > 0) {
+            leadsDescartados += 1;
+          }
+        }
+        continue;
+      }
+
+      const diasEspera = temFollowup1
+        ? DIAS_PARA_FOLLOWUP_2
+        : temInitial
+          ? DIAS_PARA_FOLLOWUP_1
+          : DIAS_PARA_FOLLOWUP_1;
+
+      const elegivelEm = addBusinessDays(
+        lead.ultimaInteracao,
+        diasEspera,
+        holidays,
+      );
+
+      if (now >= elegivelEm) {
+        candidatosFollowup.push(lead.id);
+      }
+    }
+
+    const novosLeads = await prisma.prospeccaoLead.findMany({
       where: {
         campanhaId: campanha.id,
         status: "NA_FILA",
@@ -142,11 +231,23 @@ export async function agendarProspeccao(
       take: MAX_AGENDAMENTOS_POR_EXECUCAO,
     });
 
-    for (let index = 0; index < leads.length; index += 1) {
+    const filaUnificada: Array<{
+      id: string;
+      origemStatus: "ABORDADO" | "NA_FILA";
+    }> = [
+      ...candidatosFollowup.map((id) => ({
+        id,
+        origemStatus: "ABORDADO" as const,
+      })),
+      ...novosLeads.map((l) => ({ id: l.id, origemStatus: "NA_FILA" as const })),
+    ];
+
+    for (let index = 0; index < filaUnificada.length; index += 1) {
       if (total >= MAX_AGENDAMENTOS_POR_EXECUCAO) {
         break;
       }
 
+      const item = filaUnificada[index];
       let slot = nextScheduledSlot(cursor, holidays);
       let guard = 0;
 
@@ -160,14 +261,14 @@ export async function agendarProspeccao(
       }
 
       if (slot > horizonEnd) {
-        skips.horizonte += leads.length - index;
+        skips.horizonte += filaUnificada.length - index;
         break;
       }
 
       const updated = await prisma.prospeccaoLead.updateMany({
         where: {
-          id: leads[index].id,
-          status: "NA_FILA",
+          id: item.id,
+          status: item.origemStatus,
         },
         data: {
           status: "AGENDADO",
@@ -180,15 +281,18 @@ export async function agendarProspeccao(
       }
 
       total += 1;
+      if (item.origemStatus === "ABORDADO") {
+        followupsAgendados += 1;
+      }
       cursor = slot;
 
       const key = toSaoPauloDateKey(slot);
       const set = contagens.get(key) ?? new Set<string>();
 
-      set.add(leads[index].id);
+      set.add(item.id);
       contagens.set(key, set);
       porDia.set(key, (porDia.get(key) ?? 0) + 1);
-      jobs.push({ leadId: leads[index].id, notBefore: slot });
+      jobs.push({ leadId: item.id, notBefore: slot });
     }
   }
 
@@ -215,6 +319,8 @@ export async function agendarProspeccao(
     ok: true,
     campanhasProcessadas: campanhas.length,
     leadsAgendados: total,
+    followupsAgendados,
+    leadsDescartados,
     porDia: porDiaOrdenado,
     jobsPublicados,
     jobsFalhos,

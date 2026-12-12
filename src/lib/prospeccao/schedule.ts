@@ -10,7 +10,7 @@ import { randomInt } from "node:crypto";
  */
 export const SAO_PAULO_TIME_ZONE = "America/Sao_Paulo";
 export const BUSINESS_START_MINUTES = 8 * 60 + 30;
-export const BUSINESS_END_MINUTES = 17 * 60 + 30;
+export const BUSINESS_END_MINUTES = 19 * 60;
 export const MIN_JITTER_MINUTES = 8;
 export const MAX_JITTER_MINUTES = 16;
 
@@ -85,16 +85,14 @@ export function toSaoPauloDateKey(instant: Date): string {
   return toDateKeyFromWall(toWallClock(instant));
 }
 
+/**
+ * Considera todos os dias da semana habilitados (incluindo sábado e domingo),
+ * exceto feriados explícitos cadastrados em PROSPECCAO_FERIADOS.
+ */
 export function isBusinessDay(
   wall: Date,
   holidays: Set<string>,
 ): boolean {
-  const dayOfWeek = wall.getUTCDay();
-
-  if (dayOfWeek < 1 || dayOfWeek > 5) {
-    return false;
-  }
-
   return !holidays.has(toDateKeyFromWall(wall));
 }
 
@@ -109,7 +107,7 @@ export function isWithinBusinessWindow(
   }
 
   const start = wallAt(wall, 8, 30);
-  const end = wallAt(wall, 17, 30);
+  const end = wallAt(wall, 19, 0);
 
   return wall >= start && wall <= end;
 }
@@ -146,8 +144,8 @@ function nextBusinessStartWall(
 }
 
 /**
- * Próximo início de janela útil (08:30 BRT) a partir de um instante. Se o
- * instante ainda for antes das 08:30 de um dia útil, devolve o mesmo dia.
+ * Próximo início de janela diária (08:30 BRT) a partir de um instante. Se o
+ * instante ainda for antes das 08:30 de um dia habilitado, devolve o mesmo dia.
  */
 export function nextBusinessStart(
   from: Date,
@@ -157,8 +155,8 @@ export function nextBusinessStart(
 }
 
 /**
- * Cursor inicial da agenda: agora, se estiver dentro da janela; 08:30 do dia
- * útil corrente se ainda for cedo; ou 08:30 do próximo dia útil.
+ * Cursor inicial da agenda: agora, se estiver dentro da janela (08:30–19:00);
+ * 08:30 do dia corrente se ainda for cedo; ou 08:30 do próximo dia habilitado.
  */
 export function getInitialCursor(
   now: Date,
@@ -168,7 +166,7 @@ export function getInitialCursor(
 
   if (isBusinessDay(wall, holidays)) {
     const start = wallAt(wall, 8, 30);
-    const end = wallAt(wall, 17, 30);
+    const end = wallAt(wall, 19, 0);
 
     if (wall >= start && wall <= end) {
       return now;
@@ -203,9 +201,9 @@ function resolveJitter(jitter: JitterProvider): number {
 }
 
 /**
- * Próximo slot após `cursor`, com jitter de 8 a 16 minutos. Se o slot cair
- * fora da janela útil (fim de semana, feriado, antes das 08:30 ou depois das
- * 17:30), ele é movido para 08:30 do próximo dia útil + novo jitter.
+ * Próximo slot após `cursor`, com jitter de 8 a 16 minutos dentro da janela
+ * 08:30–19:00 BRT todos os dias. Se ultrapassar 19:00 ou cair em feriado,
+ * vai para 08:30 do próximo dia habilitado + novo jitter.
  */
 export function nextScheduledSlot(
   cursor: Date,
@@ -216,7 +214,7 @@ export function nextScheduledSlot(
   let candidate = addMinutes(cursorWall, resolveJitter(jitter));
 
   const dayStart = wallAt(candidate, 8, 30);
-  const dayEnd = wallAt(candidate, 17, 30);
+  const dayEnd = wallAt(candidate, 19, 0);
 
   if (!isBusinessDay(candidate, holidays) || candidate > dayEnd) {
     candidate = addMinutes(
@@ -244,4 +242,25 @@ export function planNextSlotAfter(
     pausadoAte && pausadoAte.getTime() > now.getTime() ? pausadoAte : now;
 
   return nextScheduledSlot(getInitialCursor(base, holidays), holidays, jitter);
+}
+
+/**
+ * Soma `days` dias habilitados a um instante.
+ */
+export function addBusinessDays(
+  from: Date,
+  days: number,
+  holidays: Set<string> = loadHolidays(),
+): Date {
+  let wall = toWallClock(from);
+  let remaining = Math.max(0, Math.floor(days));
+
+  while (remaining > 0) {
+    wall = addDays(wall, 1);
+    if (isBusinessDay(wall, holidays)) {
+      remaining -= 1;
+    }
+  }
+
+  return fromWallClock(wall);
 }

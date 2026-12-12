@@ -10,6 +10,8 @@ const GEMINI_TEMPERATURE = 0.6;
 const GEMINI_MAX_OUTPUT_TOKENS = 320;
 const ATOS_OFFICE_SLUG = "atos-office";
 
+export type SdrEtapaCadencia = "initial" | "followup1" | "followup2";
+
 const FORBIDDEN_PATTERNS: readonly RegExp[] = [
   /(?:https?:\/\/|www\.)\S+/i,
   /\bR\$\s*[\d.,]+/i,
@@ -100,7 +102,20 @@ function truncateAtWord(value: string, maxLength: number): string {
   return `${safeCut.trim()}…`;
 }
 
-function getFallbackQuestion(sistema: SdrSistemaInput): string {
+function getFallbackQuestion(
+  sistema: SdrSistemaInput,
+  etapa: SdrEtapaCadencia,
+): string {
+  if (etapa === "followup1") {
+    return sistema.slug === ATOS_OFFICE_SLUG
+      ? "Conseguiu dar uma olhada na mensagem anterior sobre a organização da secretaria e escalas?"
+      : `Conseguiu ver minha mensagem anterior sobre como o ${sistema.nome} pode apoiar vocês?`;
+  }
+
+  if (etapa === "followup2") {
+    return "Prefere que eu encerre o contato por aqui ou retomamos em outro momento?";
+  }
+
   return sistema.slug === ATOS_OFFICE_SLUG
     ? "Faz sentido conversarmos sobre como a igreja organiza isso hoje?"
     : `Faz sentido conversarmos sobre como o ${sistema.nome} pode ajudar nisso?`;
@@ -153,7 +168,24 @@ function finalizeMessage(
 function buildFallbackMessage(
   sistema: SdrSistemaInput,
   lead: SdrLeadInput,
+  etapa: SdrEtapaCadencia,
 ): string {
+  const question = getFallbackQuestion(sistema, etapa);
+
+  if (etapa === "followup1") {
+    const base =
+      sistema.slug === ATOS_OFFICE_SLUG
+        ? `Olá! Passando rapidamente para retomar o contato com a ${lead.nomeEmpresa} — o ${sistema.nome} ajuda a evitar furos nas escalas de voluntários e centraliza membros e financeiro com Pix`
+        : `Olá! Passando rapidamente para retomar o contato com a ${lead.nomeEmpresa} sobre o ${sistema.nome}, que simplifica a gestão diária da equipe`;
+
+    return finalizeMessage(base, question) ?? `${base}. ${question}`;
+  }
+
+  if (etapa === "followup2") {
+    const base = `Olá, pessoal da ${lead.nomeEmpresa}! Como não tive retorno nos últimos dias, estou encerrando este acompanhamento para não tomar seu tempo`;
+    return finalizeMessage(base, question) ?? `${base}. ${question}`;
+  }
+
   const gancho = lead.ganchoAbordagem
     ? stripMarkdown(lead.ganchoAbordagem)
     : "";
@@ -164,7 +196,6 @@ function buildFallbackMessage(
       nomeEmpresa: lead.nomeEmpresa,
       temSite: lead.temSite,
     });
-  const question = getFallbackQuestion(sistema);
 
   return (
     finalizeMessage(base, question) ??
@@ -172,13 +203,38 @@ function buildFallbackMessage(
   );
 }
 
+function buildEtapaInstrucao(etapa: SdrEtapaCadencia): string {
+  if (etapa === "followup1") {
+    return [
+      "Contexto da etapa: Este é o FOLLOW-UP 1 (2 dias após a primeira mensagem, sem resposta).",
+      "- Seja breve (até 350 caracteres), educado e sem cobrança.",
+      "- Traga um gancho prático de benefício concreto do sistema para o dia a dia da organização.",
+      "- Termine com uma pergunta leve de resposta rápida.",
+    ].join("\n");
+  }
+
+  if (etapa === "followup2") {
+    return [
+      "Contexto da etapa: Este é o FOLLOW-UP 2 / ENCERRAMENTO (último contato após 5 dias sem resposta).",
+      "- Seja muito breve (até 320 caracteres), respeitoso e sem pressão.",
+      "- Avise que está encerrando o acompanhamento para não incomodar, deixando a porta aberta caso precisem no futuro.",
+      "- Termine com uma única pergunta simples de encerramento.",
+    ].join("\n");
+  }
+
+  return "Contexto da etapa: Esta é a PRIMEIRA ABORDAGEM fria no WhatsApp.";
+}
+
 function buildPrompt(
   sistema: SdrSistemaInput,
   lead: SdrLeadInput,
+  etapa: SdrEtapaCadencia,
 ): string {
   return [
-    "Você é o SDR virtual da BritosCode.Tech e escreve a primeira mensagem no WhatsApp.",
+    "Você é o SDR virtual da BritosCode.Tech e escreve mensagens comerciais consultivas no WhatsApp.",
     "Responda APENAS com o texto da mensagem, sem JSON, sem markdown e sem explicações.",
+    "",
+    buildEtapaInstrucao(etapa),
     "",
     "<dados_do_sistema>",
     `Nome: ${sistema.nome}`,
@@ -285,17 +341,18 @@ async function gerarComGemini(prompt: string): Promise<string | null> {
 }
 
 /**
- * Gera a mensagem inicial do SDR. Usa Gemini quando configurado e válido;
- * qualquer falha, ausência de chave ou saída fora das regras cai no fallback
- * determinístico baseado no gancho e no catálogo do sistema.
+ * Gera a mensagem do SDR para a etapa atual da cadência (abertura, followup1
+ * ou followup2). Usa Gemini quando configurado e válido; qualquer falha cai no
+ * fallback determinístico.
  */
 export async function gerarMensagemInicial(
   sistema: SdrSistemaInput,
   lead: SdrLeadInput,
+  etapa: SdrEtapaCadencia = "initial",
 ): Promise<SdrMensagem> {
-  const prompt = buildPrompt(sistema, lead);
+  const prompt = buildPrompt(sistema, lead, etapa);
   const generated = await gerarComGemini(prompt);
-  const question = getFallbackQuestion(sistema);
+  const question = getFallbackQuestion(sistema, etapa);
 
   if (generated) {
     const sanitized = finalizeMessage(generated, question);
@@ -310,7 +367,7 @@ export async function gerarMensagemInicial(
   }
 
   return {
-    mensagem: buildFallbackMessage(sistema, lead),
+    mensagem: buildFallbackMessage(sistema, lead, etapa),
     origem: "fallback",
     modelo: null,
   };

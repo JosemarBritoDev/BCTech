@@ -11,6 +11,7 @@ import {
 } from "./schedule";
 import {
   gerarMensagemInicial,
+  type SdrEtapaCadencia,
   type SdrLeadInput,
   type SdrSistemaInput,
 } from "./sdr";
@@ -151,6 +152,47 @@ function montarLead(lead: LeadComRelacoes): SdrLeadInput {
   };
 }
 
+async function resolverEtapaCadencia(
+  prisma: PrismaClient,
+  leadId: string,
+): Promise<{
+  etapa: SdrEtapaCadencia | null;
+  ultimaCriadaEm: Date | null;
+  jaRespondeu: boolean;
+}> {
+  const mensagens = await prisma.prospeccaoMensagem.findMany({
+    where: { leadId },
+    orderBy: { criadoEm: "desc" },
+    select: {
+      direcao: true,
+      idempotencyKey: true,
+      criadoEm: true,
+    },
+  });
+
+  const jaRespondeu = mensagens.some((m) => m.direcao === "RECEBIDA");
+  const ultimaCriadaEm = mensagens[0]?.criadoEm ?? null;
+  const keys = new Set(
+    mensagens
+      .map((m) => m.idempotencyKey)
+      .filter((k): k is string => Boolean(k)),
+  );
+
+  if (!keys.has(`initial:${leadId}`)) {
+    return { etapa: "initial", ultimaCriadaEm, jaRespondeu };
+  }
+
+  if (!keys.has(`followup1:${leadId}`)) {
+    return { etapa: "followup1", ultimaCriadaEm, jaRespondeu };
+  }
+
+  if (!keys.has(`followup2:${leadId}`)) {
+    return { etapa: "followup2", ultimaCriadaEm, jaRespondeu };
+  }
+
+  return { etapa: null, ultimaCriadaEm, jaRespondeu };
+}
+
 async function processarLead(
   prisma: PrismaClient,
   lead: LeadComRelacoes,
@@ -173,7 +215,6 @@ async function processarLead(
     return "campanhaInativa";
   }
 
-  // Modo humano: a IA não envia; o lead permanece agendado para revisão.
   if (lead.modoAtendimento !== "IA") {
     return "pausa";
   }
@@ -217,31 +258,44 @@ async function processarLead(
     return "blacklist";
   }
 
-  const mensagemExistente = await prisma.prospeccaoMensagem.findUnique({
-    where: { idempotencyKey: `initial:${lead.id}` },
-    select: { id: true, criadoEm: true },
-  });
+  const { etapa, ultimaCriadaEm, jaRespondeu } = await resolverEtapaCadencia(
+    prisma,
+    lead.id,
+  );
 
-  if (mensagemExistente) {
+  if (jaRespondeu) {
     await prisma.prospeccaoLead.updateMany({
       where: { id: lead.id, status: "AGENDADO" },
       data: {
-        status: "ABORDADO",
-        ultimaInteracao: mensagemExistente.criadoEm,
+        status: "EM_CONVERSA",
+        agendadoPara: null,
       },
     });
 
     return "jaEnviado";
   }
 
+  if (!etapa) {
+    await prisma.prospeccaoLead.updateMany({
+      where: { id: lead.id, status: "AGENDADO" },
+      data: {
+        status: "ABORDADO",
+        agendadoPara: null,
+        ...(ultimaCriadaEm ? { ultimaInteracao: ultimaCriadaEm } : {}),
+      },
+    });
+
+    return "jaEnviado";
+  }
+
+  const idempotencyKey = `${etapa}:${lead.id}`;
   const mensagemGerada = await gerarMensagemInicial(
     montarSistema(lead),
     montarLead(lead),
+    etapa,
   );
 
   if (dryRun) {
-    // Prévia: exercita geração, blacklist, janela e idempotência, mas não
-    // persiste mensagem, não chama o gateway e não marca o lead como abordado.
     await prisma.prospeccaoLead.update({
       where: { id: lead.id },
       data: {
@@ -261,7 +315,7 @@ async function processarLead(
         direcao: "ENVIADA",
         autor: "IA",
         conteudo: mensagemGerada.mensagem,
-        idempotencyKey: `initial:${lead.id}`,
+        idempotencyKey,
       },
       select: { id: true },
     });
@@ -316,6 +370,7 @@ async function processarLead(
     where: { id: lead.id },
     data: {
       status: "ABORDADO",
+      agendadoPara: null,
       ultimaInteracao: new Date(),
     },
   });
@@ -324,10 +379,8 @@ async function processarLead(
 }
 
 /**
- * Dispara a mensagem inicial de um lead (modo QStash) ou de até 5 leads
- * agendados vencidos (modo Cron). Revalida campanha, janela, pausa, blacklist e
- * idempotência antes de qualquer envio. Com `PROSPECCAO_DRY_RUN=true`, gera a
- * mensagem, reagenda o lead e não envia nem grava histórico.
+ * Dispara a mensagem da etapa atual da cadência (abertura, followup1 ou
+ * followup2) para um lead (modo QStash) ou até 5 leads agendados vencidos (modo Cron).
  */
 export async function dispararProspeccao(options: {
   leadId?: string;

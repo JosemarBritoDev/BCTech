@@ -9,10 +9,8 @@ import { fetchWithTimeout } from "@/lib/prospeccao/http";
  * públicos do QR Code.
  */
 
-const DEFAULT_STATUS_PATH = "/status";
-const DEFAULT_QR_PATH = "/qrcode";
-const STATUS_TIMEOUT_MS = 4_000;
-const QR_TIMEOUT_MS = 8_000;
+const STATUS_TIMEOUT_MS = 10_000;
+const QR_TIMEOUT_MS = 12_000;
 
 export type GatewayEstado = "ONLINE" | "OFFLINE" | "NAO_CONFIGURADO";
 
@@ -36,7 +34,15 @@ function gatewayToken(): string | null {
   return process.env.WHATSAPP_GATEWAY_TOKEN?.trim() || null;
 }
 
-function buildEndpoint(base: string, rawPath: string | undefined, fallback: string) {
+function gatewayInstanceName(): string {
+  return process.env.WHATSAPP_INSTANCE_NAME?.trim() || "bctech-prospeccao";
+}
+
+function buildEndpoint(
+  base: string,
+  rawPath: string | undefined,
+  fallback: string,
+) {
   const path = rawPath?.trim() || fallback;
   const normalized = path.startsWith("/") ? path : `/${path}`;
 
@@ -44,11 +50,17 @@ function buildEndpoint(base: string, rawPath: string | undefined, fallback: stri
 }
 
 function statusPath() {
-  return process.env.WHATSAPP_GATEWAY_STATUS_PATH;
+  return (
+    process.env.WHATSAPP_GATEWAY_STATUS_PATH?.trim() ||
+    `/instance/connectionState/${gatewayInstanceName()}`
+  );
 }
 
 function qrPath() {
-  return process.env.WHATSAPP_GATEWAY_QR_PATH;
+  return (
+    process.env.WHATSAPP_GATEWAY_QR_PATH?.trim() ||
+    `/instance/connect/${gatewayInstanceName()}`
+  );
 }
 
 function headers(extra: Record<string, string> = {}) {
@@ -56,7 +68,7 @@ function headers(extra: Record<string, string> = {}) {
 
   return {
     ...extra,
-    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    ...(token ? { apikey: token } : {}),
   };
 }
 
@@ -164,7 +176,11 @@ export async function consultarGateway(): Promise<GatewayStatus> {
 
   try {
     const response = await fetchWithTimeout(
-      buildEndpoint(base, statusPath(), DEFAULT_STATUS_PATH),
+      buildEndpoint(
+        base,
+        statusPath(),
+        `/instance/connectionState/${gatewayInstanceName()}`,
+      ),
       {
         method: "GET",
         headers: headers({ Accept: "application/json" }),
@@ -297,7 +313,11 @@ export async function obterQrCodeGateway(): Promise<QrCodeResultado> {
 
   try {
     const response = await fetchWithTimeout(
-      buildEndpoint(base, qrPath(), DEFAULT_QR_PATH),
+      buildEndpoint(
+        base,
+        qrPath(),
+        `/instance/connect/${gatewayInstanceName()}`,
+      ),
       {
         method: "GET",
         headers: headers({ Accept: "application/json" }),

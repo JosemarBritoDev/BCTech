@@ -1,8 +1,7 @@
 import { ProspeccaoError } from "./errors";
 import { fetchWithTimeout, isAbortError } from "./http";
 
-const GATEWAY_SEND_TIMEOUT_MS = 10_000;
-const DEFAULT_SEND_PATH = "/send-text";
+const GATEWAY_SEND_TIMEOUT_MS = 12_000;
 
 export type WhatsAppSendInput = {
   phone: string;
@@ -28,8 +27,11 @@ function buildSendEndpoint(): string {
     );
   }
 
+  const instanceName =
+    process.env.WHATSAPP_INSTANCE_NAME?.trim() || "bctech-prospeccao";
   const sendPath =
-    process.env.WHATSAPP_GATEWAY_SEND_PATH?.trim() || DEFAULT_SEND_PATH;
+    process.env.WHATSAPP_GATEWAY_SEND_PATH?.trim() ||
+    `/message/sendText/${instanceName}`;
   const normalizedPath = sendPath.startsWith("/") ? sendPath : `/${sendPath}`;
 
   return `${baseUrl.replace(/\/+$/, "")}${normalizedPath}`;
@@ -41,7 +43,11 @@ function extractMessageId(json: unknown): string | null {
   }
 
   const payload = json as Record<string, unknown>;
-  const messageId = payload.messageId ?? payload.id;
+  const key =
+    payload.key && typeof payload.key === "object"
+      ? (payload.key as Record<string, unknown>)
+      : null;
+  const messageId = key?.id ?? payload.messageId ?? payload.id;
 
   return typeof messageId === "string" && messageId.trim()
     ? messageId.trim()
@@ -75,11 +81,11 @@ export async function sendWhatsAppText(
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          ...(token ? { apikey: token } : {}),
         },
         body: JSON.stringify({
-          phone: input.phone,
-          message: input.message,
+          number: input.phone,
+          text: input.message,
         }),
       },
       GATEWAY_SEND_TIMEOUT_MS,

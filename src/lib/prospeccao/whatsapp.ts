@@ -2,9 +2,8 @@ import { ProspeccaoError } from "./errors";
 import { fetchWithTimeout, isAbortError } from "./http";
 import { whatsappCheckResponseSchema } from "./schemas";
 
-const GATEWAY_CHECK_TIMEOUT_MS = 8_000;
+const GATEWAY_CHECK_TIMEOUT_MS = 10_000;
 const GATEWAY_CHECK_CONCURRENCY = 3;
-const DEFAULT_CHECK_PATH = "/check-number";
 
 export function isWhatsAppGatewayConfigured(): boolean {
   return Boolean(process.env.WHATSAPP_GATEWAY_URL?.trim());
@@ -21,8 +20,11 @@ function buildCheckEndpoint(): string {
     );
   }
 
+  const instanceName =
+    process.env.WHATSAPP_INSTANCE_NAME?.trim() || "bctech-prospeccao";
   const checkPath =
-    process.env.WHATSAPP_GATEWAY_CHECK_PATH?.trim() || DEFAULT_CHECK_PATH;
+    process.env.WHATSAPP_GATEWAY_CHECK_PATH?.trim() ||
+    `/chat/whatsappNumbers/${instanceName}`;
   const normalizedPath = checkPath.startsWith("/")
     ? checkPath
     : `/${checkPath}`;
@@ -44,9 +46,9 @@ async function verificarNumero(
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          ...(token ? { apikey: token } : {}),
         },
-        body: JSON.stringify({ phone: telefone }),
+        body: JSON.stringify({ numbers: [telefone] }),
       },
       GATEWAY_CHECK_TIMEOUT_MS,
     );
@@ -86,7 +88,8 @@ async function verificarNumero(
     );
   }
 
-  const parsed = whatsappCheckResponseSchema.safeParse(json);
+  const candidate = Array.isArray(json) ? json[0] : json;
+  const parsed = whatsappCheckResponseSchema.safeParse(candidate);
 
   if (!parsed.success) {
     throw new ProspeccaoError(

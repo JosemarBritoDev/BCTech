@@ -37,6 +37,10 @@ export type ProspeccaoCampanhaActionState = {
   sistemaId?: string;
 };
 
+export type ExcluirCampanhaActionState =
+  | { ok: true }
+  | { ok: false; error: string | null };
+
 const PROSPECCAO_PATH = "/bc-core/prospeccao";
 
 function isUniqueConstraintError(error: unknown): boolean {
@@ -373,6 +377,10 @@ const campanhaUpdateSchema = z.object({
   status: z.enum(["ATIVA", "PAUSADA", "CONCLUIDA"]),
 });
 
+const campanhaDeleteSchema = z.object({
+  id: z.string().trim().min(1, "Campanha inválida.").max(64, "Campanha inválida."),
+});
+
 export async function atualizarCampanhaAction(
   _previousState: ProspeccaoSistemaActionState,
   formData: FormData,
@@ -413,25 +421,68 @@ export async function atualizarCampanhaAction(
   }
 }
 
-export async function excluirCampanhaAction(formData: FormData): Promise<void> {
+export async function excluirCampanhaAction(
+  _previousState: ExcluirCampanhaActionState,
+  formData: FormData,
+): Promise<ExcluirCampanhaActionState> {
   await requireAdmin();
 
-  const id = String(formData.get("id") ?? "").trim();
+  const parsed = campanhaDeleteSchema.safeParse(formDataToObject(formData));
 
-  if (!id) {
-    return;
+  if (!parsed.success) {
+    return { ok: false, error: firstValidationError(parsed.error) };
   }
 
   try {
     const prisma = requirePrismaClient();
 
-    await prisma.prospeccaoCampanha.delete({
-      where: { id },
+    const excluida = await prisma.$transaction(async (tx) => {
+      const campanha = await tx.prospeccaoCampanha.findUnique({
+        where: { id: parsed.data.id },
+        select: { id: true },
+      });
+
+      if (!campanha) {
+        return false;
+      }
+
+      const leads = await tx.prospeccaoLead.findMany({
+        where: { campanhaId: campanha.id },
+        select: { id: true },
+      });
+
+      await tx.prospeccaoMensagem.deleteMany({
+        where: { leadId: { in: leads.map((lead) => lead.id) } },
+      });
+
+      await tx.prospeccaoLead.deleteMany({
+        where: { campanhaId: campanha.id },
+      });
+
+      await tx.prospeccaoCampanha.delete({
+        where: { id: campanha.id },
+      });
+
+      return true;
     });
 
+    if (!excluida) {
+      return {
+        ok: false,
+        error: "Campanha não encontrada. Atualize a página e tente novamente.",
+      };
+    }
+
     revalidateProspeccao();
+
+    return { ok: true };
   } catch (error) {
     logServerError("[prospeccao] Falha ao excluir campanha:", error);
+
+    return {
+      ok: false,
+      error: "Não foi possível excluir a campanha agora. Tente novamente.",
+    };
   }
 }
 

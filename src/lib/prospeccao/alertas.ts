@@ -9,10 +9,9 @@ const LIMITE_RESUMO = 300;
 export type AlertaGestorInput = {
   telefoneLead: string;
   nomeEmpresa: string;
+  nomeCampanha: string;
   cidade: string;
-  nomeSistema: string;
   resumo: string;
-  titulo?: string;
 };
 
 export function sanitizarResumoAlerta(value: string): string {
@@ -37,12 +36,12 @@ function valorOuPadrao(value: string | null | undefined, padrao: string): string
  */
 export function montarMensagemAlerta(input: AlertaGestorInput): string {
   const telefone = normalizePhone(input.telefoneLead);
-  const titulo = input.titulo?.replace(/\s+/g, " ").trim();
   const linhas = [
-    titulo || "🔔 Lead quente na prospecção",
+    "*BCTech_Leads*",
     "",
     `Empresa: ${valorOuPadrao(input.nomeEmpresa, "não informada")}`,
-    `Sistema: ${valorOuPadrao(input.nomeSistema, "não informado")}`,
+    `Telefone: ${telefone || "não informado"}`,
+    `Campanha: ${valorOuPadrao(input.nomeCampanha, "não informada")}`,
     `Cidade: ${valorOuPadrao(input.cidade, "não informada")}`,
     `Resumo: ${sanitizarResumoAlerta(input.resumo) || "sem resumo"}`,
   ];

@@ -7,6 +7,7 @@ import { Megaphone, Pencil, Trash2 } from "lucide-react";
 import {
   atualizarCampanhaAction,
   excluirCampanhaAction,
+  type ExcluirCampanhaActionState,
   type ProspeccaoSistemaActionState,
 } from "./actions";
 import { Modal } from "./modal";
@@ -31,6 +32,10 @@ type CampaignsBarProps = {
 };
 
 const INITIAL_STATE: ProspeccaoSistemaActionState = { error: null };
+const INITIAL_DELETE_STATE: ExcluirCampanhaActionState = {
+  ok: false,
+  error: null,
+};
 
 const STATUS_BADGE: Record<
   CampanhaPainel["status"],
@@ -63,6 +68,10 @@ export function CampaignsBar({
     atualizarCampanhaAction,
     INITIAL_STATE,
   );
+  const [deleteState, deleteFormAction, isDeleting] = useActionState(
+    excluirCampanhaAction,
+    INITIAL_DELETE_STATE,
+  );
 
   const visiveis = sistemaAtualId
     ? campanhas.filter((c) => c.sistema.id === sistemaAtualId)
@@ -74,6 +83,12 @@ export function CampaignsBar({
       router.refresh();
     }
   }, [state.ok, router]);
+
+  useEffect(() => {
+    if (deleteState.ok) {
+      router.refresh();
+    }
+  }, [deleteState, router]);
 
   return (
     <section className="space-y-3 rounded-2xl border border-zinc-800/90 bg-zinc-900/50 p-5">
@@ -96,6 +111,15 @@ export function CampaignsBar({
           {visiveis.length} campanha{visiveis.length === 1 ? "" : "s"}
         </span>
       </div>
+
+      {"error" in deleteState && deleteState.error ? (
+        <p
+          role="alert"
+          className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-200"
+        >
+          {deleteState.error}
+        </p>
+      ) : null}
 
       {visiveis.length === 0 ? (
         <p className="rounded-xl border border-dashed border-zinc-800 p-4 text-xs text-zinc-400">
@@ -151,11 +175,11 @@ export function CampaignsBar({
                   </button>
 
                   <form
-                    action={excluirCampanhaAction}
+                    action={deleteFormAction}
                     onSubmit={(event) => {
                       if (
                         !window.confirm(
-                          `Excluir a campanha "${campanha.nome}"? Leads vinculados também podem ser removidos.`,
+                          `Excluir permanentemente a campanha "${campanha.nome}"? Todos os leads vinculados e o histórico de mensagens também serão excluídos. Esta ação não pode ser desfeita.`,
                         )
                       ) {
                         event.preventDefault();
@@ -165,10 +189,11 @@ export function CampaignsBar({
                     <input type="hidden" name="id" value={campanha.id} />
                     <button
                       type="submit"
+                      disabled={isDeleting}
                       className="inline-flex items-center gap-1.5 text-xs font-medium text-rose-400 transition-colors hover:text-rose-300"
                     >
                       <Trash2 className="size-3.5" aria-hidden="true" />
-                      Excluir
+                      {isDeleting ? "Excluindo..." : "Excluir"}
                     </button>
                   </form>
                 </div>

@@ -419,16 +419,6 @@ async function processarMensagemRecebida(
       },
     });
 
-    await notificarGestor({
-      telefoneLead: lead.telefone,
-      nomeEmpresa: lead.nomeEmpresa,
-      cidade: campanha.cidade,
-      nomeSistema: sistema.nome,
-      resumo:
-        "Limite diário de mensagens da IA atingido; a conversa foi pausada para atendimento humano.",
-      titulo: "⚠️ Limite diário da IA atingido",
-    });
-
     return { acao: "manual" };
   }
 
@@ -522,16 +512,32 @@ async function processarMensagemRecebida(
       return { acao: "duplicado" };
     }
 
-    await prisma.prospeccaoLead.update({
-      where: { id: lead.id },
-      data: {
-        status: "QUENTE_PROPOSTA",
-        modoAtendimento: "HUMANO",
-        pausadoAte: null,
-        agendadoPara: null,
-        ultimaInteracao: agora,
-      },
-    });
+    let transicao;
+
+    try {
+      transicao = await prisma.prospeccaoLead.updateMany({
+        where: {
+          id: lead.id,
+          modoAtendimento: "IA",
+          status: { notIn: ["QUENTE_PROPOSTA", "DESCARTADO", "BLACKLIST"] },
+        },
+        data: {
+          status: "QUENTE_PROPOSTA",
+          modoAtendimento: "HUMANO",
+          pausadoAte: null,
+          agendadoPara: null,
+          ultimaInteracao: agora,
+        },
+      });
+    } catch (error) {
+      await removerClaimResposta(prisma, claim.id);
+      throw error;
+    }
+
+    if (transicao.count === 0) {
+      await removerClaimResposta(prisma, claim.id);
+      return { acao: "ignorado" };
+    }
 
     try {
       const envio = await sendWhatsAppText({
@@ -552,8 +558,8 @@ async function processarMensagemRecebida(
     await notificarGestor({
       telefoneLead: lead.telefone,
       nomeEmpresa: lead.nomeEmpresa,
+      nomeCampanha: campanha.nome,
       cidade: campanha.cidade,
-      nomeSistema: sistema.nome,
       resumo: gerada.resumo || texto,
     });
 

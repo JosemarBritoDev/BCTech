@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { z } from "zod";
 
 import { Prisma } from "@/generated/prisma/client";
 import {
@@ -247,7 +248,6 @@ export async function atualizarSistemaAction(
       }
     }
 
-    // O slug do sistema é imutável na edição: preserva URLs e referências.
     await prisma.$transaction(async (tx) => {
       let produtoId = produtoExistenteId;
 
@@ -357,6 +357,81 @@ export async function criarCampanhaAction(
     return {
       error: "Não foi possível criar a campanha agora. Tente novamente em instantes.",
     };
+  }
+}
+
+const campanhaUpdateSchema = z.object({
+  id: z.string().trim().min(1, "Campanha inválida."),
+  nome: z.string().trim().min(2, "Informe o nome da campanha."),
+  nichoBusca: z.string().trim().min(2, "Informe o nicho de busca."),
+  cidade: z.string().trim().min(2, "Informe a cidade."),
+  limiteDiario: z.coerce
+    .number()
+    .int()
+    .min(1, "Limite mínimo é 1 envio/dia.")
+    .max(200, "Limite máximo é 200 envios/dia."),
+  status: z.enum(["ATIVA", "PAUSADA", "CONCLUIDA"]),
+});
+
+export async function atualizarCampanhaAction(
+  _previousState: ProspeccaoSistemaActionState,
+  formData: FormData,
+): Promise<ProspeccaoSistemaActionState> {
+  await requireAdmin();
+
+  const parsed = campanhaUpdateSchema.safeParse(formDataToObject(formData));
+
+  if (!parsed.success) {
+    return { error: firstValidationError(parsed.error) };
+  }
+
+  const input = parsed.data;
+
+  try {
+    const prisma = requirePrismaClient();
+
+    await prisma.prospeccaoCampanha.update({
+      where: { id: input.id },
+      data: {
+        nome: input.nome,
+        nichoBusca: input.nichoBusca,
+        cidade: input.cidade,
+        limiteDiario: input.limiteDiario,
+        status: input.status,
+      },
+    });
+
+    revalidateProspeccao();
+
+    return { error: null, ok: true };
+  } catch (error) {
+    logServerError("[prospeccao] Falha ao atualizar campanha:", error);
+
+    return {
+      error: "Não foi possível atualizar a campanha agora.",
+    };
+  }
+}
+
+export async function excluirCampanhaAction(formData: FormData): Promise<void> {
+  await requireAdmin();
+
+  const id = String(formData.get("id") ?? "").trim();
+
+  if (!id) {
+    return;
+  }
+
+  try {
+    const prisma = requirePrismaClient();
+
+    await prisma.prospeccaoCampanha.delete({
+      where: { id },
+    });
+
+    revalidateProspeccao();
+  } catch (error) {
+    logServerError("[prospeccao] Falha ao excluir campanha:", error);
   }
 }
 

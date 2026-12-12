@@ -18,6 +18,7 @@ import { requirePrismaClient } from "@/lib/prisma";
 import { intervaloDoDiaSaoPaulo } from "@/lib/prospeccao/painel-data";
 import { logServerError } from "@/lib/security/log";
 import { CampaignModal } from "./campaign-modal";
+import { CampaignsBar } from "./campaigns-bar";
 import { GatewayHeader } from "./gateway-header";
 import { LeadDrawer, type LeadDrawerData } from "./lead-drawer";
 import { LeadFunnel, type ProspeccaoLeadListItem } from "./lead-funnel";
@@ -84,8 +85,11 @@ export default async function ProspeccaoPage({
           select: {
             id: true,
             nome: true,
+            nichoBusca: true,
+            cidade: true,
             status: true,
             limiteDiario: true,
+            _count: { select: { leads: true } },
             sistema: {
               select: { id: true, nome: true, slug: true, ativo: true },
             },
@@ -307,6 +311,23 @@ export default async function ProspeccaoPage({
           produtos={produtos}
           sistemaAtualId={sistemaAtual?.id ?? null}
           statusAtual={statusAtual}
+        />
+
+        <CampaignsBar
+          campanhas={campanhas.map((campanha) => ({
+            id: campanha.id,
+            nome: campanha.nome,
+            nichoBusca: campanha.nichoBusca,
+            cidade: campanha.cidade,
+            limiteDiario: campanha.limiteDiario,
+            status: campanha.status,
+            leadsCount: campanha._count.leads,
+            sistema: {
+              id: campanha.sistema.id,
+              nome: campanha.sistema.nome,
+            },
+          }))}
+          sistemaAtualId={sistemaAtual?.id ?? null}
         />
 
         <LeadFunnel

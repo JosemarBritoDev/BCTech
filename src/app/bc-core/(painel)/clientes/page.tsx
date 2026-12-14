@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 
 import { AdminFlash } from "@/components/admin/admin-flash";
-import { ConfirmSubmitButton } from "@/components/admin/confirm-submit-button";
+import { ConfirmDialogButton } from "@/components/admin/confirm-dialog-button";
 import { AdminDataError } from "@/components/admin/data-error";
 import { EmptyState } from "@/components/admin/empty-state";
 import { PageHeader } from "@/components/admin/page-header";
@@ -248,27 +248,31 @@ export default async function AdminClientsPage({
                             <Pencil className="size-4" aria-hidden="true" />
                           </Link>
 
-                          <form action={setClientArchivedAction}>
+                          <form id={`form-arquivar-cliente-lista-${client.id}`} action={setClientArchivedAction}>
                             <input type="hidden" name="id" value={client.id} />
                             <input
                               type="hidden"
                               name="nextArchived"
                               value={String(!client.archived)}
                             />
-                            <ConfirmSubmitButton
-                              message={
-                                client.archived
-                                  ? `Restaurar o cliente ${client.name}?`
-                                  : `Arquivar o cliente ${client.name}? As assinaturas e tickets continuam preservados.`
-                              }
-                              ariaLabel={
-                                client.archived
-                                  ? `Restaurar ${client.name}`
-                                  : `Arquivar ${client.name}`
-                              }
-                              className="grid size-8 place-items-center rounded-lg border border-zinc-800 text-zinc-400 transition-colors hover:border-amber-500/40 hover:text-amber-700 dark:hover:text-amber-300"
-                            >
-                              {client.archived ? (
+                          </form>
+                          <ConfirmDialogButton
+                            formId={`form-arquivar-cliente-lista-${client.id}`}
+                            title={client.archived ? "Restaurar cliente" : "Arquivar cliente"}
+                            message={
+                              client.archived
+                                ? `Tem certeza que deseja restaurar o cliente ${client.name}?`
+                                : `Tem certeza que deseja arquivar o cliente ${client.name}? As assinaturas e tickets continuam preservados.`
+                            }
+                            confirmLabel={client.archived ? "Restaurar" : "Arquivar"}
+                            triggerAriaLabel={
+                              client.archived
+                                ? `Restaurar ${client.name}`
+                                : `Arquivar ${client.name}`
+                            }
+                            triggerClassName="grid size-8 place-items-center rounded-lg border border-zinc-800 text-zinc-400 transition-colors hover:border-amber-500/40 hover:text-amber-700 dark:hover:text-amber-300"
+                            triggerLabel={
+                              client.archived ? (
                                 <ArchiveRestore
                                   className="size-4"
                                   aria-hidden="true"
@@ -278,9 +282,9 @@ export default async function AdminClientsPage({
                                   className="size-4"
                                   aria-hidden="true"
                                 />
-                              )}
-                            </ConfirmSubmitButton>
-                          </form>
+                              )
+                            }
+                          />
                         </div>
                       </td>
                     </tr>

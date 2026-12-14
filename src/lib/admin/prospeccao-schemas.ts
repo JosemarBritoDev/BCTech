@@ -181,6 +181,15 @@ export const prospeccaoLeadStatusSchema = z.enum([
   "BLACKLIST",
 ]);
 
+export const prospeccaoLeadStatusKanbanSchema = z.enum([
+  "NA_FILA",
+  "AGENDADO",
+  "ABORDADO",
+  "EM_CONVERSA",
+  "QUENTE_PROPOSTA",
+  "DESCARTADO",
+]);
+
 export const prospeccaoOrigemSchema = z.enum([
   "GOOGLE_MAPS",
   "RECEITA_FEDERAL",
@@ -193,6 +202,7 @@ export const prospeccaoOrigemSchema = z.enum([
 export const garimpoRespostaSchema = z.object({
   ok: z.literal(true),
   encontrados: z.number().int().nonnegative(),
+  paginasConsultadas: z.number().int().nonnegative().default(0),
   salvos: z.number().int().nonnegative(),
   ignorados: z.object({
     semTelefone: z.number().int().nonnegative().default(0),
@@ -200,6 +210,7 @@ export const garimpoRespostaSchema = z.object({
     duplicados: z.number().int().nonnegative().default(0),
     blacklist: z.number().int().nonnegative().default(0),
     gateway: z.number().int().nonnegative().default(0),
+    gatewayFalhaTecnica: z.number().int().nonnegative().default(0),
     limiteDiario: z.number().int().nonnegative().default(0),
     enriquecimento: z.number().int().nonnegative().default(0),
   }),
@@ -208,6 +219,18 @@ export const garimpoRespostaSchema = z.object({
 });
 
 export type GarimpoResposta = z.infer<typeof garimpoRespostaSchema>;
+
+export const prospeccaoSettingsSchema = z.object({
+  activeWeekdays: z
+    .array(z.number().int().min(1).max(7))
+    .min(1, "Selecione ao menos um dia da semana."),
+  startTime: z
+    .string()
+    .regex(/^([01]\d|2[0-3]):([0-5]\d)$/, "Horário inicial inválido."),
+  endTime: z
+    .string()
+    .regex(/^([01]\d|2[0-3]):([0-5]\d)$/, "Horário final inválido."),
+});
 
 /**
  * Gera o slug do `ProspeccaoSistema` a partir do nome: minúsculas, sem

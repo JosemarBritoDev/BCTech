@@ -118,6 +118,12 @@ enum OfficeSystemSlug {
   matcom
 }
 
+enum FinancialEntryKind {
+  COST_SYSTEM
+  COST_GENERAL
+  REVENUE
+}
+
 // ---------------------------------------------------------------------------
 // Identidade e acesso
 // ---------------------------------------------------------------------------
@@ -342,6 +348,22 @@ model QuickShortcut {
   @@map("quick_shortcuts")
 }
 
+model OfficeImplementation {
+  id          String            @id @default(cuid())
+  title       String
+  description String?
+  systemSlug  OfficeSystemSlug?
+  status      String            @default("planejada")
+  startedAt   DateTime?
+  finishedAt  DateTime?
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  @@index([systemSlug])
+  @@index([status])
+  @@map("office_implementations")
+}
+
 model RoadmapItem {
   id               String           @id @default(cuid())
   title            String
@@ -375,6 +397,23 @@ model MonitoredService {
   @@index([systemSlug])
   @@index([active])
   @@map("monitored_services")
+}
+
+model FinancialEntry {
+  id          String            @id @default(cuid())
+  kind        FinancialEntryKind
+  systemSlug  OfficeSystemSlug?
+  description String
+  amount      Decimal           @db.Decimal(12, 2)
+  occurredAt  DateTime
+  notes       String?
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  @@index([occurredAt])
+  @@index([kind])
+  @@index([systemSlug])
+  @@map("financial_entries")
 }
 
 // ---------------------------------------------------------------------------
@@ -513,6 +552,18 @@ model ProspeccaoMensagem {
 
   @@index([leadId, criadoEm])
   @@map("prospeccao_mensagens")
+}
+
+/// Configuração operacional única da prospecção (janela comercial BRT).
+model ProspeccaoSettings {
+  id             String   @id @default("default")
+  activeWeekdays Json     @default("[1,2,3,4,5]")
+  startTime      String   @default("08:30")
+  endTime        String   @default("19:00")
+  timezone       String   @default("America/Sao_Paulo")
+  updatedAt      DateTime @updatedAt
+
+  @@map("prospeccao_settings")
 }
 
 /// Bloqueio global de telefones (opt-out, denúncia, número inválido etc.).

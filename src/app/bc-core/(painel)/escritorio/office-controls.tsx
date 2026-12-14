@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Copy, Eye, EyeOff } from "lucide-react";
+import { Check, Copy, Eye, EyeOff, Pencil } from "lucide-react";
+
+import { ConfirmDialogButton } from "@/components/admin/confirm-dialog-button";
 
 type CopyButtonProps = {
   text: string;
@@ -44,6 +46,7 @@ export function CopyButton({ text, label, className }: CopyButtonProps) {
 
 type CredentialCardProps = {
   credential: {
+    id: string;
     label: string;
     systemSlug: string;
     roleBadge: string;
@@ -55,10 +58,19 @@ type CredentialCardProps = {
   systemLabel: string;
 };
 
+type CredentialCardActions = {
+  updateAction: (formData: FormData) => void | Promise<void>;
+  deleteAction: (formData: FormData) => void | Promise<void>;
+  fieldClass: string;
+  buttonClass: string;
+  systemOptions: ReadonlyArray<{ value: string; label: string }>;
+};
+
 export function CredentialCard({
   credential,
   systemLabel,
-}: CredentialCardProps) {
+  actions,
+}: CredentialCardProps & { actions: CredentialCardActions }) {
   const [revealed, setRevealed] = useState(false);
 
   return (
@@ -114,6 +126,44 @@ export function CredentialCard({
           {credential.notes}
         </p>
       ) : null}
+
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-zinc-800 pt-3">
+        <details className="text-xs">
+          <summary className="inline-flex cursor-pointer items-center gap-1.5 text-zinc-300 hover:text-brand">
+            <Pencil className="size-3.5" aria-hidden="true" />
+            Editar
+          </summary>
+          <form
+            action={actions.updateAction}
+            className="mt-2 grid gap-2 rounded-xl border border-zinc-800 bg-background p-3 sm:grid-cols-2"
+          >
+            <input type="hidden" name="id" value={credential.id} />
+            <input name="label" required defaultValue={credential.label} className={actions.fieldClass} />
+            <select name="systemSlug" defaultValue={credential.systemSlug} className={actions.fieldClass}>
+              {actions.systemOptions.map((system) => (
+                <option key={system.value} value={system.value}>{system.label}</option>
+              ))}
+            </select>
+            <input name="roleBadge" required defaultValue={credential.roleBadge} className={actions.fieldClass} />
+            <input name="loginIdentifier" required defaultValue={credential.loginIdentifier} className={actions.fieldClass} />
+            <input name="secretValue" type="password" placeholder="Deixe em branco para manter a senha" className={actions.fieldClass} />
+            <input name="loginUrl" type="url" defaultValue={credential.loginUrl ?? ""} className={actions.fieldClass} />
+            <textarea name="notes" rows={2} defaultValue={credential.notes ?? ""} className={`${actions.fieldClass} sm:col-span-2`} />
+            <button className={`${actions.buttonClass} sm:col-span-2`}>Salvar credencial</button>
+          </form>
+        </details>
+
+        <form id={`delete-credential-${credential.id}`} action={actions.deleteAction}>
+          <input type="hidden" name="id" value={credential.id} />
+        </form>
+        <ConfirmDialogButton
+          triggerLabel="Excluir credencial"
+          triggerClassName="text-xs font-medium text-rose-400 hover:text-rose-300"
+          title="Excluir credencial demo"
+          message={`Tem certeza que deseja excluir a credencial "${credential.label}"? Esta ação não pode ser desfeita.`}
+          formId={`delete-credential-${credential.id}`}
+        />
+      </div>
     </article>
   );
 }

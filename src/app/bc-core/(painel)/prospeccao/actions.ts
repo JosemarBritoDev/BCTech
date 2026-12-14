@@ -532,11 +532,32 @@ export async function obterQrCodeAction(): Promise<QrCodeResultado> {
 function returnToSeguro(value: string | undefined): string {
   const raw = value?.trim();
 
-  if (!raw || !raw.startsWith(PROSPECCAO_PATH) || raw.includes("\\")) {
+  if (!raw) {
     return PROSPECCAO_PATH;
   }
 
-  return raw;
+  try {
+    const url = new URL(raw, "https://bctech.local");
+    const queryPermitida = new Set([
+      "page",
+      "status",
+      "sistema",
+      "lead",
+      "erro",
+    ]);
+
+    if (
+      url.origin !== "https://bctech.local" ||
+      url.pathname !== PROSPECCAO_PATH ||
+      [...url.searchParams.keys()].some((chave) => !queryPermitida.has(chave))
+    ) {
+      return PROSPECCAO_PATH;
+    }
+
+    return `${url.pathname}${url.search}`;
+  } catch {
+    return PROSPECCAO_PATH;
+  }
 }
 
 function hrefComErro(href: string, message: string): string {
@@ -604,4 +625,135 @@ export async function assumirConversaAction(formData: FormData): Promise<void> {
 
 export async function devolverParaIAAction(formData: FormData): Promise<void> {
   await alterarModoAtendimento(formData, "IA");
+}
+
+const kanbanStatusSchema = z.object({
+  leadId: z.string().trim().min(1).max(64),
+  status: z.enum([
+    "NA_FILA",
+    "AGENDADO",
+    "ABORDADO",
+    "EM_CONVERSA",
+    "QUENTE_PROPOSTA",
+    "DESCARTADO",
+  ]),
+});
+
+export async function moverLeadKanbanAction(formData: FormData): Promise<void> {
+  await requireAdmin();
+
+  const parsed = kanbanStatusSchema.safeParse(formDataToObject(formData));
+
+  if (!parsed.success) {
+    redirect(hrefComErro(PROSPECCAO_PATH, firstValidationError(parsed.error)));
+  }
+
+  try {
+    await requirePrismaClient().prospeccaoLead.update({
+      where: { id: parsed.data.leadId },
+      data: {
+        status: parsed.data.status,
+        agendadoPara: null,
+        modoAtendimento: parsed.data.status === "EM_CONVERSA" ? "HUMANO" : "IA",
+      },
+    });
+    revalidateProspeccao();
+  } catch (error) {
+    logServerError("[prospeccao] Falha ao mover lead no Kanban:", error);
+    redirect(hrefComErro(PROSPECCAO_PATH, "Não foi possível mover o lead agora."));
+  }
+}
+
+const leadExclusaoSchema = z.object({
+  leadId: z.string().trim().min(1).max(64),
+});
+
+export async function excluirLeadProspeccaoAction(
+  formData: FormData,
+): Promise<void> {
+  await requireAdmin();
+
+  const parsed = leadExclusaoSchema.safeParse(formDataToObject(formData));
+
+  if (!parsed.success) {
+    redirect(hrefComErro(PROSPECCAO_PATH, firstValidationError(parsed.error)));
+  }
+
+  try {
+    const prisma = requirePrismaClient();
+
+    await prisma.$transaction(async (tx) => {
+      await tx.prospeccaoMensagem.deleteMany({
+        where: { leadId: parsed.data.leadId },
+      });
+      await tx.prospeccaoLead.delete({ where: { id: parsed.data.leadId } });
+    });
+
+    revalidateProspeccao();
+  } catch (error) {
+    logServerError("[prospeccao] Falha ao excluir lead:", error);
+    redirect(hrefComErro(PROSPECCAO_PATH, "Não foi possível excluir o lead agora."));
+  }
+}
+
+const settingsSchema = z.object({
+  activeWeekdays: z.preprocess(
+    (value) => (Array.isArray(value) ? value.join(",") : value),
+    z
+      .string()
+      .min(1, "Selecione ao menos um dia da semana.")
+      .refine(
+        (value) => value.split(",").every((day) => /^[1-7]$/.test(day.trim())),
+        "Dias da semana inválidos.",
+      ),
+  ),
+  startTime: z
+    .string()
+    .regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Horário inicial inválido."),
+  endTime: z
+    .string()
+    .regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Horário final inválido."),
+});
+
+export async function atualizarJanelaComercialAction(
+  formData: FormData,
+): Promise<void> {
+  await requireAdmin();
+
+  const parsed = settingsSchema.safeParse(formDataToObject(formData));
+
+  if (!parsed.success) {
+    redirect(hrefComErro(PROSPECCAO_PATH, firstValidationError(parsed.error)));
+  }
+
+  const weekdays = parsed.data.activeWeekdays
+    .split(",")
+    .map((value) => Number(value.trim()))
+    .filter((value) => value >= 1 && value <= 7);
+
+  if (parsed.data.startTime >= parsed.data.endTime) {
+    redirect(hrefComErro(PROSPECCAO_PATH, "O horário final deve ser maior que o inicial."));
+  }
+
+  try {
+    await requirePrismaClient().prospeccaoSettings.upsert({
+      where: { id: "default" },
+      create: {
+        id: "default",
+        activeWeekdays: weekdays,
+        startTime: parsed.data.startTime,
+        endTime: parsed.data.endTime,
+        timezone: "America/Sao_Paulo",
+      },
+      update: {
+        activeWeekdays: weekdays,
+        startTime: parsed.data.startTime,
+        endTime: parsed.data.endTime,
+      },
+    });
+    revalidateProspeccao();
+  } catch (error) {
+    logServerError("[prospeccao] Falha ao salvar janela comercial:", error);
+    redirect(hrefComErro(PROSPECCAO_PATH, "Não foi possível salvar a janela comercial."));
+  }
 }

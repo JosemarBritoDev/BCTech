@@ -1,5 +1,13 @@
 import { randomInt } from "node:crypto";
 
+import {
+  JANELA_PADRAO,
+  janelaComoTexto,
+  parseTime,
+  weekdayFromWall,
+  type JanelaComercial,
+} from "./janela-comercial";
+
 /**
  * Regras de janela e jitter do módulo de prospecção.
  *
@@ -92,22 +100,29 @@ export function toSaoPauloDateKey(instant: Date): string {
 export function isBusinessDay(
   wall: Date,
   holidays: Set<string>,
+  janela: JanelaComercial = JANELA_PADRAO,
 ): boolean {
-  return !holidays.has(toDateKeyFromWall(wall));
+  return (
+    janela.activeWeekdays.includes(weekdayFromWall(wall)) &&
+    !holidays.has(toDateKeyFromWall(wall))
+  );
 }
 
 export function isWithinBusinessWindow(
   instant: Date,
   holidays: Set<string> = loadHolidays(),
+  janela: JanelaComercial = JANELA_PADRAO,
 ): boolean {
   const wall = toWallClock(instant);
 
-  if (!isBusinessDay(wall, holidays)) {
+  if (!isBusinessDay(wall, holidays, janela)) {
     return false;
   }
 
-  const start = wallAt(wall, 8, 30);
-  const end = wallAt(wall, 19, 0);
+  const inicio = parseTime(janela.startTime);
+  const fim = parseTime(janela.endTime);
+  const start = wallAt(wall, inicio.hour, inicio.minute);
+  const end = wallAt(wall, fim.hour, fim.minute);
 
   return wall >= start && wall <= end;
 }
@@ -128,45 +143,51 @@ export function startOfTodaySaoPaulo(now = new Date()): Date {
 function nextBusinessStartWall(
   fromWall: Date,
   holidays: Set<string>,
+  janela: JanelaComercial = JANELA_PADRAO,
 ): Date {
   let wall = fromWall;
-  const todayStart = wallAt(wall, 8, 30);
+  const inicio = parseTime(janela.startTime);
+  const todayStart = wallAt(wall, inicio.hour, inicio.minute);
 
-  if (wall >= todayStart || !isBusinessDay(wall, holidays)) {
+  if (wall >= todayStart || !isBusinessDay(wall, holidays, janela)) {
     wall = addDays(wall, 1);
   }
 
-  while (!isBusinessDay(wall, holidays)) {
+  while (!isBusinessDay(wall, holidays, janela)) {
     wall = addDays(wall, 1);
   }
 
-  return wallAt(wall, 8, 30);
+  return wallAt(wall, inicio.hour, inicio.minute);
 }
 
 /**
- * Próximo início de janela diária (08:30 BRT) a partir de um instante. Se o
- * instante ainda for antes das 08:30 de um dia habilitado, devolve o mesmo dia.
+ * Próximo início de janela diária a partir de um instante. Se o instante ainda
+ * for antes da abertura de um dia habilitado, devolve o mesmo dia.
  */
 export function nextBusinessStart(
   from: Date,
   holidays: Set<string> = loadHolidays(),
+  janela: JanelaComercial = JANELA_PADRAO,
 ): Date {
-  return fromWallClock(nextBusinessStartWall(toWallClock(from), holidays));
+  return fromWallClock(nextBusinessStartWall(toWallClock(from), holidays, janela));
 }
 
 /**
- * Cursor inicial da agenda: agora, se estiver dentro da janela (08:30–19:00);
- * 08:30 do dia corrente se ainda for cedo; ou 08:30 do próximo dia habilitado.
+ * Cursor inicial da agenda: agora, se estiver dentro da janela; início do dia
+ * corrente se ainda for cedo; ou início do próximo dia habilitado.
  */
 export function getInitialCursor(
   now: Date,
   holidays: Set<string> = loadHolidays(),
+  janela: JanelaComercial = JANELA_PADRAO,
 ): Date {
   const wall = toWallClock(now);
+  const inicio = parseTime(janela.startTime);
+  const fim = parseTime(janela.endTime);
 
-  if (isBusinessDay(wall, holidays)) {
-    const start = wallAt(wall, 8, 30);
-    const end = wallAt(wall, 19, 0);
+  if (isBusinessDay(wall, holidays, janela)) {
+    const start = wallAt(wall, inicio.hour, inicio.minute);
+    const end = wallAt(wall, fim.hour, fim.minute);
 
     if (wall >= start && wall <= end) {
       return now;
@@ -177,7 +198,7 @@ export function getInitialCursor(
     }
   }
 
-  return fromWallClock(nextBusinessStartWall(wall, holidays));
+  return fromWallClock(nextBusinessStartWall(wall, holidays, janela));
 }
 
 export function cryptoJitter(): number {
@@ -202,23 +223,24 @@ function resolveJitter(jitter: JitterProvider): number {
 
 /**
  * Próximo slot após `cursor`, com jitter de 8 a 16 minutos dentro da janela
- * 08:30–19:00 BRT todos os dias. Se ultrapassar 19:00 ou cair em feriado,
- * vai para 08:30 do próximo dia habilitado + novo jitter.
+ * configurada. Fora da janela, usa o próximo dia útil configurado.
  */
 export function nextScheduledSlot(
   cursor: Date,
   holidays: Set<string> = loadHolidays(),
   jitter: JitterProvider = cryptoJitter,
+  janela: JanelaComercial = JANELA_PADRAO,
 ): Date {
   const cursorWall = toWallClock(cursor);
   let candidate = addMinutes(cursorWall, resolveJitter(jitter));
+  const inicio = parseTime(janela.startTime);
+  const fim = parseTime(janela.endTime);
+  const dayStart = wallAt(candidate, inicio.hour, inicio.minute);
+  const dayEnd = wallAt(candidate, fim.hour, fim.minute);
 
-  const dayStart = wallAt(candidate, 8, 30);
-  const dayEnd = wallAt(candidate, 19, 0);
-
-  if (!isBusinessDay(candidate, holidays) || candidate > dayEnd) {
+  if (!isBusinessDay(candidate, holidays, janela) || candidate > dayEnd) {
     candidate = addMinutes(
-      nextBusinessStartWall(candidate, holidays),
+      nextBusinessStartWall(candidate, holidays, janela),
       resolveJitter(jitter),
     );
   } else if (candidate < dayStart) {
@@ -237,11 +259,17 @@ export function planNextSlotAfter(
   now: Date,
   holidays: Set<string> = loadHolidays(),
   jitter: JitterProvider = cryptoJitter,
+  janela: JanelaComercial = JANELA_PADRAO,
 ): Date {
   const base =
     pausadoAte && pausadoAte.getTime() > now.getTime() ? pausadoAte : now;
 
-  return nextScheduledSlot(getInitialCursor(base, holidays), holidays, jitter);
+  return nextScheduledSlot(
+    getInitialCursor(base, holidays, janela),
+    holidays,
+    jitter,
+    janela,
+  );
 }
 
 /**
@@ -251,16 +279,19 @@ export function addBusinessDays(
   from: Date,
   days: number,
   holidays: Set<string> = loadHolidays(),
+  janela: JanelaComercial = JANELA_PADRAO,
 ): Date {
   let wall = toWallClock(from);
   let remaining = Math.max(0, Math.floor(days));
 
   while (remaining > 0) {
     wall = addDays(wall, 1);
-    if (isBusinessDay(wall, holidays)) {
+    if (isBusinessDay(wall, holidays, janela)) {
       remaining -= 1;
     }
   }
 
   return fromWallClock(wall);
 }
+
+export { janelaComoTexto };

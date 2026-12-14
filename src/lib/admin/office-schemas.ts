@@ -443,6 +443,152 @@ export const monitoredServiceCheckSchema = z.object({
 // Schemas — identificadores simples
 // ---------------------------------------------------------------------------
 
+// ---------------------------------------------------------------------------
+// Schemas — Implementações
+// ---------------------------------------------------------------------------
+
+export const officeImplementationStatusSchema = z.enum(
+  ["planejada", "em_andamento", "concluida", "pausada"] as const,
+  { error: "Selecione um status válido." },
+);
+
+export type OfficeImplementationStatus = z.infer<
+  typeof officeImplementationStatusSchema
+>;
+
+export const OFFICE_IMPLEMENTATION_STATUS_LABELS: Record<
+  OfficeImplementationStatus,
+  string
+> = {
+  planejada: "Planejada",
+  em_andamento: "Em andamento",
+  concluida: "Concluída",
+  pausada: "Pausada",
+};
+
+export const officeImplementationCreateSchema = z.object({
+  title: requiredText("O título", 2, 160),
+  description: optionalText(4000, "A descrição"),
+  systemSlug: optionalSystemSlug,
+  status: officeImplementationStatusSchema.default("planejada"),
+  startedAt: optionalText(40, "A data de início"),
+  finishedAt: optionalText(40, "A data de conclusão"),
+});
+
+export type OfficeImplementationCreateInput = z.infer<
+  typeof officeImplementationCreateSchema
+>;
+
+export const officeImplementationUpdateSchema =
+  officeImplementationCreateSchema.extend({
+    id: idField,
+  });
+
+export type OfficeImplementationUpdateInput = z.infer<
+  typeof officeImplementationUpdateSchema
+>;
+
+// ---------------------------------------------------------------------------
+// Schemas — Credenciais demo (edição/exclusão)
+// ---------------------------------------------------------------------------
+
+export const demoCredentialUpdateSchema = demoCredentialCreateSchema
+  .omit({ secretValue: true })
+  .extend({
+    id: idField,
+    secretValue: z.preprocess(
+      (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
+      requiredText("A senha", 1, 500).optional(),
+    ),
+  });
+
+export type DemoCredentialUpdateInput = z.infer<
+  typeof demoCredentialUpdateSchema
+>;
+
+export const demoCredentialDeleteSchema = z.object({
+  id: idField,
+});
+
+// ---------------------------------------------------------------------------
+// Schemas — Financeiro
+// ---------------------------------------------------------------------------
+
+export const financialEntryKindSchema = z.enum(
+  ["COST_SYSTEM", "COST_GENERAL", "REVENUE"] as const,
+  { error: "Selecione um tipo válido." },
+);
+
+export type FinancialEntryKind = z.infer<typeof financialEntryKindSchema>;
+
+export const FINANCIAL_ENTRY_KIND_LABELS: Record<FinancialEntryKind, string> = {
+  COST_SYSTEM: "Custo por sistema",
+  COST_GENERAL: "Custo geral",
+  REVENUE: "Receita manual",
+};
+
+export const financialEntryCreateSchema = z
+  .object({
+    kind: financialEntryKindSchema,
+    systemSlug: z.preprocess((v) => {
+      if (typeof v !== "string" || v.trim() === "" || v === "none") return null;
+      return v;
+    }, officeSystemSchema.nullable()),
+    description: requiredText("A descrição", 2, 200),
+    amount: z
+      .string({ error: "Informe o valor." })
+      .trim()
+      .min(1, "Informe o valor.")
+      .refine(
+        (v) => /^(?:\d{1,3}(?:\.\d{3})+|\d+)(?:[.,]\d{1,2})?$/.test(v),
+        "Informe um valor válido (ex.: 150,00 ou 1.500,00).",
+      )
+      .transform((value) => {
+        // Aceita os formatos pt-BR (1.500,00) e simples (1500.00),
+        // normalizando para uma string decimal com duas casas.
+        const normalizado = value.includes(",")
+          ? value.replace(/\./g, "").replace(",", ".")
+          : /^\d{1,3}(?:\.\d{3})+$/.test(value)
+            ? value.replace(/\./g, "")
+            : value;
+
+        return Number(normalizado).toFixed(2);
+      }),
+    occurredAt: z
+      .string({ error: "Informe a data." })
+      .trim()
+      .min(1, "Informe a data."),
+    notes: optionalText(2000, "As observações"),
+  })
+  .superRefine((data, ctx) => {
+    if (data.kind === "COST_SYSTEM" && !data.systemSlug) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Selecione o sistema para custo por sistema.",
+        path: ["systemSlug"],
+      });
+    }
+    if (data.kind !== "COST_SYSTEM" && data.systemSlug) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Sistema só é permitido para custo por sistema.",
+        path: ["systemSlug"],
+      });
+    }
+  });
+
+export type FinancialEntryCreateInput = z.infer<
+  typeof financialEntryCreateSchema
+>;
+
+export const financialEntryUpdateSchema = financialEntryCreateSchema.extend({
+  id: idField,
+});
+
+export const financialEntryDeleteSchema = z.object({
+  id: idField,
+});
+
 export const officeIdSchema = idField;
 
 export type OfficeIdInput = z.infer<typeof officeIdSchema>;

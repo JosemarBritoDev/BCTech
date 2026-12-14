@@ -1,9 +1,17 @@
+import { randomInt } from "node:crypto";
+
 import { ProspeccaoError } from "./errors";
 import { fetchWithTimeout, isAbortError } from "./http";
 import { whatsappCheckResponseSchema } from "./schemas";
 
 const GATEWAY_CHECK_TIMEOUT_MS = 10_000;
-const GATEWAY_CHECK_CONCURRENCY = 3;
+const GATEWAY_CHECK_CONCURRENCY = 2;
+const GATEWAY_CHECK_DELAY_MS = 800;
+const GATEWAY_MAX_TENTATIVAS = 3;
+
+function aguardar(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
 
 export function isWhatsAppGatewayConfigured(): boolean {
   return Boolean(process.env.WHATSAPP_GATEWAY_URL?.trim());
@@ -136,12 +144,41 @@ export async function validarTelefonesNoGateway(
   const fila = [...telefones];
   let index = 0;
 
+  async function verificarComRetentativa(telefone: string): Promise<boolean> {
+    let ultimoErro: unknown = null;
+
+    for (let tentativa = 0; tentativa < GATEWAY_MAX_TENTATIVAS; tentativa += 1) {
+      try {
+        return await verificarNumero(endpoint, telefone, token);
+      } catch (error) {
+        ultimoErro = error;
+
+        if (!(error instanceof ProspeccaoError && error.code === "GATEWAY_FAILURE") && tentativa === 0) {
+          throw error;
+        }
+
+        if (tentativa < GATEWAY_MAX_TENTATIVAS - 1) {
+          await aguardar(
+            GATEWAY_CHECK_DELAY_MS * (tentativa + 1) + randomInt(0, 250),
+          );
+        }
+      }
+    }
+
+    throw ultimoErro;
+  }
+
   async function worker(): Promise<void> {
     while (index < fila.length) {
       const current = index;
       index += 1;
       const telefone = fila[current];
-      const exists = await verificarNumero(endpoint, telefone, token);
+
+      if (current > 0 && current % GATEWAY_CHECK_CONCURRENCY === 0) {
+        await aguardar(GATEWAY_CHECK_DELAY_MS + randomInt(0, 250));
+      }
+
+      const exists = await verificarComRetentativa(telefone);
 
       if (exists) {
         validos.add(telefone);

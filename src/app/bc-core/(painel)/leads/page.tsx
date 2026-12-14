@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 
 import { AdminFlash } from "@/components/admin/admin-flash";
-import { ConfirmSubmitButton } from "@/components/admin/confirm-submit-button";
+import { ConfirmDialogButton } from "@/components/admin/confirm-dialog-button";
 import { AdminDataError } from "@/components/admin/data-error";
 import { EmptyState } from "@/components/admin/empty-state";
 import { PageHeader } from "@/components/admin/page-header";
@@ -230,16 +230,20 @@ export default async function AdminLeadsPage({
                               />
                             </a>
                           ) : null}
-                          <form action={deleteLeadAction}>
+                          <form id={`form-excluir-lead-lista-${lead.id}`} action={deleteLeadAction}>
                             <input type="hidden" name="id" value={lead.id} />
-                            <ConfirmSubmitButton
-                              message={`Excluir definitivamente o lead ${lead.name}? Esta ação não pode ser desfeita.`}
-                              ariaLabel={`Excluir lead ${lead.name}`}
-                              className="grid size-8 place-items-center rounded-lg border border-zinc-800 text-zinc-400 transition-colors hover:border-red-500/40 hover:text-red-700 dark:hover:text-red-300"
-                            >
-                              <Trash2 className="size-4" aria-hidden="true" />
-                            </ConfirmSubmitButton>
                           </form>
+                          <ConfirmDialogButton
+                            formId={`form-excluir-lead-lista-${lead.id}`}
+                            title="Excluir lead"
+                            message={`Tem certeza que deseja excluir o lead ${lead.name}? Esta ação não pode ser desfeita.`}
+                            confirmLabel="Excluir definitivamente"
+                            triggerAriaLabel={`Excluir lead ${lead.name}`}
+                            triggerClassName="grid size-8 place-items-center rounded-lg border border-zinc-800 text-zinc-400 transition-colors hover:border-red-500/40 hover:text-red-700 dark:hover:text-red-300"
+                            triggerLabel={
+                              <Trash2 className="size-4" aria-hidden="true" />
+                            }
+                          />
                         </div>
                       </td>
                     </tr>

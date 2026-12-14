@@ -7,8 +7,12 @@ import { requireAdmin } from "@/lib/auth/session";
 import type { OfficeSystemSlug } from "@/generated/prisma/enums";
 import {
   demoCredentialCreateSchema,
+  demoCredentialDeleteSchema,
+  demoCredentialUpdateSchema,
   messageTemplateCreateSchema,
   officeIdSchema,
+  officeImplementationCreateSchema,
+  officeImplementationUpdateSchema,
   officeNoteCreateSchema,
   officeTaskCreateSchema,
   officeTaskUpdateSchema,
@@ -133,6 +137,24 @@ export async function createDemoCredentialAction(formData: FormData): Promise<vo
   revalidateOffice();
 }
 
+export async function updateDemoCredentialAction(formData: FormData): Promise<void> {
+  await requireAdmin();
+  const input = parsed(demoCredentialUpdateSchema, formDataToObject(formData));
+  const { id, secretValue, ...data } = input;
+  await requirePrismaClient().demoCredential.update({
+    where: { id },
+    data: secretValue ? { ...data, secretValue } : data,
+  });
+  revalidateOffice();
+}
+
+export async function deleteDemoCredentialAction(formData: FormData): Promise<void> {
+  await requireAdmin();
+  const input = parsed(demoCredentialDeleteSchema, formDataToObject(formData));
+  await requirePrismaClient().demoCredential.delete({ where: { id: input.id } });
+  revalidateOffice();
+}
+
 export async function createMessageTemplateAction(formData: FormData): Promise<void> {
   await requireAdmin();
   const input = parsed(messageTemplateCreateSchema, formDataToObject(formData));
@@ -160,6 +182,49 @@ export async function updateQuickShortcutAction(formData: FormData): Promise<voi
 export async function deleteQuickShortcutAction(formData: FormData): Promise<void> {
   await requireAdmin();
   await requirePrismaClient().quickShortcut.delete({ where: { id: formId(formData) } });
+  revalidateOffice();
+}
+
+export async function createOfficeImplementationAction(formData: FormData): Promise<void> {
+  await requireAdmin();
+  const input = parsed(officeImplementationCreateSchema, formDataToObject(formData));
+  const toDate = (v: string | null | undefined) =>
+    v && v.trim() ? new Date(`${v.trim()}T12:00:00.000Z`) : null;
+  await requirePrismaClient().officeImplementation.create({
+    data: {
+      title: input.title,
+      description: input.description,
+      systemSlug: input.systemSlug,
+      status: input.status,
+      startedAt: toDate(input.startedAt),
+      finishedAt: toDate(input.finishedAt),
+    },
+  });
+  revalidateOffice();
+}
+
+export async function updateOfficeImplementationAction(formData: FormData): Promise<void> {
+  await requireAdmin();
+  const input = parsed(officeImplementationUpdateSchema, formDataToObject(formData));
+  const { id, startedAt, finishedAt, ...rest } = input;
+  const toDate = (v: string | null | undefined) =>
+    v && v.trim() ? new Date(`${v.trim()}T12:00:00.000Z`) : null;
+  await requirePrismaClient().officeImplementation.update({
+    where: { id },
+    data: {
+      ...rest,
+      startedAt: toDate(startedAt),
+      finishedAt: toDate(finishedAt),
+    },
+  });
+  revalidateOffice();
+}
+
+export async function deleteOfficeImplementationAction(formData: FormData): Promise<void> {
+  await requireAdmin();
+  await requirePrismaClient().officeImplementation.delete({
+    where: { id: formId(formData) },
+  });
   revalidateOffice();
 }
 

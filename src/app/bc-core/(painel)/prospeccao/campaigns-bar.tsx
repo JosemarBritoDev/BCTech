@@ -11,6 +11,7 @@ import {
   type ProspeccaoSistemaActionState,
 } from "./actions";
 import { Modal } from "./modal";
+import { ConfirmDialogButton } from "@/components/admin/confirm-dialog-button";
 
 export type CampanhaPainel = {
   id: string;
@@ -175,27 +176,25 @@ export function CampaignsBar({
                   </button>
 
                   <form
+                    id={`form-excluir-campanha-${campanha.id}`}
                     action={deleteFormAction}
-                    onSubmit={(event) => {
-                      if (
-                        !window.confirm(
-                          `Excluir permanentemente a campanha "${campanha.nome}"? Todos os leads vinculados e o histórico de mensagens também serão excluídos. Esta ação não pode ser desfeita.`,
-                        )
-                      ) {
-                        event.preventDefault();
-                      }
-                    }}
                   >
                     <input type="hidden" name="id" value={campanha.id} />
-                    <button
-                      type="submit"
-                      disabled={isDeleting}
-                      className="inline-flex items-center gap-1.5 text-xs font-medium text-rose-400 transition-colors hover:text-rose-300"
-                    >
-                      <Trash2 className="size-3.5" aria-hidden="true" />
-                      {isDeleting ? "Excluindo..." : "Excluir"}
-                    </button>
                   </form>
+                  <ConfirmDialogButton
+                    formId={`form-excluir-campanha-${campanha.id}`}
+                    title="Excluir campanha"
+                    message={`Tem certeza que deseja excluir a campanha ${campanha.nome}? Esta ação não pode ser desfeita. Os leads e o histórico de mensagens vinculados a esta campanha também serão excluídos em cascata.`}
+                    confirmLabel={isDeleting ? "Excluindo..." : "Excluir"}
+                    disabled={isDeleting}
+                    triggerClassName="inline-flex items-center gap-1.5 text-xs font-medium text-rose-400 transition-colors hover:text-rose-300 disabled:cursor-not-allowed disabled:opacity-60"
+                    triggerLabel={
+                      <>
+                        <Trash2 className="size-3.5" aria-hidden="true" />
+                        {isDeleting ? "Excluindo..." : "Excluir"}
+                      </>
+                    }
+                  />
                 </div>
               </div>
             );

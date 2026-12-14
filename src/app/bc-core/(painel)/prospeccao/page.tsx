@@ -15,11 +15,13 @@ import {
   isProspeccaoLeadStatus,
 } from "@/lib/admin/prospeccao-ui";
 import { requirePrismaClient } from "@/lib/prisma";
+import { carregarJanelaComercial } from "@/lib/prospeccao/janela-comercial";
 import { intervaloDoDiaSaoPaulo } from "@/lib/prospeccao/painel-data";
 import { logServerError } from "@/lib/security/log";
 import { CampaignModal } from "./campaign-modal";
 import { CampaignsBar } from "./campaigns-bar";
 import { GatewayHeader } from "./gateway-header";
+import { KanbanBoard } from "./kanban-board";
 import { LeadDrawer, type LeadDrawerData } from "./lead-drawer";
 import { LeadFunnel, type ProspeccaoLeadListItem } from "./lead-funnel";
 import { SystemsBar, type SistemaPainel } from "./systems-bar";
@@ -57,6 +59,7 @@ export default async function ProspeccaoPage({
   try {
     const prisma = requirePrismaClient();
     const { inicio, fim } = intervaloDoDiaSaoPaulo();
+    const janela = await carregarJanelaComercial();
 
     const [sistemas, produtos, campanhas, enviadosHoje, leadDetalhe] =
       await Promise.all([
@@ -312,6 +315,8 @@ export default async function ProspeccaoPage({
           sistemaAtualId={sistemaAtual?.id ?? null}
           statusAtual={statusAtual}
         />
+
+        <KanbanBoard leads={leadsPainel} janela={janela} />
 
         <CampaignsBar
           campanhas={campanhas.map((campanha) => ({

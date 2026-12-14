@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 
 import { AdminFlash } from "@/components/admin/admin-flash";
-import { ConfirmSubmitButton } from "@/components/admin/confirm-submit-button";
+import { ConfirmDialogButton } from "@/components/admin/confirm-dialog-button";
 import { EmptyState } from "@/components/admin/empty-state";
 import { PageHeader } from "@/components/admin/page-header";
 import {
@@ -135,29 +135,35 @@ export default async function AdminClientDetailPage({
               <Pencil className="size-4" aria-hidden="true" />
               Editar
             </Link>
-            <form action={setClientArchivedAction}>
+            <form id={`form-arquivar-cliente-${client.id}`} action={setClientArchivedAction}>
               <input type="hidden" name="id" value={client.id} />
               <input
                 type="hidden"
                 name="nextArchived"
                 value={String(!client.archived)}
               />
-              <ConfirmSubmitButton
-                message={
-                  client.archived
-                    ? `Restaurar o cliente ${client.name}?`
-                    : `Arquivar o cliente ${client.name}? As assinaturas e tickets continuam preservados.`
-                }
-                className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-800 px-3 py-2 text-sm text-zinc-300 transition-colors hover:border-amber-500/40 hover:text-amber-700 dark:hover:text-amber-300"
-              >
-                {client.archived ? (
-                  <ArchiveRestore className="size-4" aria-hidden="true" />
-                ) : (
-                  <Archive className="size-4" aria-hidden="true" />
-                )}
-                {client.archived ? "Restaurar" : "Arquivar"}
-              </ConfirmSubmitButton>
             </form>
+            <ConfirmDialogButton
+              formId={`form-arquivar-cliente-${client.id}`}
+              title={client.archived ? "Restaurar cliente" : "Arquivar cliente"}
+              message={
+                client.archived
+                  ? `Tem certeza que deseja restaurar o cliente ${client.name}?`
+                  : `Tem certeza que deseja arquivar o cliente ${client.name}? As assinaturas e tickets continuam preservados.`
+              }
+              confirmLabel={client.archived ? "Restaurar" : "Arquivar"}
+              triggerClassName="inline-flex items-center gap-1.5 rounded-xl border border-zinc-800 px-3 py-2 text-sm text-zinc-300 transition-colors hover:border-amber-500/40 hover:text-amber-700 dark:hover:text-amber-300"
+              triggerLabel={
+                <>
+                  {client.archived ? (
+                    <ArchiveRestore className="size-4" aria-hidden="true" />
+                  ) : (
+                    <Archive className="size-4" aria-hidden="true" />
+                  )}
+                  {client.archived ? "Restaurar" : "Arquivar"}
+                </>
+              }
+            />
           </>
         }
       />

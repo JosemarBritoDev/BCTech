@@ -4,6 +4,7 @@ import { logServerError } from "@/lib/security/log";
 
 import { ProspeccaoError } from "./errors";
 import { isWhatsAppSendConfigured, sendWhatsAppText } from "./gateway";
+import { carregarJanelaComercial, type JanelaComercial } from "./janela-comercial";
 import {
   isWithinBusinessWindow,
   loadHolidays,
@@ -199,6 +200,7 @@ async function processarLead(
   now: Date,
   holidays: Set<string>,
   dryRun: boolean,
+  janela: JanelaComercial,
 ): Promise<ResultadoLead> {
   if (
     lead.status !== "AGENDADO" ||
@@ -223,18 +225,18 @@ async function processarLead(
     await prisma.prospeccaoLead.update({
       where: { id: lead.id },
       data: {
-        agendadoPara: planNextSlotAfter(lead.pausadoAte, now, holidays),
+        agendadoPara: planNextSlotAfter(lead.pausadoAte, now, holidays, undefined, janela),
       },
     });
 
     return "pausa";
   }
 
-  if (!isWithinBusinessWindow(now, holidays)) {
+  if (!isWithinBusinessWindow(now, holidays, janela)) {
     await prisma.prospeccaoLead.update({
       where: { id: lead.id },
       data: {
-        agendadoPara: planNextSlotAfter(null, now, holidays),
+        agendadoPara: planNextSlotAfter(null, now, holidays, undefined, janela),
       },
     });
 
@@ -299,7 +301,7 @@ async function processarLead(
     await prisma.prospeccaoLead.update({
       where: { id: lead.id },
       data: {
-        agendadoPara: planNextSlotAfter(null, now, holidays),
+        agendadoPara: planNextSlotAfter(null, now, holidays, undefined, janela),
       },
     });
 
@@ -398,6 +400,7 @@ export async function dispararProspeccao(options: {
   const prisma = requirePrismaClient();
   const now = new Date();
   const holidays = loadHolidays();
+  const janela = await carregarJanelaComercial();
   const modo = options.leadId ? "qstash" : "cron";
   const resumo = criarResumo(modo);
 
@@ -422,6 +425,7 @@ export async function dispararProspeccao(options: {
       now,
       holidays,
       dryRun,
+      janela,
     );
     aplicarStatus(resumo, status);
 
@@ -448,6 +452,7 @@ export async function dispararProspeccao(options: {
         now,
         holidays,
         dryRun,
+        janela,
       );
       aplicarStatus(resumo, status);
     } catch (error) {

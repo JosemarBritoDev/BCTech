@@ -1,6 +1,7 @@
 import type { PrismaClient } from "@/generated/prisma/client";
 import { requirePrismaClient } from "@/lib/prisma";
 
+import { carregarJanelaComercial } from "./janela-comercial";
 import {
   addBusinessDays,
   getInitialCursor,
@@ -96,6 +97,7 @@ export async function agendarProspeccao(
 ): Promise<AgendarResultado> {
   const prisma = requirePrismaClient();
   const holidays = loadHolidays();
+  const janela = await carregarJanelaComercial();
   const horizonEnd = new Date(
     now.getTime() + HORIZONTE_DIAS * 24 * 60 * 60 * 1000,
   );
@@ -116,7 +118,7 @@ export async function agendarProspeccao(
     limiteDiarioZero: 0,
     horizonte: 0,
   };
-  let cursor = getInitialCursor(now, holidays);
+  let cursor = getInitialCursor(now, holidays, janela);
   let total = 0;
   let followupsAgendados = 0;
   let leadsDescartados = 0;
@@ -189,6 +191,7 @@ export async function agendarProspeccao(
           lead.ultimaInteracao,
           DIAS_PARA_DESCARTE,
           holidays,
+          janela,
         );
 
         if (now >= prazoDescarte) {
@@ -214,6 +217,7 @@ export async function agendarProspeccao(
         lead.ultimaInteracao,
         diasEspera,
         holidays,
+        janela,
       );
 
       if (now >= elegivelEm) {
@@ -248,7 +252,7 @@ export async function agendarProspeccao(
       }
 
       const item = filaUnificada[index];
-      let slot = nextScheduledSlot(cursor, holidays);
+      let slot = nextScheduledSlot(cursor, holidays, undefined, janela);
       let guard = 0;
 
       while (
@@ -256,7 +260,12 @@ export async function agendarProspeccao(
         slot <= horizonEnd &&
         guard < MAX_DIAS_SEM_VAGA
       ) {
-        slot = nextScheduledSlot(nextBusinessStart(slot, holidays), holidays);
+        slot = nextScheduledSlot(
+          nextBusinessStart(slot, holidays, janela),
+          holidays,
+          undefined,
+          janela,
+        );
         guard += 1;
       }
 

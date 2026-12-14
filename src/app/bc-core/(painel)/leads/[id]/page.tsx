@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 
 import { AdminFlash } from "@/components/admin/admin-flash";
-import { ConfirmSubmitButton } from "@/components/admin/confirm-submit-button";
+import { ConfirmDialogButton } from "@/components/admin/confirm-dialog-button";
 import { PageHeader } from "@/components/admin/page-header";
 import { LeadStatusBadge } from "@/components/admin/status-badges";
 import {
@@ -185,16 +185,22 @@ export default async function AdminLeadDetailPage({
               </a>
             ) : null}
 
-            <form action={deleteLeadAction}>
+            <form id={`form-excluir-lead-${lead.id}`} action={deleteLeadAction}>
               <input type="hidden" name="id" value={lead.id} />
-              <ConfirmSubmitButton
-                message={`Excluir definitivamente o lead ${lead.name}? Esta ação não pode ser desfeita.`}
-                className="inline-flex items-center gap-2 rounded-xl border border-red-500/30 bg-red-500/5 px-4 py-2.5 text-sm font-medium text-red-700 transition-colors hover:border-red-500/50 dark:border-red-400/30 dark:bg-red-400/5 dark:text-red-300"
-              >
-                <Trash2 className="size-4" aria-hidden="true" />
-                Excluir lead
-              </ConfirmSubmitButton>
             </form>
+            <ConfirmDialogButton
+              formId={`form-excluir-lead-${lead.id}`}
+              title="Excluir lead"
+              message={`Tem certeza que deseja excluir o lead ${lead.name}? Esta ação não pode ser desfeita.`}
+              confirmLabel="Excluir definitivamente"
+              triggerClassName="inline-flex items-center gap-2 rounded-xl border border-red-500/30 bg-red-500/5 px-4 py-2.5 text-sm font-medium text-red-700 transition-colors hover:border-red-500/50 dark:border-red-400/30 dark:bg-red-400/5 dark:text-red-300"
+              triggerLabel={
+                <>
+                  <Trash2 className="size-4" aria-hidden="true" />
+                  Excluir lead
+                </>
+              }
+            />
           </div>
         </section>
 

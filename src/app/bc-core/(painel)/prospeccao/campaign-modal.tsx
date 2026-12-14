@@ -399,6 +399,7 @@ function CampanhaForm({
             </p>
             <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-3">
               <ResumoItem label="Encontrados" valor={busca.resumo.encontrados} />
+              <ResumoItem label="Páginas" valor={busca.resumo.paginasConsultadas ?? 0} />
               <ResumoItem label="Salvos" valor={busca.resumo.salvos} />
               <ResumoItem
                 label="Ignorados"
@@ -688,7 +689,8 @@ function DetalhesIgnorados({ resumo }: { resumo: GarimpoResposta }) {
     { label: "Telefone inválido", valor: resumo.ignorados.telefoneInvalido },
     { label: "Duplicados", valor: resumo.ignorados.duplicados },
     { label: "Blacklist", valor: resumo.ignorados.blacklist },
-    { label: "Gateway", valor: resumo.ignorados.gateway },
+    { label: "Sem WhatsApp", valor: resumo.ignorados.gateway },
+    { label: "Falha técnica no gateway", valor: resumo.ignorados.gatewayFalhaTecnica },
     { label: "Limite diário", valor: resumo.ignorados.limiteDiario },
     { label: "Enriquecimento", valor: resumo.ignorados.enriquecimento },
   ].filter((item) => item.valor > 0);

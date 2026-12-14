@@ -12,7 +12,8 @@ import {
   validarTelefonesNoGateway,
 } from "./whatsapp";
 
-const MAX_LEADS_POR_EXECUCAO = 20;
+const MAX_LEADS_POR_EXECUCAO = 60;
+const PAGINAS_GARIMPO = 3;
 
 export type GarimparIgnorados = {
   semTelefone: number;
@@ -20,6 +21,7 @@ export type GarimparIgnorados = {
   duplicados: number;
   blacklist: number;
   gateway: number;
+  gatewayFalhaTecnica: number;
   limiteDiario: number;
   enriquecimento: number;
 };
@@ -36,6 +38,7 @@ export type GarimparResultado = {
   campanha: { id: string; nome: string };
   sistema: { id: string; nome: string; slug: string };
   encontrados: number;
+  paginasConsultadas: number;
   salvos: number;
   ignorados: GarimparIgnorados;
   gatewayValidado: boolean;
@@ -65,6 +68,7 @@ function criarIgnorados(): GarimparIgnorados {
     duplicados: 0,
     blacklist: 0,
     gateway: 0,
+    gatewayFalhaTecnica: 0,
     limiteDiario: 0,
     enriquecimento: 0,
   };
@@ -138,6 +142,7 @@ export async function garimparProspeccao(
       slug: campanha.sistema.slug,
     },
     encontrados: 0,
+    paginasConsultadas: 0,
     salvos: 0,
     ignorados,
     gatewayValidado: false,
@@ -156,13 +161,15 @@ export async function garimparProspeccao(
   let brutos: CandidatoBruto[] = [];
 
   if (input.fonte === "GOOGLE_MAPS") {
-    const places = await buscarGoogleMaps({
+    const resultadoBusca = await buscarGoogleMaps({
       nichoBusca: campanha.nichoBusca,
       cidade: campanha.cidade,
+      paginas: PAGINAS_GARIMPO,
     });
 
-    encontrados = places.length;
-    brutos = places.map((place) => ({
+    resumoBase.paginasConsultadas = resultadoBusca.paginasConsultadas;
+    encontrados = resultadoBusca.places.length;
+    brutos = resultadoBusca.places.map((place) => ({
       nomeEmpresa: place.nomeEmpresa,
       telefoneBruto: place.telefoneBruto,
       endereco: place.endereco,
@@ -274,14 +281,21 @@ export async function garimparProspeccao(
 
   if (processar.length > 0 && isWhatsAppGatewayConfigured()) {
     gatewayValidado = true;
-    const validos = await validarTelefonesNoGateway(
-      processar.map((candidato) => candidato.telefone),
-    );
 
-    aprovados = processar.filter((candidato) =>
-      validos.has(candidato.telefone),
-    );
-    ignorados.gateway += processar.length - aprovados.length;
+    try {
+      const validos = await validarTelefonesNoGateway(
+        processar.map((candidato) => candidato.telefone),
+      );
+
+      aprovados = processar.filter((candidato) =>
+        validos.has(candidato.telefone),
+      );
+      ignorados.gateway += processar.length - aprovados.length;
+    } catch {
+      // Falha técnica no gateway não descarta números válidos: os candidatos
+      // seguem para a fila e a falha é destacada no resumo operacional.
+      ignorados.gatewayFalhaTecnica += processar.length;
+    }
   }
 
   const data = aprovados.map((candidato) => ({

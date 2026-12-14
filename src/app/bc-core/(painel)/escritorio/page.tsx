@@ -6,17 +6,20 @@ import {
   Circle,
   ClipboardList,
   Lightbulb,
+  Pencil,
   Pin,
   Plus,
   StickyNote,
   Trash2,
 } from "lucide-react";
 
+import { ConfirmDialogButton } from "@/components/admin/confirm-dialog-button";
 import { PageHeader } from "@/components/admin/page-header";
 import { requirePrismaClient } from "@/lib/prisma";
 import {
   MESSAGE_CHANNELS,
   MESSAGE_CHANNEL_LABELS,
+  OFFICE_IMPLEMENTATION_STATUS_LABELS,
   OFFICE_SYSTEMS,
   OFFICE_TASK_CATEGORIES,
   OFFICE_TASK_PRIORITIES,
@@ -32,15 +35,20 @@ import { formatDate } from "@/lib/utils";
 import {
   createDemoCredentialAction,
   createMessageTemplateAction,
+  createOfficeImplementationAction,
   createOfficeNoteAction,
   createOfficeTaskAction,
   createQuickShortcutAction,
   createRoadmapItemAction,
+  deleteDemoCredentialAction,
+  deleteOfficeImplementationAction,
   deleteOfficeNoteAction,
   deleteOfficeTaskAction,
   deleteQuickShortcutAction,
   toggleOfficeNoteFieldAction,
   toggleOfficeTaskAction,
+  updateDemoCredentialAction,
+  updateOfficeImplementationAction,
   updateOfficeNoteAction,
   updateOfficeTaskAction,
   updateQuickShortcutAction,
@@ -91,6 +99,7 @@ export default async function OfficePage({ searchParams }: OfficePageProps) {
     tasks,
     notes,
     credentials,
+    implementations,
     templates,
     shortcuts,
     roadmapItems,
@@ -98,6 +107,7 @@ export default async function OfficePage({ searchParams }: OfficePageProps) {
     prisma.officeTask.findMany({ orderBy: [{ completed: "asc" }, { createdAt: "desc" }] }),
     prisma.officeNote.findMany({ orderBy: [{ pinned: "desc" }, { updatedAt: "desc" }] }),
     prisma.demoCredential.findMany({ orderBy: [{ systemSlug: "asc" }, { label: "asc" }] }),
+    prisma.officeImplementation.findMany({ orderBy: [{ status: "asc" }, { updatedAt: "desc" }] }),
     prisma.messageTemplate.findMany({ orderBy: { updatedAt: "desc" } }),
     prisma.quickShortcut.findMany({ orderBy: [{ group: "asc" }, { name: "asc" }] }),
     prisma.roadmapItem.findMany({ orderBy: [{ status: "asc" }, { updatedAt: "desc" }] }),
@@ -185,7 +195,16 @@ export default async function OfficePage({ searchParams }: OfficePageProps) {
                   <button className={buttonClass}>Salvar tarefa</button>
                 </form>
               </details>
-              <form action={deleteOfficeTaskAction}><input type="hidden" name="id" value={task.id} /><button aria-label="Excluir tarefa" className="text-zinc-500 hover:text-red-400"><Trash2 className="size-4" /></button></form>
+              <form id={`delete-task-${task.id}`} action={deleteOfficeTaskAction}>
+                <input type="hidden" name="id" value={task.id} />
+              </form>
+              <ConfirmDialogButton
+                triggerLabel={<Trash2 className="size-4" aria-hidden="true" />}
+                triggerClassName="text-zinc-500 hover:text-red-400"
+                title="Excluir tarefa"
+                message={`Tem certeza que deseja excluir a tarefa "${task.title}"? Esta ação não pode ser desfeita.`}
+                formId={`delete-task-${task.id}`}
+              />
             </li>
           )) : <li className="py-4 text-sm text-zinc-500">Nenhuma tarefa neste filtro.</li>}
         </ul>
@@ -220,7 +239,16 @@ export default async function OfficePage({ searchParams }: OfficePageProps) {
                 <div className="flex gap-2">
                   <form action={toggleOfficeNoteFieldAction}><input type="hidden" name="id" value={note.id} /><input type="hidden" name="field" value="pinned" /><button aria-label={note.pinned ? "Desafixar nota" : "Fixar nota"} className={note.pinned ? "text-brand" : "text-zinc-500"}><Pin className="size-4" /></button></form>
                   <form action={toggleOfficeNoteFieldAction}><input type="hidden" name="id" value={note.id} /><input type="hidden" name="field" value="archived" /><button aria-label={note.archived ? "Reativar nota" : "Finalizar nota"} className="text-zinc-500 hover:text-accent"><Archive className="size-4" /></button></form>
-                  <form action={deleteOfficeNoteAction}><input type="hidden" name="id" value={note.id} /><button aria-label="Excluir nota" className="text-zinc-500 hover:text-red-400"><Trash2 className="size-4" /></button></form>
+                  <form id={`delete-note-${note.id}`} action={deleteOfficeNoteAction}>
+                    <input type="hidden" name="id" value={note.id} />
+                  </form>
+                  <ConfirmDialogButton
+                    triggerLabel={<Trash2 className="size-4" aria-hidden="true" />}
+                    triggerClassName="text-zinc-500 hover:text-red-400"
+                    title="Excluir nota"
+                    message={`Tem certeza que deseja excluir a nota "${note.title}"? Esta ação não pode ser desfeita.`}
+                    formId={`delete-note-${note.id}`}
+                  />
                 </div>
               </div>
               <pre className="mt-3 max-h-48 overflow-auto whitespace-pre-wrap break-words font-sans text-sm leading-6 text-zinc-300">{note.content}</pre>
@@ -258,7 +286,94 @@ export default async function OfficePage({ searchParams }: OfficePageProps) {
           </form>
         </details>
         <div className="grid gap-3 lg:grid-cols-2">
-          {credentials.length ? credentials.map((credential) => <CredentialCard key={credential.id} credential={credential} systemLabel={officeSystemLabel(credential.systemSlug)} />) : <p className="text-sm text-zinc-500">Nenhuma credencial demo cadastrada.</p>}
+          {credentials.length ? credentials.map((credential) => (
+            <CredentialCard
+              key={credential.id}
+              credential={credential}
+              systemLabel={officeSystemLabel(credential.systemSlug)}
+              actions={{
+                updateAction: updateDemoCredentialAction,
+                deleteAction: deleteDemoCredentialAction,
+                fieldClass,
+                buttonClass,
+                systemOptions: OFFICE_SYSTEMS,
+              }}
+            />
+          )) : <p className="text-sm text-zinc-500">Nenhuma credencial demo cadastrada.</p>}
+        </div>
+      </section>
+
+      <section id="implementacoes" className={cardClass}>
+        <div className="mb-4">
+          <h2 className="font-semibold text-zinc-100">Implementações acompanhadas</h2>
+          <p className="text-xs text-zinc-500">Registre o que está sendo implantado em cada sistema, com editar e excluir protegidos.</p>
+        </div>
+        <details className="mb-4 rounded-xl border border-zinc-800 p-3">
+          <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-medium text-brand"><Plus className="size-4" />Nova implementação</summary>
+          <form action={createOfficeImplementationAction} className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            <input name="title" required minLength={2} maxLength={160} placeholder="Título da implementação" className={fieldClass} />
+            {systemSelect("systemSlug", "bctech", true)}
+            <select name="status" defaultValue="planejada" className={fieldClass}>
+              {Object.entries(OFFICE_IMPLEMENTATION_STATUS_LABELS).map(([value, label]) => (
+                <option key={value} value={value}>{label}</option>
+              ))}
+            </select>
+            <input name="startedAt" type="date" className={fieldClass} />
+            <input name="finishedAt" type="date" className={fieldClass} />
+            <textarea name="description" rows={2} placeholder="Descrição (opcional)" className={`${fieldClass} sm:col-span-2 lg:col-span-3`} />
+            <button className={`${buttonClass} sm:col-span-2 lg:col-span-3`}>Salvar implementação</button>
+          </form>
+        </details>
+        <div className="grid gap-3 lg:grid-cols-2">
+          {implementations.length ? implementations.map((item) => {
+            const dateValue = (value: Date | null) => value ? value.toISOString().slice(0, 10) : "";
+            const status = (item.status in OFFICE_IMPLEMENTATION_STATUS_LABELS
+              ? item.status
+              : "planejada") as keyof typeof OFFICE_IMPLEMENTATION_STATUS_LABELS;
+
+            return (
+              <article key={item.id} className="rounded-xl border border-zinc-800 bg-background/40 p-4">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div>
+                    <h3 className="font-medium text-zinc-100">{item.title}</h3>
+                    <p className="mt-1 text-xs text-zinc-500">
+                      {officeSystemLabel(item.systemSlug)} · {OFFICE_IMPLEMENTATION_STATUS_LABELS[status]}
+                    </p>
+                  </div>
+                </div>
+                {item.description ? <p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-zinc-400">{item.description}</p> : null}
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-zinc-800 pt-3 text-xs">
+                  <details>
+                    <summary className="inline-flex cursor-pointer items-center gap-1.5 text-zinc-300 hover:text-brand"><Pencil className="size-3.5" />Editar</summary>
+                    <form action={updateOfficeImplementationAction} className="mt-2 grid gap-2 rounded-xl border border-zinc-800 bg-background p-3 sm:grid-cols-2">
+                      <input type="hidden" name="id" value={item.id} />
+                      <input name="title" required defaultValue={item.title} className={fieldClass} />
+                      {systemSelect("systemSlug", item.systemSlug ?? "bctech", true)}
+                      <select name="status" defaultValue={status} className={fieldClass}>
+                        {Object.entries(OFFICE_IMPLEMENTATION_STATUS_LABELS).map(([value, label]) => (
+                          <option key={value} value={value}>{label}</option>
+                        ))}
+                      </select>
+                      <input name="startedAt" type="date" defaultValue={dateValue(item.startedAt)} className={fieldClass} />
+                      <input name="finishedAt" type="date" defaultValue={dateValue(item.finishedAt)} className={fieldClass} />
+                      <textarea name="description" rows={2} defaultValue={item.description ?? ""} className={`${fieldClass} sm:col-span-2`} />
+                      <button className={`${buttonClass} sm:col-span-2`}>Salvar alterações</button>
+                    </form>
+                  </details>
+                  <form id={`delete-implementation-${item.id}`} action={deleteOfficeImplementationAction}>
+                    <input type="hidden" name="id" value={item.id} />
+                  </form>
+                  <ConfirmDialogButton
+                    triggerLabel="Excluir"
+                    triggerClassName="text-xs font-medium text-rose-400 hover:text-rose-300"
+                    title="Excluir implementação"
+                    message={`Tem certeza que deseja excluir a implementação "${item.title}"? Esta ação não pode ser desfeita.`}
+                    formId={`delete-implementation-${item.id}`}
+                  />
+                </div>
+              </article>
+            );
+          }) : <p className="text-sm text-zinc-500">Nenhuma implementação cadastrada.</p>}
         </div>
       </section>
 
@@ -309,7 +424,16 @@ export default async function OfficePage({ searchParams }: OfficePageProps) {
                 <button className={buttonClass}>Salvar</button>
               </form>
             </details>
-            <form action={deleteQuickShortcutAction} className="mt-2"><input type="hidden" name="id" value={shortcut.id} /><button className="text-xs text-zinc-500 hover:text-red-400">Excluir atalho</button></form>
+            <form id={`delete-shortcut-${shortcut.id}`} action={deleteQuickShortcutAction}>
+              <input type="hidden" name="id" value={shortcut.id} />
+            </form>
+            <ConfirmDialogButton
+              triggerLabel="Excluir atalho"
+              triggerClassName="mt-2 text-xs text-zinc-500 hover:text-red-400"
+              title="Excluir atalho"
+              message={`Tem certeza que deseja excluir o atalho "${shortcut.name}"? Esta ação não pode ser desfeita.`}
+              formId={`delete-shortcut-${shortcut.id}`}
+            />
           </article>) : <p className="text-sm text-zinc-500">Nenhum atalho cadastrado.</p>}
         </div>
       </section>

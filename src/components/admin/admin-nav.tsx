@@ -6,6 +6,7 @@ import {
   Boxes,
   Building2,
   CreditCard,
+  Wallet,
   LayoutDashboard,
   LifeBuoy,
   MonitorCheck,
@@ -25,6 +26,7 @@ const navItems = [
   { label: "Clientes", href: "/bc-core/clientes", icon: Building2 },
   { label: "Produtos", href: "/bc-core/produtos", icon: Boxes },
   { label: "Assinaturas", href: "/bc-core/assinaturas", icon: CreditCard },
+  { label: "Financeiro", href: "/bc-core/financeiro", icon: Wallet },
   { label: "Tickets", href: "/bc-core/tickets", icon: LifeBuoy },
 ] as const;
 

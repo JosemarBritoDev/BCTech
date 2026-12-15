@@ -3,6 +3,10 @@ import { AlertTriangle, CheckCircle2 } from "lucide-react";
 const successMessages: Record<string, string> = {
   "lead-atualizado": "Lead atualizado com sucesso.",
   "lead-excluido": "Lead excluído definitivamente.",
+  "leads-descartados-limpos":
+    "Leads descartados removidos com sucesso. Leads em blacklist e demais etapas foram preservados.",
+  "leads-descartados-vazio":
+    "Nenhum lead descartado para limpar neste escopo.",
   "produto-criado": "Sistema criado com sucesso.",
   "produto-atualizado": "Sistema atualizado e vitrine revalidada.",
   "produto-publicado": "Sistema publicado na vitrine.",

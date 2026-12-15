@@ -147,7 +147,7 @@ export function ConfirmDialogButton({
                 type="button"
                 onClick={closeDialog}
                 aria-label="Fechar confirmação"
-                className="grid size-8 place-items-center rounded-lg border border-zinc-800 text-zinc-400 hover:text-zinc-100"
+                className="grid size-11 shrink-0 place-items-center rounded-lg border border-zinc-800 text-zinc-400 hover:text-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 sm:size-9"
               >
                 <X className="size-4" aria-hidden="true" />
               </button>
@@ -157,11 +157,11 @@ export function ConfirmDialogButton({
               {message}
             </p>
 
-            <div className="mt-5 flex justify-end gap-2">
+            <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
               <button
                 type="button"
                 onClick={closeDialog}
-                className="rounded-lg border border-zinc-800 px-3 py-2 text-xs text-zinc-300 hover:bg-zinc-800"
+                className="min-h-11 rounded-lg border border-zinc-800 px-3 py-2 text-xs text-zinc-300 hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 sm:min-h-10"
               >
                 Cancelar
               </button>
@@ -169,7 +169,7 @@ export function ConfirmDialogButton({
                 type="submit"
                 form={formId}
                 onClick={dismissDialog}
-                className="rounded-lg bg-rose-600 px-3 py-2 text-xs font-semibold text-white hover:bg-rose-500"
+                className="min-h-11 rounded-lg bg-rose-600 px-3 py-2 text-xs font-semibold text-white hover:bg-rose-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 sm:min-h-10"
               >
                 {confirmLabel}
               </button>

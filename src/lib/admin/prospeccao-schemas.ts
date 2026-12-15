@@ -171,6 +171,12 @@ export const prospeccaoConversaAcaoSchema = z.object({
     .optional(),
 });
 
+export const prospeccaoCampanhaIdSchema = z
+  .string({ error: "Campanha inválida." })
+  .trim()
+  .min(1, "Campanha inválida.")
+  .max(64, "Campanha inválida.");
+
 export const prospeccaoLeadStatusSchema = z.enum([
   "NA_FILA",
   "AGENDADO",

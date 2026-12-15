@@ -8,7 +8,9 @@ import { Prisma } from "@/generated/prisma/client";
 import {
   NOVO_PRODUTO_VALUE,
   prospeccaoCampanhaCreateSchema,
+  prospeccaoCampanhaIdSchema,
   prospeccaoConversaAcaoSchema,
+  prospeccaoSettingsSchema,
   prospeccaoSistemaCreateSchema,
   prospeccaoSistemaUpdateSchema,
   slugComIndice,
@@ -542,6 +544,7 @@ function returnToSeguro(value: string | undefined): string {
       "page",
       "status",
       "sistema",
+      "campanha",
       "lead",
       "erro",
     ]);
@@ -560,10 +563,39 @@ function returnToSeguro(value: string | undefined): string {
   }
 }
 
-function hrefComErro(href: string, message: string): string {
-  const separator = href.includes("?") ? "&" : "?";
+function hrefComFlash(
+  href: string,
+  chave: "ok" | "erro",
+  valor: string,
+): string {
+  const url = new URL(href, "https://bctech.local");
+  url.searchParams.delete("ok");
+  url.searchParams.delete("erro");
+  url.searchParams.set(chave, valor);
 
-  return `${href}${separator}erro=${encodeURIComponent(message)}`;
+  return `${url.pathname}${url.search}`;
+}
+
+function hrefComErro(href: string, message: string): string {
+  return hrefComFlash(href, "erro", message);
+}
+
+function hrefComSucesso(href: string, chave: string): string {
+  return hrefComFlash(href, "ok", chave);
+}
+
+function hrefLimpezaConcluida(href: string): string {
+  const url = new URL(href, "https://bctech.local");
+  url.searchParams.delete("page");
+  url.searchParams.delete("status");
+
+  return `${url.pathname}${url.search}`;
+}
+
+function returnToDoFormulario(formData: FormData): string {
+  const raw = formData.get("returnTo");
+
+  return returnToSeguro(typeof raw === "string" ? raw : undefined);
 }
 
 async function alterarModoAtendimento(
@@ -637,35 +669,72 @@ const kanbanStatusSchema = z.object({
     "QUENTE_PROPOSTA",
     "DESCARTADO",
   ]),
+  returnTo: z.string().trim().max(500).optional(),
 });
 
 export async function moverLeadKanbanAction(formData: FormData): Promise<void> {
   await requireAdmin();
 
+  const destinoFormulario = returnToDoFormulario(formData);
   const parsed = kanbanStatusSchema.safeParse(formDataToObject(formData));
 
   if (!parsed.success) {
-    redirect(hrefComErro(PROSPECCAO_PATH, firstValidationError(parsed.error)));
+    redirect(
+      hrefComErro(destinoFormulario, firstValidationError(parsed.error)),
+    );
   }
 
+  const returnTo = returnToSeguro(parsed.data.returnTo ?? destinoFormulario);
+  let falha: string | null = null;
+
   try {
-    await requirePrismaClient().prospeccaoLead.update({
+    const prisma = requirePrismaClient();
+    const lead = await prisma.prospeccaoLead.findUnique({
       where: { id: parsed.data.leadId },
-      data: {
-        status: parsed.data.status,
-        agendadoPara: null,
-        modoAtendimento: parsed.data.status === "EM_CONVERSA" ? "HUMANO" : "IA",
-      },
+      select: { status: true },
     });
-    revalidateProspeccao();
+
+    if (!lead) {
+      falha = "Lead não encontrado. Atualize a página e tente novamente.";
+    } else if (lead.status === "BLACKLIST") {
+      falha = "Lead na blacklist não pode ser movido manualmente.";
+    } else {
+      const atualizado = await prisma.prospeccaoLead.updateMany({
+        where: {
+          id: parsed.data.leadId,
+          status: { not: "BLACKLIST" },
+        },
+        data: {
+          status: parsed.data.status,
+          agendadoPara: null,
+          pausadoAte: null,
+          modoAtendimento:
+            parsed.data.status === "EM_CONVERSA" ||
+            parsed.data.status === "QUENTE_PROPOSTA"
+              ? "HUMANO"
+              : "IA",
+        },
+      });
+
+      if (atualizado.count === 0) {
+        falha = "Lead não encontrado ou na blacklist não pode ser movido manualmente.";
+      } else {
+        revalidateProspeccao();
+      }
+    }
   } catch (error) {
     logServerError("[prospeccao] Falha ao mover lead no Kanban:", error);
-    redirect(hrefComErro(PROSPECCAO_PATH, "Não foi possível mover o lead agora."));
+    falha = "Não foi possível mover o lead agora.";
+  }
+
+  if (falha) {
+    redirect(hrefComErro(returnTo, falha));
   }
 }
 
 const leadExclusaoSchema = z.object({
   leadId: z.string().trim().min(1).max(64),
+  returnTo: z.string().trim().max(500).optional(),
 });
 
 export async function excluirLeadProspeccaoAction(
@@ -673,11 +742,16 @@ export async function excluirLeadProspeccaoAction(
 ): Promise<void> {
   await requireAdmin();
 
+  const destinoFormulario = returnToDoFormulario(formData);
   const parsed = leadExclusaoSchema.safeParse(formDataToObject(formData));
 
   if (!parsed.success) {
-    redirect(hrefComErro(PROSPECCAO_PATH, firstValidationError(parsed.error)));
+    redirect(
+      hrefComErro(destinoFormulario, firstValidationError(parsed.error)),
+    );
   }
+
+  const returnTo = returnToSeguro(parsed.data.returnTo ?? destinoFormulario);
 
   try {
     const prisma = requirePrismaClient();
@@ -692,47 +766,161 @@ export async function excluirLeadProspeccaoAction(
     revalidateProspeccao();
   } catch (error) {
     logServerError("[prospeccao] Falha ao excluir lead:", error);
-    redirect(hrefComErro(PROSPECCAO_PATH, "Não foi possível excluir o lead agora."));
+    redirect(
+      hrefComErro(returnTo, "Não foi possível excluir o lead agora."),
+    );
   }
 }
 
-const settingsSchema = z.object({
-  activeWeekdays: z.preprocess(
-    (value) => (Array.isArray(value) ? value.join(",") : value),
-    z
-      .string()
-      .min(1, "Selecione ao menos um dia da semana.")
-      .refine(
-        (value) => value.split(",").every((day) => /^[1-7]$/.test(day.trim())),
-        "Dias da semana inválidos.",
-      ),
-  ),
-  startTime: z
-    .string()
-    .regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Horário inicial inválido."),
-  endTime: z
-    .string()
-    .regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Horário final inválido."),
-});
+function emptyToNull(value: unknown) {
+  if (typeof value === "string" && value.trim() === "") {
+    return null;
+  }
+
+  return value;
+}
+
+const limpezaDescartadosSchema = z
+  .object({
+    campanhaId: z.preprocess(
+      emptyToNull,
+      prospeccaoCampanhaIdSchema.nullable().optional(),
+    ),
+    sistemaId: z.preprocess(
+      emptyToNull,
+      prospeccaoCampanhaIdSchema.nullable().optional(),
+    ),
+    returnTo: z.string().trim().max(500).optional(),
+  })
+  .refine((data) => !(data.campanhaId && data.sistemaId), {
+    message: "Escopo de limpeza inválido.",
+    path: ["campanhaId"],
+  });
+
+export async function limparLeadsDescartadosAction(
+  formData: FormData,
+): Promise<void> {
+  await requireAdmin();
+
+  const destinoFormulario = returnToDoFormulario(formData);
+  const parsed = limpezaDescartadosSchema.safeParse(
+    formDataToObject(formData),
+  );
+
+  if (!parsed.success) {
+    redirect(
+      hrefComErro(destinoFormulario, firstValidationError(parsed.error)),
+    );
+  }
+
+  const returnTo = returnToSeguro(parsed.data.returnTo ?? destinoFormulario);
+  const campanhaId = parsed.data.campanhaId ?? null;
+  const sistemaId = campanhaId ? null : (parsed.data.sistemaId ?? null);
+  let falha: string | null = null;
+  let chaveSucesso = "leads-descartados-limpos";
+
+  try {
+    const prisma = requirePrismaClient();
+    const resultado = await prisma.$transaction(async (tx) => {
+      if (campanhaId) {
+        const campanha = await tx.prospeccaoCampanha.findUnique({
+          where: { id: campanhaId },
+          select: { id: true },
+        });
+
+        if (!campanha) {
+          return {
+            ok: false as const,
+            error:
+              "Campanha não encontrada. Atualize a página e tente novamente.",
+          };
+        }
+      } else if (sistemaId) {
+        const sistema = await tx.prospeccaoSistema.findUnique({
+          where: { id: sistemaId },
+          select: { id: true },
+        });
+
+        if (!sistema) {
+          return {
+            ok: false as const,
+            error:
+              "Sistema não encontrado. Atualize a página e tente novamente.",
+          };
+        }
+      }
+
+      const whereDescartados = {
+        status: "DESCARTADO" as const,
+        ...(campanhaId
+          ? { campanhaId }
+          : sistemaId
+            ? { campanha: { sistemaId } }
+            : {}),
+      };
+
+      await tx.prospeccaoMensagem.deleteMany({
+        where: { lead: whereDescartados },
+      });
+      const removidos = await tx.prospeccaoLead.deleteMany({
+        where: whereDescartados,
+      });
+
+      return { ok: true as const, removidos: removidos.count };
+    });
+
+    if (!resultado.ok) {
+      falha = resultado.error;
+    } else {
+      revalidateProspeccao();
+
+      if (resultado.removidos === 0) {
+        chaveSucesso = "leads-descartados-vazio";
+      }
+    }
+  } catch (error) {
+    logServerError("[prospeccao] Falha ao limpar leads descartados:", error);
+    falha =
+      "Não foi possível limpar os leads descartados agora. Tente novamente.";
+  }
+
+  if (falha) {
+    redirect(hrefComErro(returnTo, falha));
+  }
+
+  redirect(
+    `${hrefComSucesso(hrefLimpezaConcluida(returnTo), chaveSucesso)}#leads`,
+  );
+}
 
 export async function atualizarJanelaComercialAction(
   formData: FormData,
 ): Promise<void> {
   await requireAdmin();
 
-  const parsed = settingsSchema.safeParse(formDataToObject(formData));
+  const parsed = prospeccaoSettingsSchema.safeParse({
+    activeWeekdays: formData
+      .getAll("activeWeekdays")
+      .map((value) => Number(value)),
+    startTime: String(formData.get("startTime") ?? "").trim(),
+    endTime: String(formData.get("endTime") ?? "").trim(),
+  });
 
   if (!parsed.success) {
     redirect(hrefComErro(PROSPECCAO_PATH, firstValidationError(parsed.error)));
   }
 
-  const weekdays = parsed.data.activeWeekdays
-    .split(",")
-    .map((value) => Number(value.trim()))
-    .filter((value) => value >= 1 && value <= 7);
+  const weekdays = [...new Set(parsed.data.activeWeekdays)].sort(
+    (a, b) => a - b,
+  );
 
   if (parsed.data.startTime >= parsed.data.endTime) {
-    redirect(hrefComErro(PROSPECCAO_PATH, "O horário final deve ser maior que o inicial."));
+    redirect(
+      hrefComErro(
+        PROSPECCAO_PATH,
+        "O horário final deve ser maior que o inicial.",
+      ),
+    );
   }
 
   try {

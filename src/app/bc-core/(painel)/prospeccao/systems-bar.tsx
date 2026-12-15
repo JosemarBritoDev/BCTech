@@ -54,6 +54,7 @@ type SystemsBarProps = {
   sistemas: SistemaPainel[];
   produtos: ProdutoOpcao[];
   sistemaAtualId: string | null;
+  campanhaAtualId: string | null;
   statusAtual: ProspeccaoLeadStatus | null;
 };
 
@@ -69,6 +70,7 @@ export function SystemsBar({
   sistemas,
   produtos,
   sistemaAtualId,
+  campanhaAtualId,
   statusAtual,
 }: SystemsBarProps) {
   const router = useRouter();
@@ -93,8 +95,6 @@ export function SystemsBar({
     setModalAberto(false);
     router.refresh();
   }, [router]);
-
-  const todosHref = buildProspeccaoHref({ status: statusAtual });
 
   return (
     <section aria-labelledby="prospeccao-sistemas-titulo" className="space-y-4">
@@ -137,31 +137,18 @@ export function SystemsBar({
         />
       ) : (
         <div className="space-y-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <Link
-              href={`${todosHref}#leads`}
-              aria-current={sistemaAtualId === null ? "page" : undefined}
-              className={cn(
-                "inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors",
-                sistemaAtualId === null
-                  ? "border-brand/40 bg-brand/10 text-brand"
-                  : "border-zinc-800 text-zinc-400 hover:border-zinc-700 hover:text-zinc-100",
-              )}
-            >
-              <Radar className="size-3.5" aria-hidden="true" />
-              Todos
-            </Link>
-            <span className="text-[11px] text-zinc-500">
-              {sistemas.length} sistema{sistemas.length === 1 ? "" : "s"} no
-              catálogo
-            </span>
-          </div>
+          <p className="text-[11px] text-zinc-500">
+            {sistemas.length} sistema{sistemas.length === 1 ? "" : "s"} no
+            catálogo. Use o filtro na área de leads para focar em um sistema.
+          </p>
 
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {sistemas.map((sistema) => {
               const selecionado = sistema.id === sistemaAtualId;
               const href = `${buildProspeccaoHref({
                 sistema: sistema.id,
+                campanha:
+                  sistema.id === sistemaAtualId ? campanhaAtualId : null,
                 status: statusAtual,
               })}#leads`;
 

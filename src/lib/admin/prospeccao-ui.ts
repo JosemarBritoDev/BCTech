@@ -81,6 +81,157 @@ export const PROSPECCAO_ORIGEM_LABELS: Record<ProspeccaoOrigem, string> = {
   RECEITA_FEDERAL: "Receita Federal",
 };
 
+export type ProspeccaoLeadListItem = {
+  id: string;
+  nomeEmpresa: string;
+  telefone: string;
+  endereco: string | null;
+  siteUrl: string | null;
+  temSite: boolean;
+  origem: ProspeccaoOrigem;
+  ganchoAbordagem: string | null;
+  status: ProspeccaoLeadStatus;
+  modoAtendimento: ProspeccaoModoAtendimento;
+  ultimaInteracao: Date | null;
+  criadoEm: Date;
+  campanha: {
+    id: string;
+    nome: string;
+    cidade: string;
+    nichoBusca: string;
+    sistema: { id: string; nome: string; slug: string };
+  };
+};
+
+export type ProspeccaoSistemaFiltro = {
+  id: string;
+  nome: string;
+  ativo: boolean;
+};
+
+export type ProspeccaoCampanhaFiltro = {
+  id: string;
+  nome: string;
+  sistemaId: string;
+  sistemaNome: string;
+};
+
+export type ProspeccaoKanbanColunaId =
+  | "FILA_AGENDADO"
+  | "ABORDADO"
+  | "EM_CONVERSA"
+  | "QUENTE_PROPOSTA"
+  | "DESCARTADO_BLACKLIST";
+
+export const PROSPECCAO_KANBAN_COLUNAS: readonly {
+  id: ProspeccaoKanbanColunaId;
+  titulo: string;
+}[] = [
+  { id: "FILA_AGENDADO", titulo: "Na Fila / Agendado" },
+  { id: "ABORDADO", titulo: "Abordado" },
+  { id: "EM_CONVERSA", titulo: "Em Conversa" },
+  { id: "QUENTE_PROPOSTA", titulo: "Quente para Proposta" },
+  { id: "DESCARTADO_BLACKLIST", titulo: "Descartado / Blacklist" },
+];
+
+export const PROSPECCAO_STATUS_PARA_COLUNA: Record<
+  ProspeccaoLeadStatus,
+  ProspeccaoKanbanColunaId
+> = {
+  NA_FILA: "FILA_AGENDADO",
+  AGENDADO: "FILA_AGENDADO",
+  ABORDADO: "ABORDADO",
+  EM_CONVERSA: "EM_CONVERSA",
+  QUENTE_PROPOSTA: "QUENTE_PROPOSTA",
+  DESCARTADO: "DESCARTADO_BLACKLIST",
+  BLACKLIST: "DESCARTADO_BLACKLIST",
+};
+
+export type ProspeccaoKanbanStatusMover =
+  | "NA_FILA"
+  | "ABORDADO"
+  | "EM_CONVERSA"
+  | "QUENTE_PROPOSTA"
+  | "DESCARTADO";
+
+export const PROSPECCAO_KANBAN_ETAPAS: readonly {
+  status: ProspeccaoKanbanStatusMover;
+  label: string;
+}[] = [
+  { status: "NA_FILA", label: "Na Fila / Agendado" },
+  { status: "ABORDADO", label: "Abordado" },
+  { status: "EM_CONVERSA", label: "Em Conversa" },
+  { status: "QUENTE_PROPOSTA", label: "Quente para Proposta" },
+  { status: "DESCARTADO", label: "Descartado / Blacklist" },
+];
+
+export const PROSPECCAO_STATUS_PARA_ETAPA: Record<
+  ProspeccaoLeadStatus,
+  ProspeccaoKanbanStatusMover
+> = {
+  NA_FILA: "NA_FILA",
+  AGENDADO: "NA_FILA",
+  ABORDADO: "ABORDADO",
+  EM_CONVERSA: "EM_CONVERSA",
+  QUENTE_PROPOSTA: "QUENTE_PROPOSTA",
+  DESCARTADO: "DESCARTADO",
+  BLACKLIST: "DESCARTADO",
+};
+
+function normalizarTextoBusca(valor: string): string {
+  return valor
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim();
+}
+
+function apenasDigitos(valor: string): string {
+  return valor.replace(/\D/g, "");
+}
+
+/**
+ * Filtra os leads carregados na página atual por empresa, cidade, nicho ou
+ * telefone (com ou sem máscara e sem diferenciar acentos/caixa).
+ */
+export function filtrarLeadsProspeccao(
+  leads: readonly ProspeccaoLeadListItem[],
+  termo: string,
+): ProspeccaoLeadListItem[] {
+  const consulta = normalizarTextoBusca(termo);
+
+  if (!consulta) {
+    return [...leads];
+  }
+
+  const digitosConsulta = apenasDigitos(termo);
+
+  return leads.filter((lead) => {
+    const telefoneFormatado = formatarTelefone(lead.telefone);
+    const texto = normalizarTextoBusca(
+      [
+        lead.nomeEmpresa,
+        lead.campanha.cidade,
+        lead.campanha.nichoBusca,
+        lead.telefone,
+        telefoneFormatado,
+      ].join(" "),
+    );
+
+    if (texto.includes(consulta)) {
+      return true;
+    }
+
+    if (!digitosConsulta) {
+      return false;
+    }
+
+    return apenasDigitos(`${lead.telefone} ${telefoneFormatado}`).includes(
+      digitosConsulta,
+    );
+  });
+}
+
 export const PROSPECCAO_AUTOR_LABELS: Record<
   ProspeccaoMensagemAutor,
   string
@@ -168,6 +319,7 @@ export function formatarHora(valor: string | Date): string {
 
 export type ProspeccaoHrefParams = {
   sistema?: string | null;
+  campanha?: string | null;
   status?: string | null;
   page?: number;
   lead?: string | null;
@@ -182,6 +334,10 @@ export function buildProspeccaoHref(params: ProspeccaoHrefParams = {}) {
 
   if (params.sistema) {
     search.set("sistema", params.sistema);
+  }
+
+  if (params.campanha) {
+    search.set("campanha", params.campanha);
   }
 
   if (params.status) {

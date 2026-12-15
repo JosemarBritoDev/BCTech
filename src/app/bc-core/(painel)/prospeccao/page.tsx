@@ -10,9 +10,11 @@ import {
   readStringParam,
   totalPagesFor,
 } from "@/lib/admin/helpers";
+import { prospeccaoCampanhaIdSchema } from "@/lib/admin/prospeccao-schemas";
 import {
   buildProspeccaoHref,
   isProspeccaoLeadStatus,
+  type ProspeccaoLeadListItem,
 } from "@/lib/admin/prospeccao-ui";
 import { requirePrismaClient } from "@/lib/prisma";
 import { carregarJanelaComercial } from "@/lib/prospeccao/janela-comercial";
@@ -21,9 +23,9 @@ import { logServerError } from "@/lib/security/log";
 import { CampaignModal } from "./campaign-modal";
 import { CampaignsBar } from "./campaigns-bar";
 import { GatewayHeader } from "./gateway-header";
-import { KanbanBoard } from "./kanban-board";
+import { JanelaComercialForm } from "./janela-comercial-form";
 import { LeadDrawer, type LeadDrawerData } from "./lead-drawer";
-import { LeadFunnel, type ProspeccaoLeadListItem } from "./lead-funnel";
+import { LeadsPanel } from "./leads-panel";
 import { SystemsBar, type SistemaPainel } from "./systems-bar";
 
 export const dynamic = "force-dynamic";
@@ -51,9 +53,20 @@ export default async function ProspeccaoPage({
   const statusAtual =
     statusParam && isProspeccaoLeadStatus(statusParam) ? statusParam : null;
   const sistemaParam = readStringParam(params.sistema);
+  const campanhaParam = readStringParam(params.campanha);
+  const campanhaIdValidado = (() => {
+    if (!campanhaParam) {
+      return null;
+    }
+
+    const parsed = prospeccaoCampanhaIdSchema.safeParse(campanhaParam);
+
+    return parsed.success ? parsed.data : null;
+  })();
   const leadParam = readStringParam(params.lead);
   const leadId =
     leadParam && leadParam.length <= MAX_LEAD_ID_LENGTH ? leadParam : null;
+  const ok = readStringParam(params.ok);
   const erro = readStringParam(params.erro);
 
   try {
@@ -145,15 +158,23 @@ export default async function ProspeccaoPage({
 
     const sistemaAtual =
       sistemas.find((sistema) => sistema.id === sistemaParam) ?? null;
+    const campanhaAtual = campanhaIdValidado
+      ? (campanhas.find(
+          (campanha) =>
+            campanha.id === campanhaIdValidado &&
+            (!sistemaAtual || campanha.sistema.id === sistemaAtual.id),
+        ) ?? null)
+      : null;
 
     const leadWhere = {
       ...(sistemaAtual
         ? { campanha: { sistemaId: sistemaAtual.id } }
         : {}),
+      ...(campanhaAtual ? { campanhaId: campanhaAtual.id } : {}),
       ...(statusAtual ? { status: statusAtual } : {}),
     };
 
-    const [leads, totalLeads] = await Promise.all([
+    const [leads, totalLeads, descartadosParaLimpar] = await Promise.all([
       prisma.prospeccaoLead.findMany({
         where: leadWhere,
         orderBy: { criadoEm: "desc" },
@@ -184,6 +205,16 @@ export default async function ProspeccaoPage({
         },
       }),
       prisma.prospeccaoLead.count({ where: leadWhere }),
+      prisma.prospeccaoLead.count({
+        where: {
+          status: "DESCARTADO",
+          ...(campanhaAtual
+            ? { campanhaId: campanhaAtual.id }
+            : sistemaAtual
+              ? { campanha: { sistemaId: sistemaAtual.id } }
+              : {}),
+        },
+      }),
     ]);
 
     const sistemasPainel: SistemaPainel[] = sistemas.map((sistema) => ({
@@ -265,6 +296,7 @@ export default async function ProspeccaoPage({
 
     const filtrosHref = {
       sistema: sistemaAtual?.id ?? null,
+      campanha: campanhaAtual?.id ?? null,
       status: statusAtual,
       page,
     };
@@ -275,6 +307,12 @@ export default async function ProspeccaoPage({
     const closeHref = leadDrawerData
       ? buildProspeccaoHref(filtrosHref)
       : null;
+    const flashLimpezaOk =
+      ok === "leads-descartados-limpos" || ok === "leads-descartados-vazio"
+        ? ok
+        : null;
+    const exibirAdminFlashNoTopo =
+      !leadDrawerData && flashLimpezaOk === null;
 
     return (
       <div className="mx-auto max-w-7xl space-y-6">
@@ -299,7 +337,7 @@ export default async function ProspeccaoPage({
           }
         />
 
-        {!leadDrawerData ? <AdminFlash erro={erro} /> : null}
+        {exibirAdminFlashNoTopo ? <AdminFlash ok={ok} erro={erro} /> : null}
 
         <GatewayHeader
           enviadosHoje={enviadosHoje}
@@ -313,10 +351,33 @@ export default async function ProspeccaoPage({
           sistemas={sistemasPainel}
           produtos={produtos}
           sistemaAtualId={sistemaAtual?.id ?? null}
+          campanhaAtualId={campanhaAtual?.id ?? null}
           statusAtual={statusAtual}
         />
 
-        <KanbanBoard leads={leadsPainel} janela={janela} />
+        <LeadsPanel
+          leads={leadsPainel}
+          total={totalLeads}
+          page={page}
+          totalPages={totalPages}
+          pageSize={PROSPECCAO_PAGE_SIZE}
+          sistemas={sistemasPainel.map((sistema) => ({
+            id: sistema.id,
+            nome: sistema.nome,
+            ativo: sistema.ativo,
+          }))}
+          campanhas={campanhas.map((campanha) => ({
+            id: campanha.id,
+            nome: campanha.nome,
+            sistemaId: campanha.sistema.id,
+            sistemaNome: campanha.sistema.nome,
+          }))}
+          sistemaAtualId={sistemaAtual?.id ?? null}
+          campanhaAtualId={campanhaAtual?.id ?? null}
+          statusAtual={statusAtual}
+          descartadosParaLimpar={descartadosParaLimpar}
+          flashLimpezaOk={flashLimpezaOk}
+        />
 
         <CampaignsBar
           campanhas={campanhas.map((campanha) => ({
@@ -335,20 +396,7 @@ export default async function ProspeccaoPage({
           sistemaAtualId={sistemaAtual?.id ?? null}
         />
 
-        <LeadFunnel
-          leads={leadsPainel}
-          total={totalLeads}
-          page={page}
-          totalPages={totalPages}
-          pageSize={PROSPECCAO_PAGE_SIZE}
-          sistemas={sistemasPainel.map((sistema) => ({
-            id: sistema.id,
-            nome: sistema.nome,
-            ativo: sistema.ativo,
-          }))}
-          sistemaAtualId={sistemaAtual?.id ?? null}
-          statusAtual={statusAtual}
-        />
+        <JanelaComercialForm janela={janela} />
 
         {leadDrawerData && returnTo && closeHref ? (
           <LeadDrawer

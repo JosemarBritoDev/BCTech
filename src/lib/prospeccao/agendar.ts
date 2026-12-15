@@ -1,6 +1,7 @@
 import type { PrismaClient } from "@/generated/prisma/client";
 import { requirePrismaClient } from "@/lib/prisma";
 
+import { SISTEMA_PROSPECCAO_PERMITIDO } from "./escopo";
 import { carregarJanelaComercial } from "./janela-comercial";
 import {
   addBusinessDays,
@@ -106,7 +107,10 @@ export async function agendarProspeccao(
   const campanhas = await prisma.prospeccaoCampanha.findMany({
     where: {
       status: "ATIVA",
-      sistema: { ativo: true },
+      // Trava de escopo: só o Atos Office entra na cadência. Campanhas de
+      // outros sistemas ficam paradas mesmo que ainda estejam marcadas como
+      // ativas no banco.
+      sistema: { ativo: true, slug: SISTEMA_PROSPECCAO_PERMITIDO },
     },
     orderBy: { criadoEm: "asc" },
     select: { id: true, limiteDiario: true },

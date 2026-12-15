@@ -22,6 +22,7 @@ import { StatusBadge } from "@/components/status-badge";
 import type { ProspeccaoLeadStatus } from "@/generated/prisma/enums";
 import { NOVO_PRODUTO_VALUE } from "@/lib/admin/prospeccao-schemas";
 import { buildProspeccaoHref } from "@/lib/admin/prospeccao-ui";
+import { slugNoEscopoProspeccao } from "@/lib/prospeccao/escopo";
 import { cn } from "@/lib/utils";
 import {
   atualizarSistemaAction,
@@ -277,6 +278,16 @@ function SistemaForm({
   }, [state.ok, onSaved]);
 
   const criandoProduto = produtoSelecionado === NOVO_PRODUTO_VALUE;
+  // Trava visual: apenas o Atos Office pode permanecer ativo para prospecção.
+  // A Server Action repete a validação, então o bloqueio não depende da UI.
+  const podeFicarAtivo = Boolean(
+    sistema && slugNoEscopoProspeccao(sistema.slug),
+  );
+  const hintSituacao = sistema
+    ? podeFicarAtivo
+      ? "Sistemas inativos não recebem novas campanhas."
+      : "A prospecção está limitada ao Atos Office. Este sistema permanece inativo."
+    : "Novos sistemas entram inativos; apenas o Atos Office pode prospectar.";
 
   return (
     <form action={formAction} aria-busy={pending} className="space-y-4">
@@ -419,7 +430,7 @@ function SistemaForm({
         <AdminField
           label="Situação"
           htmlFor="prospeccao-sistema-ativo"
-          hint="Sistemas inativos não recebem novas campanhas."
+          hint={hintSituacao}
         >
           <label
             htmlFor="prospeccao-sistema-ativo"
@@ -429,11 +440,13 @@ function SistemaForm({
               id="prospeccao-sistema-ativo"
               name="ativo"
               type="checkbox"
-              defaultChecked={sistema?.ativo ?? true}
-              disabled={pending}
+              defaultChecked={podeFicarAtivo && (sistema?.ativo ?? false)}
+              disabled={pending || !podeFicarAtivo}
               className="size-4 accent-[var(--brand)]"
             />
-            Ativo para prospecção
+            {podeFicarAtivo
+              ? "Ativo para prospecção"
+              : "Fora do escopo comercial"}
           </label>
         </AdminField>
       </div>

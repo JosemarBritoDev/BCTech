@@ -3,6 +3,10 @@ import { requirePrismaClient } from "@/lib/prisma";
 import { logServerError } from "@/lib/security/log";
 
 import { ProspeccaoError } from "./errors";
+import {
+  SISTEMA_PROSPECCAO_PERMITIDO,
+  sistemaNoEscopoProspeccao,
+} from "./escopo";
 import { isWhatsAppSendConfigured, sendWhatsAppText } from "./gateway";
 import { carregarJanelaComercial, type JanelaComercial } from "./janela-comercial";
 import {
@@ -53,6 +57,7 @@ type ResultadoLead =
   | "foraJanela"
   | "jaEnviado"
   | "campanhaInativa"
+  | "sistemaForaDeEscopo"
   | "statusInvalido"
   | "dryRun";
 
@@ -62,6 +67,7 @@ export type DispararIgnorados = {
   foraJanela: number;
   jaEnviado: number;
   campanhaInativa: number;
+  sistemaForaDeEscopo: number;
   statusInvalido: number;
 };
 
@@ -94,6 +100,7 @@ function criarResumo(modo: DispararResultado["modo"]): DispararResultado {
       foraJanela: 0,
       jaEnviado: 0,
       campanhaInativa: 0,
+      sistemaForaDeEscopo: 0,
       statusInvalido: 0,
     },
     erros: 0,
@@ -122,6 +129,9 @@ function aplicarStatus(
       break;
     case "campanhaInativa":
       resumo.ignorados.campanhaInativa += 1;
+      break;
+    case "sistemaForaDeEscopo":
+      resumo.ignorados.sistemaForaDeEscopo += 1;
       break;
     case "statusInvalido":
       resumo.ignorados.statusInvalido += 1;
@@ -210,11 +220,12 @@ async function processarLead(
     return "statusInvalido";
   }
 
-  if (
-    lead.campanha.status !== "ATIVA" ||
-    !lead.campanha.sistema.ativo
-  ) {
+  if (lead.campanha.status !== "ATIVA") {
     return "campanhaInativa";
+  }
+
+  if (!sistemaNoEscopoProspeccao(lead.campanha.sistema)) {
+    return "sistemaForaDeEscopo";
   }
 
   if (lead.modoAtendimento !== "IA") {
@@ -436,6 +447,12 @@ export async function dispararProspeccao(options: {
     where: {
       status: "AGENDADO",
       agendadoPara: { lte: now },
+      // Trava de escopo: nem leads de campanhas antigas de outros sistemas são
+      // carregados no modo Cron.
+      campanha: {
+        status: "ATIVA",
+        sistema: { ativo: true, slug: SISTEMA_PROSPECCAO_PERMITIDO },
+      },
     },
     orderBy: { agendadoPara: "asc" },
     take: MAX_LEADS_POR_EXECUCAO_CRON,

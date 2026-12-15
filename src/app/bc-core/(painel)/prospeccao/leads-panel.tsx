@@ -1,12 +1,13 @@
 "use client";
 
-import { useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   Columns3,
   Eye,
   EyeOff,
+  Flame,
   List,
   Radar,
   Search,
@@ -19,11 +20,12 @@ import { AdminFlash } from "@/components/admin/admin-flash";
 import { ConfirmDialogButton } from "@/components/admin/confirm-dialog-button";
 import { EmptyState } from "@/components/admin/empty-state";
 import { Pagination } from "@/components/admin/pagination";
-import { StatusBadge } from "@/components/status-badge";
+import type { StatusTone } from "@/components/status-badge";
 import type { ProspeccaoLeadStatus } from "@/generated/prisma/enums";
 import {
   buildProspeccaoHref,
   filtrarLeadsProspeccao,
+  PROSPECCAO_LEAD_STATUS_OPTIONS,
   PROSPECCAO_STATUS_PARA_COLUNA,
   prospeccaoLeadStatusMeta,
   type ProspeccaoCampanhaFiltro,
@@ -58,11 +60,45 @@ const LINK_ACAO_CLASS =
 const CAMPO_CLASS =
   "min-h-11 w-full rounded-xl border border-zinc-800 bg-background px-3 py-2 text-sm text-zinc-100 transition-colors focus:border-brand/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none sm:min-h-10";
 
+const toneDot: Record<StatusTone, string> = {
+  accent: "bg-accent",
+  brand: "bg-brand",
+  amber: "bg-amber-400",
+  red: "bg-red-400",
+  zinc: "bg-zinc-500",
+};
+
 function filtroSistemaHref(
   sistemaId: string | null,
   status: ProspeccaoLeadStatus | null,
+  campanhaId: string | null,
+  campanhas: readonly ProspeccaoCampanhaFiltro[],
 ) {
-  return `${buildProspeccaoHref({ sistema: sistemaId, status })}#leads`;
+  const campanhaAtual = campanhaId
+    ? (campanhas.find((campanha) => campanha.id === campanhaId) ?? null)
+    : null;
+  const campanhaCompativel =
+    campanhaAtual && (!sistemaId || campanhaAtual.sistemaId === sistemaId)
+      ? campanhaAtual.id
+      : null;
+
+  return `${buildProspeccaoHref({
+    sistema: sistemaId,
+    campanha: campanhaCompativel,
+    status,
+  })}#leads`;
+}
+
+function filtroStatusHref(
+  sistemaId: string | null,
+  campanhaId: string | null,
+  status: ProspeccaoLeadStatus | null,
+) {
+  return `${buildProspeccaoHref({
+    sistema: sistemaId,
+    campanha: campanhaId,
+    status,
+  })}#leads`;
 }
 
 function pluralLeads(total: number) {
@@ -89,6 +125,10 @@ export function LeadsPanel({
   const [mostrarDescartados, setMostrarDescartados] = useState(false);
   const buscaInputRef = useRef<HTMLInputElement>(null);
   const visualizacaoLabelId = useId();
+
+  useEffect(() => {
+    setBusca("");
+  }, [sistemaAtualId, campanhaAtualId, statusAtual, page]);
 
   const campanhaAtual = campanhaAtualId
     ? (campanhas.find((campanha) => campanha.id === campanhaAtualId) ?? null)
@@ -138,9 +178,6 @@ export function LeadsPanel({
   );
   const buscaAtiva = busca.trim().length > 0;
   const temFiltro = Boolean(sistemaAtualId || campanhaAtualId || statusAtual);
-  const statusMeta = statusAtual
-    ? prospeccaoLeadStatusMeta[statusAtual]
-    : null;
   const contagem = buscaAtiva
     ? `${leadsFiltrados.length} de ${leads.length} lead${leads.length === 1 ? "" : "s"} nesta página`
     : `${total} ${pluralLeads(total)} ${temFiltro ? "neste filtro" : "no funil"}`;
@@ -294,7 +331,12 @@ export function LeadsPanel({
               Sistema
             </span>
             <Link
-              href={filtroSistemaHref(null, statusAtual)}
+              href={filtroSistemaHref(
+                null,
+                statusAtual,
+                campanhaAtualId,
+                campanhas,
+              )}
               onClick={() => setBusca("")}
               aria-current={sistemaAtualId === null ? "page" : undefined}
               className={cn(
@@ -312,7 +354,12 @@ export function LeadsPanel({
               return (
                 <Link
                   key={sistema.id}
-                  href={filtroSistemaHref(sistema.id, statusAtual)}
+                  href={filtroSistemaHref(
+                    sistema.id,
+                    statusAtual,
+                    campanhaAtualId,
+                    campanhas,
+                  )}
                   onClick={() => setBusca("")}
                   aria-current={ativo ? "page" : undefined}
                   className={cn(
@@ -446,22 +493,65 @@ export function LeadsPanel({
           </div>
         </div>
 
-        {statusAtual && statusMeta ? (
-          <div className="flex flex-wrap items-center gap-2 border-t border-zinc-800/70 pt-3 text-[11px] text-zinc-400">
-            <span>Filtro de status ativo:</span>
-            <StatusBadge label={statusMeta.label} tone={statusMeta.tone} />
-            <Link
-              href={`${buildProspeccaoHref({
-                sistema: sistemaAtualId,
-                campanha: campanhaAtualId,
-              })}#leads`}
-              onClick={() => setBusca("")}
-              className="inline-flex min-h-11 items-center rounded-lg px-2 text-xs font-medium text-zinc-300 underline-offset-4 hover:text-brand hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 motion-reduce:transition-none sm:min-h-9"
-            >
-              Limpar filtro de status
-            </Link>
-          </div>
-        ) : null}
+        <div
+          role="group"
+          aria-label="Filtrar leads por status"
+          className="flex flex-wrap items-center gap-2 border-t border-zinc-800/70 pt-3"
+        >
+          <span className="mr-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-500">
+            Status
+          </span>
+          <Link
+            href={filtroStatusHref(
+              sistemaAtualId,
+              campanhaAtualId,
+              null,
+            )}
+            onClick={() => setBusca("")}
+            aria-current={statusAtual === null ? "page" : undefined}
+            className={cn(
+              "inline-flex min-h-11 items-center rounded-full border px-3 py-1.5 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 motion-reduce:transition-none sm:min-h-9",
+              statusAtual === null
+                ? "border-brand/40 bg-brand/10 font-semibold text-brand"
+                : "border-zinc-800 text-zinc-400 hover:border-zinc-700 hover:text-zinc-100",
+            )}
+          >
+            Todos
+          </Link>
+          {PROSPECCAO_LEAD_STATUS_OPTIONS.map((status) => {
+            const meta = prospeccaoLeadStatusMeta[status];
+            const ativo = status === statusAtual;
+
+            return (
+              <Link
+                key={status}
+                href={filtroStatusHref(
+                  sistemaAtualId,
+                  campanhaAtualId,
+                  status,
+                )}
+                onClick={() => setBusca("")}
+                aria-current={ativo ? "page" : undefined}
+                title={meta.hint}
+                className={cn(
+                  "inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 motion-reduce:transition-none sm:min-h-9",
+                  ativo
+                    ? "border-brand/40 bg-brand/10 font-semibold text-brand"
+                    : "border-zinc-800 text-zinc-400 hover:border-zinc-700 hover:text-zinc-100",
+                )}
+              >
+                <span
+                  className={cn("size-1.5 rounded-full", toneDot[meta.tone])}
+                  aria-hidden="true"
+                />
+                {status === "QUENTE_PROPOSTA" ? (
+                  <Flame className="size-3 text-brand" aria-hidden="true" />
+                ) : null}
+                {meta.label}
+              </Link>
+            );
+          })}
+        </div>
 
         {exibirToggleDescartados || exibirLimpeza ? (
           <div className="flex flex-col gap-3 border-t border-zinc-800/70 pt-3 lg:flex-row lg:items-center lg:justify-between">
@@ -469,7 +559,6 @@ export function LeadsPanel({
               <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-3">
                 <button
                   type="button"
-                  aria-pressed={mostrarDescartados}
                   onClick={() => setMostrarDescartados((valor) => !valor)}
                   className={cn(
                     "inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 motion-reduce:transition-none sm:min-h-10 sm:w-auto",
@@ -488,7 +577,7 @@ export function LeadsPanel({
                     : `Mostrar descartados (${descartadosNaPagina})`}
                 </button>
                 <p className="text-[11px] text-zinc-400">
-                  Coluna do Kanban · contagem desta página.
+                  Coluna Descartado / Blacklist · leads visíveis nesta página.
                 </p>
                 <span
                   role="status"

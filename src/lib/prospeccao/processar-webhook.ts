@@ -13,6 +13,7 @@ import {
   type MensagemHistorico,
 } from "./conversa";
 import { ProspeccaoError } from "./errors";
+import { sistemaNoEscopoProspeccao } from "./escopo";
 import { isWhatsAppSendConfigured, sendWhatsAppText } from "./gateway";
 import { detectarOptOut, normalizarTexto } from "./optout";
 import { startOfTodaySaoPaulo } from "./schedule";
@@ -390,7 +391,7 @@ async function processarMensagemRecebida(
     !campanha ||
     campanha.status !== "ATIVA" ||
     !campanha.sistema ||
-    !campanha.sistema.ativo
+    !sistemaNoEscopoProspeccao(campanha.sistema)
   ) {
     await tocarUltimaInteracao(prisma, lead.id, agora);
 
@@ -496,6 +497,10 @@ async function processarMensagemRecebida(
     return { acao: "ignorado" };
   }
 
+  // Classificação: curiosidade, pedido de link e respostas sobre a rotina
+  // continuam em EM_CONVERSA e recebem a URL oficial pela IA. Apenas sinais
+  // explícitos de compra (preço, proposta, reunião, especialista) disparam
+  // handoff para QUENTE_PROPOSTA.
   const temInteresse =
     gerada.interesse !== "NENHUM" || detectarInteresseNoTexto(texto);
 

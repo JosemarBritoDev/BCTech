@@ -1,5 +1,6 @@
 import { requirePrismaClient } from "@/lib/prisma";
 
+import { garantirSistemaNoEscopoProspeccao } from "./escopo";
 import { ProspeccaoError } from "./errors";
 import { buildGancho } from "./gancho";
 import { normalizePhone } from "./phone";
@@ -113,6 +114,8 @@ export async function garimparProspeccao(
       "Campanha não encontrada.",
     );
   }
+
+  garantirSistemaNoEscopoProspeccao(campanha.sistema);
 
   if (campanha.status !== "ATIVA") {
     throw new ProspeccaoError(

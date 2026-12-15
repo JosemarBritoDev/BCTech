@@ -353,23 +353,61 @@ Ainda pendente para a próxima iteração (não simulado neste código):
 Enquanto esses itens não existem, a operação deve rodar com `PROSPECCAO_DRY_RUN`
 ou com número de teste até aprovação humana.
 
+## Escopo comercial
+
+Até segunda ordem, **apenas o Atos Office (`atos-office`) prospecta**. O seed
+mantém os demais sistemas cadastrados como `ativo: false` e desativa qualquer
+outro sistema de prospecção já existente no banco, inclusive registros criados
+manualmente no painel.
+
+A trava é aplicada em camadas:
+
+- `garimpar.ts` recusa campanhas de sistemas fora do escopo.
+- `agendar.ts` só distribui leads de campanhas cujo sistema é o Atos Office.
+- `disparar.ts` ignora leads fora do escopo, inclusive no modo Cron.
+- `sdr.ts` e `conversa.ts` recusam gerar mensagens para outros sistemas.
+- O webhook de WhatsApp ignora respostas de campanhas fora do escopo.
+- As Server Actions bloqueiam criar ou ativar sistemas e campanhas fora do
+  escopo; o formulário do painel mantém o checkbox desabilitado.
+
+Para reativar outro sistema no futuro, altere
+`SISTEMA_PROSPECCAO_PERMITIDO` em `src/lib/prospeccao/escopo.ts` e o campo
+`ativo` no seed. A mudança é intencionalmente centralizada.
+
 ## SDR (Gemini)
+
+O SDR opera em **duas etapas explícitas**:
+
+1. **Primeira abordagem (`initial`)** — mensagem fria, humana e consultiva.
+   Cita a empresa, uma ou duas dores reais do segmento e no máximo dois
+   módulos-chave do sistema. É **proibido** incluir link, URL, domínio ou convite
+   para acessar site. Termina com uma pergunta curta e aberta.
+2. **Conversa (`EM_CONVERSA`)** — depois que o lead responde, a IA reconhece o
+   que ele contou, adapta a explicação à dor mencionada e envia a URL oficial do
+   `ProspeccaoSistema` **uma única vez**. Se o link já estiver no histórico, não
+   repete.
+
+Regras técnicas:
 
 - `GEMINI_API_KEY` e `GEMINI_MODEL` são opcionais. Sem eles, usa fallback
   determinístico.
 - Timeout de 15 s, `temperature = 0.6`, `maxOutputTokens = 320`.
-- O prompt injeta `ProspeccaoSistema` em runtime: nome, URL, público-alvo,
-  dores, instruções e dados públicos do lead.
+- O prompt injeta `ProspeccaoSistema` em runtime: nome, URL oficial,
+  público-alvo, dores resolvidas, módulos-chave e instruções, além dos dados
+  públicos do lead.
 - A saída passa por sanitização: remove markdown, exige uma pergunta, limita a
-  600 caracteres e rejeita link, `R$`, preço, valor, desconto, promoção,
-  garantia e promessas.
+  600 caracteres e rejeita link na primeira abordagem, `R$`, preço, valor,
+  desconto, promoção, garantia e promessas.
 - Se o Gemini falhar, vier vazio ou violar as regras, o fallback local assume.
 - O fallback usa `ganchoAbordagem` gravado no garimpo e o catálogo do sistema.
 - Nas respostas de conversa (`conversa.ts`), o histórico recente é injetado no
   prompt e a saída também passa por sanitização. Sem `GEMINI_MODEL`, usa
   `gemini-2.5-flash`; sem chave ou em falha, o fallback local responde.
-- Intenção de demonstração, orçamento ou proposta não é respondida pela IA:
-  vira handoff humano com alerta ao gestor.
+- **Classificação:** respostas sobre a rotina, curiosidade e pedido de link
+  permanecem `EM_CONVERSA` e são conduzidas pela IA. Pedido explícito de
+  demonstração, orçamento, proposta, reunião, preço ou contato humano vira
+  `QUENTE_PROPOSTA` com handoff e alerta ao gestor.
+- Opt-out tem precedência sobre qualquer estado e grava a blacklist global.
 - Conteúdo de conversa nunca é logado.
 
 ## Gateway de WhatsApp
@@ -443,7 +481,7 @@ WHATSAPP_GATEWAY_SEND_PATH="/send-text"
 WHATSAPP_GATEWAY_STATUS_PATH="/status"
 WHATSAPP_GATEWAY_QR_PATH="/qrcode"
 WHATSAPP_WEBHOOK_SECRET=""
-GESTOR_WHATSAPP_NUMBER=""
+GESTOR_WHATSAPP_NUMBER="5511925191453"
 
 APP_URL=""
 QSTASH_TOKEN=""

@@ -29,10 +29,6 @@ function truncate(value: string, maxLength: number): string {
   return `${safeCut.trim()}…`;
 }
 
-function ensurePeriod(value: string): string {
-  return /[.!?]$/.test(value) ? value : `${value}.`;
-}
-
 /**
  * Monta o gancho de abordagem de forma determinística, sem LLM e sem inventar
  * preço, prazo, funcionalidade ou resultado. Para o Atos Office usa os pilares
@@ -47,31 +43,28 @@ export function buildGancho(
   const nomeEmpresa = normalizeWhitespace(lead.nomeEmpresa) || "sua empresa";
 
   if (sistema.slug === ATOS_OFFICE_SLUG) {
-    const presencaDigital = lead.temSite
-      ? ""
-      : " Também ajuda a igreja a fortalecer a presença digital.";
-
     return (
-      `Olá! Encontrei a ${nomeEmpresa} e quero apresentar o Atos Office: ` +
-      "um sistema para organizar membros, escalas de voluntários, células e o " +
-      "financeiro da igreja, com relatórios transparentes e Pix integrado." +
-      presencaDigital
+      `Olá! Encontrei a ${nomeEmpresa} e queria conversar com a liderança sobre ` +
+      "a rotina da igreja. Muitas igrejas ainda controlam a membresia em planilhas, " +
+      "perdem escalas de voluntários no WhatsApp e não têm clareza do financeiro. " +
+      "O Atos Office centraliza membros, escalas, células e dízimos, com prestação " +
+      "de contas transparente e Pix integrado."
     );
   }
 
-  const publicoAlvo = ensurePeriod(
-    truncate(normalizeWhitespace(sistema.publicoAlvo), 140) ||
-      "empresas do seu segmento",
+  const publicoAlvo = truncate(
+    normalizeWhitespace(sistema.publicoAlvo).replace(/[.;:!?]+$/, ""),
+    140,
   );
-  const dores = ensurePeriod(
-    truncate(normalizeWhitespace(sistema.doresResolvidas), 220),
+  const dores = truncate(
+    normalizeWhitespace(sistema.doresResolvidas).replace(/[.;:!?]+$/, ""),
+    220,
   );
-  const convite = /demonstra[cç][aã]o/i.test(sistema.instrucoesSdr)
-    ? " Se fizer sentido, posso agendar uma demonstração."
-    : "";
 
   return (
-    `Olá! Encontrei a ${nomeEmpresa} e quero apresentar o sistema ${sistema.nome}, ` +
-    `feito para ${publicoAlvo} ${dores}${convite}`
+    `Olá! Encontrei a ${nomeEmpresa} e queria trocar uma ideia sobre a rotina ` +
+    `de vocês. O ${sistema.nome} foi pensado para ${
+      publicoAlvo || "empresas do seu segmento"
+    } e resolve dores como ${dores || "a falta de organização no dia a dia"}.`
   );
 }

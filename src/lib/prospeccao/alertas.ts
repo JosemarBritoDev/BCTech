@@ -1,4 +1,5 @@
 import { logServerError } from "@/lib/security/log";
+import { SITE } from "@/lib/site";
 
 import { ProspeccaoError } from "./errors";
 import { sendWhatsAppText } from "./gateway";
@@ -61,11 +62,13 @@ export function montarMensagemAlerta(input: AlertaGestorInput): string {
 export async function notificarGestor(
   input: AlertaGestorInput,
 ): Promise<boolean> {
-  const telefoneGestor = normalizePhone(process.env.GESTOR_WHATSAPP_NUMBER);
+  const telefoneGestor = normalizePhone(
+    process.env.GESTOR_WHATSAPP_NUMBER?.trim() || SITE.whatsappNumber,
+  );
 
   if (!telefoneGestor) {
     logServerError(
-      "[prospeccao] GESTOR_WHATSAPP_NUMBER ausente ou inválida. Alerta não enviado.",
+      "[prospeccao] GESTOR_WHATSAPP_NUMBER ausente ou inválida e WhatsApp oficial indisponível. Alerta não enviado.",
       { code: "GESTOR_WHATSAPP_INVALID" },
     );
 

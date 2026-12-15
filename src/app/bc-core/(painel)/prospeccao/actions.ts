@@ -20,6 +20,11 @@ import { firstValidationError, formDataToObject } from "@/lib/admin/schemas";
 import { requireAdmin } from "@/lib/auth/session";
 import { requirePrismaClient } from "@/lib/prisma";
 import {
+  SISTEMA_PROSPECCAO_PERMITIDO,
+  sistemaNoEscopoProspeccao,
+  slugNoEscopoProspeccao,
+} from "@/lib/prospeccao/escopo";
+import {
   consultarGateway,
   obterQrCodeGateway,
   type GatewayStatus,
@@ -139,6 +144,13 @@ export async function criarSistemaAction(
       };
     }
 
+    if (input.ativo && !slugNoEscopoProspeccao(slug)) {
+      return {
+        error:
+          "A prospecção está limitada ao Atos Office. Cadastre o sistema como inativo; ele continuará disponível no catálogo, mas não poderá receber campanhas.",
+      };
+    }
+
     await prisma.$transaction(async (tx) => {
       let produtoId = produtoExistenteId;
 
@@ -212,12 +224,19 @@ export async function atualizarSistemaAction(
     const prisma = requirePrismaClient();
     const sistema = await prisma.prospeccaoSistema.findUnique({
       where: { id: input.id },
-      select: { id: true },
+      select: { id: true, slug: true },
     });
 
     if (!sistema) {
       return {
         error: "Sistema não encontrado. Atualize a página e tente novamente.",
+      };
+    }
+
+    if (input.ativo && !slugNoEscopoProspeccao(sistema.slug)) {
+      return {
+        error:
+          "A prospecção está limitada ao Atos Office. Este sistema pode continuar cadastrado, mas precisa permanecer inativo.",
       };
     }
 
@@ -326,14 +345,18 @@ export async function criarCampanhaAction(
   try {
     const prisma = requirePrismaClient();
     const sistema = await prisma.prospeccaoSistema.findFirst({
-      where: { id: input.sistemaId, ativo: true },
+      where: {
+        id: input.sistemaId,
+        ativo: true,
+        slug: SISTEMA_PROSPECCAO_PERMITIDO,
+      },
       select: { id: true },
     });
 
     if (!sistema) {
       return {
         error:
-          "Selecione um sistema ativo. Sistemas inativos não podem receber novas campanhas.",
+          "A prospecção está limitada ao Atos Office. Selecione o Atos Office para criar uma campanha.",
       };
     }
 
@@ -399,6 +422,28 @@ export async function atualizarCampanhaAction(
 
   try {
     const prisma = requirePrismaClient();
+
+    if (input.status === "ATIVA") {
+      const campanha = await prisma.prospeccaoCampanha.findUnique({
+        where: { id: input.id },
+        select: {
+          sistema: { select: { slug: true, ativo: true } },
+        },
+      });
+
+      if (!campanha) {
+        return {
+          error: "Campanha não encontrada. Atualize a página e tente novamente.",
+        };
+      }
+
+      if (!sistemaNoEscopoProspeccao(campanha.sistema)) {
+        return {
+          error:
+            "A prospecção está limitada ao Atos Office. Esta campanha não pode ser reativada.",
+        };
+      }
+    }
 
     await prisma.prospeccaoCampanha.update({
       where: { id: input.id },
@@ -507,8 +552,16 @@ export async function alternarPausaProspeccaoAction(): Promise<void> {
         data: { status: "PAUSADA" },
       });
     } else {
+      // Reativa somente campanhas do Atos Office. Campanhas antigas de outros
+      // sistemas permanecem pausadas, fora do escopo comercial.
       await prisma.prospeccaoCampanha.updateMany({
-        where: { status: "PAUSADA" },
+        where: {
+          status: "PAUSADA",
+          sistema: {
+            ativo: true,
+            slug: SISTEMA_PROSPECCAO_PERMITIDO,
+          },
+        },
         data: { status: "ATIVA" },
       });
     }
@@ -797,6 +850,95 @@ const limpezaDescartadosSchema = z
     path: ["campanhaId"],
   });
 
+type ResultadoLimpezaDescartados =
+  | { ok: true; removidos: number }
+  | { ok: false; error: string };
+
+function isConflitoDeTransacao(error: unknown): boolean {
+  return (
+    error instanceof Prisma.PrismaClientKnownRequestError &&
+    error.code === "P2034"
+  );
+}
+
+async function executarLimpezaDescartados(
+  campanhaId: string | null,
+  sistemaId: string | null,
+): Promise<ResultadoLimpezaDescartados> {
+  const prisma = requirePrismaClient();
+  const maxTentativas = 3;
+
+  for (let tentativa = 1; tentativa <= maxTentativas; tentativa += 1) {
+    try {
+      return await prisma.$transaction(
+        async (tx) => {
+          if (campanhaId) {
+            const campanha = await tx.prospeccaoCampanha.findUnique({
+              where: { id: campanhaId },
+              select: { id: true },
+            });
+
+            if (!campanha) {
+              return {
+                ok: false as const,
+                error:
+                  "Campanha não encontrada. Atualize a página e tente novamente.",
+              };
+            }
+          } else if (sistemaId) {
+            const sistema = await tx.prospeccaoSistema.findUnique({
+              where: { id: sistemaId },
+              select: { id: true },
+            });
+
+            if (!sistema) {
+              return {
+                ok: false as const,
+                error:
+                  "Sistema não encontrado. Atualize a página e tente novamente.",
+              };
+            }
+          }
+
+          const whereDescartados = {
+            status: "DESCARTADO" as const,
+            ...(campanhaId
+              ? { campanhaId }
+              : sistemaId
+                ? { campanha: { sistemaId } }
+                : {}),
+          };
+
+          // Sob Serializable, uma mudança concorrente de status (ex.: mover
+          // para BLACKLIST) conflita com esta transação e é abortada com
+          // P2034, evitando apagar mensagens de um lead preservado.
+          await tx.prospeccaoMensagem.deleteMany({
+            where: { lead: whereDescartados },
+          });
+          const removidos = await tx.prospeccaoLead.deleteMany({
+            where: whereDescartados,
+          });
+
+          return { ok: true as const, removidos: removidos.count };
+        },
+        {
+          isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
+          maxWait: 10_000,
+          timeout: 60_000,
+        },
+      );
+    } catch (error) {
+      if (isConflitoDeTransacao(error) && tentativa < maxTentativas) {
+        continue;
+      }
+
+      throw error;
+    }
+  }
+
+  throw new Error("Limpeza de descartados excedeu o número de tentativas.");
+}
+
 export async function limparLeadsDescartadosAction(
   formData: FormData,
 ): Promise<void> {
@@ -820,54 +962,7 @@ export async function limparLeadsDescartadosAction(
   let chaveSucesso = "leads-descartados-limpos";
 
   try {
-    const prisma = requirePrismaClient();
-    const resultado = await prisma.$transaction(async (tx) => {
-      if (campanhaId) {
-        const campanha = await tx.prospeccaoCampanha.findUnique({
-          where: { id: campanhaId },
-          select: { id: true },
-        });
-
-        if (!campanha) {
-          return {
-            ok: false as const,
-            error:
-              "Campanha não encontrada. Atualize a página e tente novamente.",
-          };
-        }
-      } else if (sistemaId) {
-        const sistema = await tx.prospeccaoSistema.findUnique({
-          where: { id: sistemaId },
-          select: { id: true },
-        });
-
-        if (!sistema) {
-          return {
-            ok: false as const,
-            error:
-              "Sistema não encontrado. Atualize a página e tente novamente.",
-          };
-        }
-      }
-
-      const whereDescartados = {
-        status: "DESCARTADO" as const,
-        ...(campanhaId
-          ? { campanhaId }
-          : sistemaId
-            ? { campanha: { sistemaId } }
-            : {}),
-      };
-
-      await tx.prospeccaoMensagem.deleteMany({
-        where: { lead: whereDescartados },
-      });
-      const removidos = await tx.prospeccaoLead.deleteMany({
-        where: whereDescartados,
-      });
-
-      return { ok: true as const, removidos: removidos.count };
-    });
+    const resultado = await executarLimpezaDescartados(campanhaId, sistemaId);
 
     if (!resultado.ok) {
       falha = resultado.error;

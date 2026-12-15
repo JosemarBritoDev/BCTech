@@ -4,6 +4,7 @@ import { PrismaPg } from "@prisma/adapter-pg";
 
 import { PrismaClient } from "../src/generated/prisma/client";
 import { PRODUCTS } from "../src/lib/products";
+import { SISTEMA_PROSPECCAO_PERMITIDO } from "../src/lib/prospeccao/escopo";
 
 const connectionString = process.env.DATABASE_URL;
 
@@ -47,39 +48,117 @@ async function seedProducts() {
   }
 }
 
+type ProspeccaoSistemaSeed = {
+  slug: string;
+  nome: string;
+  urlSistema: string;
+  produtoSlug: string;
+  publicoAlvo: string;
+  doresResolvidas: string;
+  modulosChave: string;
+  tom: string;
+  qualificacao: string;
+  ativo: boolean;
+};
+
 /**
- * Sistemas do módulo de prospecção B2B. Cadastrados apenas quando ausentes:
- * um registro já existente é preservado para não sobrescrever edições feitas
- * no painel `/bc-core` (público-alvo, dores, instruções do SDR etc.).
+ * Monta as instruções do SDR com os módulos-chave, dores e regras de cada
+ * sistema. O texto é injetado em runtime no prompt pelo `ProspeccaoSistema`.
  */
-const PROSPECCAO_SISTEMAS = [
+function montarInstrucoesSdr(sistema: ProspeccaoSistemaSeed): string {
+  return [
+    `Você é o SDR da BritosCode.Tech responsável por abordar ${sistema.publicoAlvo} e apresentar o ${sistema.nome}.`,
+    "",
+    `Módulos-chave: ${sistema.modulosChave}`,
+    "",
+    "Regras obrigatórias:",
+    `- ${sistema.tom}`,
+    "- Na primeira abordagem, nunca envie link, URL, domínio ou convite para acessar site.",
+    "- Use no máximo dois módulos-chave na primeira mensagem e cite uma ou duas dores reais do segmento.",
+    "- Termine a primeira mensagem com uma pergunta curta e aberta sobre como a rotina funciona hoje.",
+    "- Depois que a pessoa responder, reconheça o que ela contou, adapte a explicação à dor mencionada e envie a URL oficial uma única vez.",
+    "- Nunca prometa crescimento, resultado financeiro ou qualquer resultado garantido.",
+    "- Nunca peça dados de clientes, pacientes, membros, dízimos, ofertas ou informações sensíveis.",
+    "- Não invente preço, prazo ou funcionalidade; use apenas o que está cadastrado para o sistema.",
+    "- Respeite imediatamente qualquer pedido de saída, parada ou remoção do contato.",
+    "",
+    `Qualificação: ${sistema.qualificacao}`,
+    "",
+    "Quando houver fit e a pessoa pedir demonstração, orçamento ou proposta, avise que o especialista Josemar dará continuidade. A proposta comercial é sempre conduzida por uma pessoa da equipe.",
+  ].join("\n");
+}
+
+/**
+ * Sistemas do módulo de prospecção B2B. Até segunda ordem, apenas o Atos
+ * Office pode prospectar: os demais ficam cadastrados como inativos, prontos
+ * para reativação futura, sem receber garimpo, agendamento ou disparos.
+ */
+const PROSPECCAO_SISTEMAS: readonly ProspeccaoSistemaSeed[] = [
   {
     slug: "atos-office",
     nome: "Atos Office",
     urlSistema: "https://atosoffice.com",
     produtoSlug: "atos-office",
     publicoAlvo:
-      "Igrejas evangélicas e ministérios de pequeno e médio porte, com atenção a pastores, secretários e líderes administrativos responsáveis por membresia, escalas, células e tesouraria.",
+      "igrejas evangélicas e ministérios de pequeno e médio porte, com atenção a pastores, secretários e líderes administrativos responsáveis por membresia, escalas, células e tesouraria",
     doresResolvidas:
-      "A membresia da igreja fica dispersa em planilhas e cadernos, escalas de voluntários são combinadas no WhatsApp e se perdem, células não têm acompanhamento de líderes, visitantes e encontros, e o financeiro carece de transparência: dízimos e ofertas sem controle claro e sem Pix integrado para contribuição e prestação de contas. O Atos Office centraliza membros, escalas, células e financeiro em um único sistema.",
-    instrucoesSdr: [
-      "Você é o SDR da BritosCode.Tech responsável por abordar igrejas evangélicas e ministérios e apresentar o Atos Office.",
-      "",
-      "Pilares da oferta: membresia organizada, escalas de voluntários, acompanhamento de células e financeiro transparente com relatórios e Pix integrado.",
-      "",
-      "Regras obrigatórias:",
-      "- Trate o contato com respeito e cordialidade, como liderança da igreja; evite informalidade excessiva.",
-      "- Nunca prometa crescimento, avivamento, resultado financeiro ou qualquer resultado garantido.",
-      "- Nunca peça dados de membros, dízimos ou ofertas, em nenhuma etapa da conversa.",
-      "- Não invente preço, prazo ou funcionalidade; use apenas o que está cadastrado para o Atos Office.",
-      "- Respeite imediatamente qualquer pedido de saída, parada ou remoção do contato.",
-      "",
-      "Qualificação: entenda o porte da igreja (membros, células e equipe), a rotina atual (planilhas, WhatsApp, sistema existente), as dores prioritárias e quem decide a contratação.",
-      "",
-      "Quando houver fit, convide o decisor para uma demonstração do Atos Office. Proposta comercial é sempre conduzida por uma pessoa da equipe.",
-    ].join("\n"),
+      "A membresia da igreja fica dispersa em planilhas e cadernos, escalas de voluntários são combinadas no WhatsApp e se perdem, células não têm acompanhamento de líderes, visitantes e encontros ficam sem follow-up, e o financeiro carece de transparência: dízimos e ofertas sem controle claro e sem Pix integrado para contribuição e prestação de contas. O Atos Office centraliza membros, escalas, células e financeiro em um único sistema.",
+    modulosChave:
+      "carteirinha digital de membros; cadastro de membros, visitantes e famílias; mural de recados e avisos; escalas de voluntários e ministérios; gestão de células e grupos; dízimos e ofertas com relatórios e Pix integrado.",
+    tom: "Trate o contato com respeito e cordialidade, como liderança da igreja; use linguagem próxima, sem informalidade excessiva.",
+    qualificacao:
+      "entenda o porte da igreja (membros, células e equipe), a rotina atual (planilhas, WhatsApp, sistema existente), as dores prioritárias e quem decide a contratação.",
+    ativo: true,
   },
-] as const;
+  {
+    slug: "britoscode-health",
+    nome: "BritosCode Health",
+    urlSistema: "https://clinica-saas-5isy.onrender.com/",
+    produtoSlug: "britoscode-health",
+    publicoAlvo:
+      "clínicas, consultórios e profissionais da saúde de pequeno e médio porte, com atenção a gestores, recepção e corpo clínico",
+    doresResolvidas:
+      "A agenda é controlada em papel ou WhatsApp e gera conflitos, atrasos e faltas; o prontuário fica em pastas físicas e dificulta o histórico do paciente; o faturamento de convênios e particulares se perde em planilhas; repasses e controle financeiro ficam sem visão clara; e os relatórios de atendimento e produtividade não existem. O BritosCode Health reúne agenda, prontuário, financeiro e indicadores em um só sistema.",
+    modulosChave:
+      "agenda de consultas com confirmações; prontuário eletrônico e histórico do paciente; faturamento de convênios e particulares; controle financeiro e repasses; relatórios de atendimentos e produtividade.",
+    tom: "Use tom técnico e cordial, adequado a gestores de clínicas e profissionais da saúde; evite jargão de marketing.",
+    qualificacao:
+      "entenda especialidades, volume de atendimentos, número de profissionais e salas, convênios atendidos, sistema atual e quem decide a contratação.",
+    ativo: false,
+  },
+  {
+    slug: "matcom",
+    nome: "MatCom",
+    urlSistema: "https://matcom-britoscode.vercel.app/",
+    produtoSlug: "matcom",
+    publicoAlvo:
+      "lojas de materiais de construção, depósitos e distribuidores de pequeno e médio porte, com atenção a donos, gerentes e equipe de balcão",
+    doresResolvidas:
+      "O PDV é lento e forma fila no balcão; o estoque é controlado de cabeça ou em planilhas e falta produto na hora da venda; orçamentos e condições de pagamento ficam no papel; o histórico de compras do cliente não é consultado; e vendas, margem e caixa só aparecem no fim do mês. O MatCom organiza PDV, estoque, orçamentos e financeiro na rotina da loja.",
+    modulosChave:
+      "PDV rápido para atendimento no balcão; controle de estoque e alertas de reposição; orçamentos, vendas e condições de pagamento; cadastro de clientes e histórico de compras; relatórios de vendas, margem e caixa.",
+    tom: "Fale como quem entende a correria do balcão: direto, prático e cordial.",
+    qualificacao:
+      "entenda o tamanho da loja, o volume de vendas, como o estoque é controlado hoje, as formas de pagamento, o sistema atual e quem decide a contratação.",
+    ativo: false,
+  },
+  {
+    slug: "bcmodas",
+    nome: "BCModas",
+    urlSistema: "https://britoscode.tech/sistemas/bcmodas",
+    produtoSlug: "bcmodas",
+    publicoAlvo:
+      "lojas de vestuário, boutiques, confecções e marcas de moda de pequeno e médio porte, com atenção a donos, gerentes e equipe de loja",
+    doresResolvidas:
+      "As coleções e grades ficam espalhadas em planilhas; o estoque por tamanho e cor não fecha; o PDV trava nos dias de movimento; a equipe não consulta o histórico e as preferências da cliente; e giro, margem e desempenho das peças não são acompanhados. O BCModas conecta coleções, estoque, vendas e clientes em uma plataforma feita para a rotina da moda.",
+    modulosChave:
+      "cadastro de produtos, grades e coleções; controle de estoque por tamanho e cor; PDV ágil para a loja física; histórico de vendas e preferências do cliente; relatórios de giro, margem e desempenho.",
+    tom: "Use tom leve, próximo e cordial, como alguém que entende a rotina de uma loja de moda.",
+    qualificacao:
+      "entenda o tipo de loja (física, online ou as duas), quantas coleções entram por ano, o volume de peças, como o estoque por tamanho e cor é controlado hoje e quem decide a contratação.",
+    ativo: false,
+  },
+];
 
 async function seedProspeccaoSistemas() {
   for (const sistema of PROSPECCAO_SISTEMAS) {
@@ -93,9 +172,47 @@ async function seedProspeccaoSistemas() {
       select: { id: true },
     });
 
-    if (existente) {
+    if (sistema.ativo) {
+      // Atos Office é a fonte canônica do escopo comercial: o conteúdo completo
+      // é sincronizado e o sistema fica garantidamente ativo.
+      await prisma.prospeccaoSistema.upsert({
+        where: { slug: sistema.slug },
+        update: {
+          nome: sistema.nome,
+          urlSistema: sistema.urlSistema,
+          publicoAlvo: sistema.publicoAlvo,
+          doresResolvidas: sistema.doresResolvidas,
+          instrucoesSdr: montarInstrucoesSdr(sistema),
+          ativo: true,
+          produtoId: produto?.id ?? null,
+        },
+        create: {
+          nome: sistema.nome,
+          slug: sistema.slug,
+          urlSistema: sistema.urlSistema,
+          publicoAlvo: sistema.publicoAlvo,
+          doresResolvidas: sistema.doresResolvidas,
+          instrucoesSdr: montarInstrucoesSdr(sistema),
+          ativo: true,
+          produtoId: produto?.id ?? null,
+        },
+      });
+
       console.log(
-        `↷ Sistema de prospecção preservado: ${sistema.nome} (${sistema.slug})`,
+        `✔ Sistema de prospecção ativo: ${sistema.nome} (${sistema.slug})`,
+      );
+      continue;
+    }
+
+    if (existente) {
+      // Preserva o conteúdo editado no painel; apenas retira do escopo.
+      await prisma.prospeccaoSistema.update({
+        where: { id: existente.id },
+        data: { ativo: false },
+      });
+
+      console.log(
+        `↷ Sistema de prospecção inativo: ${sistema.nome} (${sistema.slug})`,
       );
       continue;
     }
@@ -107,14 +224,31 @@ async function seedProspeccaoSistemas() {
         urlSistema: sistema.urlSistema,
         publicoAlvo: sistema.publicoAlvo,
         doresResolvidas: sistema.doresResolvidas,
-        instrucoesSdr: sistema.instrucoesSdr,
-        ativo: true,
+        instrucoesSdr: montarInstrucoesSdr(sistema),
+        ativo: false,
         produtoId: produto?.id ?? null,
       },
     });
 
     console.log(
-      `✔ Sistema de prospecção criado: ${sistema.nome} (${sistema.slug})`,
+      `✔ Sistema de prospecção criado inativo: ${sistema.nome} (${sistema.slug})`,
+    );
+  }
+
+  // Trava global do seed: qualquer outro sistema de prospecção já cadastrado
+  // (inclusive criado manualmente no painel, como o BCTech Monitor) é
+  // desativado. Apenas o Atos Office permanece no escopo comercial.
+  const desativados = await prisma.prospeccaoSistema.updateMany({
+    where: {
+      slug: { not: SISTEMA_PROSPECCAO_PERMITIDO },
+      ativo: true,
+    },
+    data: { ativo: false },
+  });
+
+  if (desativados.count > 0) {
+    console.log(
+      `↷ Sistemas fora do escopo desativados: ${desativados.count}`,
     );
   }
 }
@@ -164,6 +298,13 @@ const MONITORED_SERVICES = [
     name: "Atos Office",
     systemSlug: "atosoffice",
     healthUrl: "https://www.atosoffice.com",
+    hostingProvider: "VERCEL",
+    active: true,
+  },
+  {
+    name: "MatCom",
+    systemSlug: "matcom",
+    healthUrl: "https://matcom-britoscode.vercel.app/",
     hostingProvider: "VERCEL",
     active: true,
   },

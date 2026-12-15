@@ -17,6 +17,7 @@ import {
   type ProspeccaoLeadListItem,
 } from "@/lib/admin/prospeccao-ui";
 import { requirePrismaClient } from "@/lib/prisma";
+import { slugNoEscopoProspeccao } from "@/lib/prospeccao/escopo";
 import { carregarJanelaComercial } from "@/lib/prospeccao/janela-comercial";
 import { intervaloDoDiaSaoPaulo } from "@/lib/prospeccao/painel-data";
 import { logServerError } from "@/lib/security/log";
@@ -232,12 +233,16 @@ export default async function ProspeccaoPage({
     }));
 
     const sistemasAtivos = sistemasPainel
-      .filter((sistema) => sistema.ativo)
+      .filter(
+        (sistema) =>
+          sistema.ativo && slugNoEscopoProspeccao(sistema.slug),
+      )
       .map((sistema) => ({ id: sistema.id, nome: sistema.nome }));
 
-    const sistemaPadraoCampanha = sistemaAtual?.ativo
-      ? sistemaAtual.id
-      : (sistemasAtivos[0]?.id ?? null);
+    const sistemaPadraoCampanha =
+      sistemaAtual?.ativo && slugNoEscopoProspeccao(sistemaAtual.slug)
+        ? sistemaAtual.id
+        : (sistemasAtivos[0]?.id ?? null);
 
     const limiteTotal = campanhas
       .filter((campanha) => campanha.status !== "CONCLUIDA")

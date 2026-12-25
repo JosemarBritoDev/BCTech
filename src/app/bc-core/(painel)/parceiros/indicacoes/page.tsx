@@ -3,6 +3,7 @@ import Link from "next/link";
 import {
   BadgeCheck,
   CalendarDays,
+  ChevronDown,
   ListChecks,
   Plus,
   ShieldAlert,
@@ -570,29 +571,26 @@ export default async function AdminIndicacoesPage({
             return (
               <article
                 key={indicacao.id}
-                className="rounded-2xl border border-zinc-800 bg-surface p-5"
+                className="overflow-hidden rounded-2xl border border-zinc-800 bg-surface"
               >
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h2 className="text-base font-semibold text-zinc-50">
+                <details className="group">
+                  <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-3 px-4 py-3.5 marker:hidden transition-colors hover:bg-surface-elevated sm:px-5">
+                    <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-2">
+                      <h2 className="text-sm font-semibold text-zinc-50">
                         {indicacao.clienteNome}
                       </h2>
                       <StatusBadge
                         label={statusMeta.label}
                         tone={statusMeta.tone}
                       />
-                    </div>
-                    <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-zinc-400">
-                      <span className="inline-flex items-center gap-1">
+                      <span className="inline-flex items-center gap-1 text-xs text-zinc-400">
                         <BadgeCheck
                           className="size-3.5 text-brand"
                           aria-hidden="true"
                         />
                         {indicacao.produto.nome}
                       </span>
-                      <span aria-hidden="true">·</span>
-                      <span className="inline-flex items-center gap-1">
+                      <span className="inline-flex items-center gap-1 text-xs text-zinc-400">
                         <UserRound
                           className="size-3.5 text-brand"
                           aria-hidden="true"
@@ -602,25 +600,29 @@ export default async function AdminIndicacoesPage({
                           ({indicacao.parceiro.codigoRef})
                         </span>
                       </span>
-                    </p>
-                  </div>
-
-                  <p className="text-right">
-                    <span className="block text-lg font-bold text-zinc-50">
-                      {formatCurrency(
-                        decimalParaNumero(indicacao.valorMensal),
-                      )}
-                      <span className="text-xs font-medium text-zinc-400">
-                        /mês
+                    </div>
+                    <p className="shrink-0 text-right">
+                      <span className="text-sm font-bold text-zinc-50">
+                        {formatCurrency(
+                          decimalParaNumero(indicacao.valorMensal),
+                        )}
+                        <span className="text-xs font-medium text-zinc-400">
+                          /mês
+                        </span>
                       </span>
-                    </span>
-                    <span className="text-[11px] text-zinc-500">
-                      {INDICACAO_ORIGEM_LABELS[indicacao.origem]}
-                    </span>
-                  </p>
-                </div>
+                    </p>
+                    <ChevronDown
+                      className="size-4 shrink-0 text-zinc-500 transition-transform group-open:rotate-180"
+                      aria-hidden="true"
+                    />
+                  </summary>
 
-                <dl className="mt-4 grid gap-3 rounded-xl border border-zinc-800 bg-background/40 p-4 text-xs sm:grid-cols-2 lg:grid-cols-4">
+                  <div className="border-t border-zinc-800 p-4 sm:p-5">
+                    <p className="mb-3 text-[11px] text-zinc-500">
+                      Origem: {INDICACAO_ORIGEM_LABELS[indicacao.origem]}
+                    </p>
+
+                <dl className="grid gap-3 rounded-xl border border-zinc-800 bg-background/40 p-4 text-xs sm:grid-cols-2 lg:grid-cols-4">
                   <div>
                     <dt className="text-zinc-500">Plano</dt>
                     <dd className="mt-0.5 font-medium text-zinc-200">
@@ -790,6 +792,8 @@ export default async function AdminIndicacoesPage({
                     </p>
                   )}
                 </div>
+                  </div>
+                </details>
               </article>
             );
           })}

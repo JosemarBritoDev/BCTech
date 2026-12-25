@@ -279,6 +279,31 @@ export const parceiroLoginSchema = z.object({
     .max(72, "Senha inválida."),
 });
 
+export const parceiroTrocarSenhaSchema = z
+  .object({
+    senhaAtual: z
+      .string({ error: "Informe sua senha atual." })
+      .min(1, "Informe sua senha atual.")
+      .max(72, "Senha inválida."),
+    novaSenha: z
+      .string({ error: "Informe uma nova senha." })
+      .min(8, "A nova senha deve ter entre 8 e 72 caracteres.")
+      .max(72, "A nova senha deve ter entre 8 e 72 caracteres."),
+    confirmarSenha: z
+      .string({ error: "Confirme sua nova senha." })
+      .min(8, "A confirmação deve ter entre 8 e 72 caracteres.")
+      .max(72, "A confirmação deve ter entre 8 e 72 caracteres."),
+  })
+  .superRefine((data, ctx) => {
+    if (data.novaSenha !== data.confirmarSenha) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["confirmarSenha"],
+        message: "A confirmação deve ser igual à nova senha.",
+      });
+    }
+  });
+
 export const parceiroStatusSchema = z.enum(
   ["PENDENTE", "ATIVO", "BLOQUEADO"],
   { error: "Selecione um status válido." },

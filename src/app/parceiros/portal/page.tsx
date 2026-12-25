@@ -11,7 +11,6 @@ import {
   ExternalLink,
   FileText,
   Handshake,
-  LogOut,
   QrCode,
   ShieldAlert,
   Sparkles,
@@ -20,10 +19,9 @@ import {
 } from "lucide-react";
 
 import { SiteFooter } from "@/components/site-footer";
-import { SiteHeader } from "@/components/site-header";
 import { StatusBadge } from "@/components/status-badge";
-import { sairParceiroAction } from "@/app/parceiros/actions";
 import { CopyLinkButton } from "@/app/parceiros/portal/copy-link-button";
+import { PortalHeader } from "@/app/parceiros/portal/portal-header";
 import { calcularComissaoPorValores, parseDegraus } from "@/lib/parceiros/calc";
 import {
   montarLinkIndicacao,
@@ -80,7 +78,7 @@ export default async function ParceiroPortalPage() {
   if (erroCarga || !parceiro) {
     return (
       <div className="flex min-h-screen flex-col bg-background">
-        <SiteHeader />
+        <PortalHeader />
         <main
           id="conteudo"
           className="mx-auto flex w-full max-w-2xl flex-1 flex-col items-start gap-4 px-4 py-16 sm:px-6 lg:px-8"
@@ -102,14 +100,6 @@ export default async function ParceiroPortalPage() {
             >
               Tentar novamente
             </Link>
-            <form action={sairParceiroAction}>
-              <button
-                type="submit"
-                className="inline-flex items-center gap-2 rounded-xl border border-zinc-800 px-4 py-2.5 text-sm font-semibold text-zinc-300 transition-colors hover:border-brand/40 hover:text-zinc-50"
-              >
-                Sair
-              </button>
-            </form>
           </div>
         </main>
         <SiteFooter />
@@ -129,7 +119,7 @@ export default async function ParceiroPortalPage() {
 
     return (
       <div className="flex min-h-screen flex-col bg-background">
-        <SiteHeader />
+        <PortalHeader nome={parceiro.nome} />
         <main
           id="conteudo"
           className="mx-auto w-full max-w-4xl flex-1 px-4 py-12 sm:px-6 lg:px-8 lg:py-16"
@@ -153,15 +143,6 @@ export default async function ParceiroPortalPage() {
             </div>
             <div className="flex items-center gap-2">
               <StatusBadge label={statusMeta.label} tone={statusMeta.tone} />
-              <form action={sairParceiroAction}>
-                <button
-                  type="submit"
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-800 px-3 py-2 text-xs font-medium text-zinc-300 transition-colors hover:border-brand/40 hover:text-zinc-50"
-                >
-                  <LogOut className="size-3.5" aria-hidden="true" />
-                  Sair
-                </button>
-              </form>
             </div>
           </div>
 
@@ -328,7 +309,7 @@ export default async function ParceiroPortalPage() {
 
   return (
     <div className="flex min-h-screen flex-col bg-background">
-      <SiteHeader />
+      <PortalHeader nome={parceiro.nome} />
 
       <main id="conteudo" className="flex-1">
         <section className="border-b border-zinc-800/70 bg-surface/40">
@@ -352,15 +333,6 @@ export default async function ParceiroPortalPage() {
               </div>
               <div className="flex items-center gap-2">
                 <StatusBadge label={statusMeta.label} tone={statusMeta.tone} />
-                <form action={sairParceiroAction}>
-                  <button
-                    type="submit"
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-800 px-3 py-2 text-xs font-medium text-zinc-300 transition-colors hover:border-brand/40 hover:text-zinc-50"
-                  >
-                    <LogOut className="size-3.5" aria-hidden="true" />
-                    Sair
-                  </button>
-                </form>
               </div>
             </div>
 

@@ -35,7 +35,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = buildMetadata({
   title: "BCTech — Sistemas de gestão prontos e sob medida",
   description:
-    "Plataformas prontas para operar e sistemas personalizados para a rotina da sua empresa. Conheça o Atos Office, MatCom, BritosCode Health e BCModas, com implantação acompanhada e suporte próximo da BritosCode.Tech.",
+    "Plataformas prontas para operar e sistemas personalizados para a rotina da sua empresa. Conheça o Atos Office, MatCom, BritosCode Health, BCModas e MyCondo, com implantação acompanhada e suporte próximo da BritosCode.Tech.",
   path: "/",
   keywords: [
     "sistema de gestão",
@@ -43,6 +43,7 @@ export const metadata: Metadata = buildMetadata({
     "sistema para loja de materiais de construção",
     "sistema para clínica",
     "sistema para loja de moda",
+    "sistema para condomínios",
     "sistema sob medida",
     "desenvolvimento de sistemas personalizados",
     "software de gestão",

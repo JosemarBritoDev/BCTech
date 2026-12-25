@@ -16,7 +16,7 @@ const geistMono = Geist_Mono({
 });
 
 const description =
-  "Sistemas de gestão prontos e sob medida da BritosCode.Tech para a rotina da sua empresa. Conheça o Atos Office, MatCom, BritosCode Health e BCModas, com implantação acompanhada e suporte próximo.";
+  "Sistemas de gestão prontos e sob medida da BritosCode.Tech para a rotina da sua empresa. Conheça o Atos Office, MatCom, BritosCode Health, BCModas e MyCondo, com implantação acompanhada e suporte próximo.";
 
 const themeInitScript = `(function(){try{var t=localStorage.getItem("bctech-theme");if(t==="dark"){document.documentElement.classList.add("dark");}}catch(e){}})();`;
 
@@ -45,6 +45,8 @@ export const metadata: Metadata = {
     "BritosCode Health",
     "sistema para loja de moda",
     "BCModas",
+    "sistema para condomínios",
+    "MyCondo",
     "software de gestão",
   ],
   category: "business software",

@@ -1,5 +1,12 @@
 import type { ComponentType } from "react";
-import { Boxes, Church, Hammer, HeartPulse, Shirt } from "lucide-react";
+import {
+  Boxes,
+  Building2,
+  Church,
+  Hammer,
+  HeartPulse,
+  Shirt,
+} from "lucide-react";
 
 type Icon = ComponentType<{
   className?: string;
@@ -11,6 +18,7 @@ const icons: Record<string, Icon> = {
   matcom: Hammer,
   "britoscode-health": HeartPulse,
   bcmodas: Shirt,
+  mycondo: Building2,
 };
 
 type ProductIconProps = {

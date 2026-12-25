@@ -18,10 +18,12 @@ import {
   formDataToObject,
   parceiroLoginSchema,
   parceiroRegistroSchema,
+  parceiroTrocarSenhaSchema,
 } from "@/lib/parceiros/schemas";
 import {
   clearParceiroSessionCookie,
   createParceiroSessionToken,
+  getParceiroSession,
   setParceiroSessionCookie,
 } from "@/lib/parceiros/session";
 import { logServerError } from "@/lib/security/log";
@@ -336,4 +338,104 @@ export async function loginParceiroAction(
 export async function sairParceiroAction(): Promise<void> {
   await clearParceiroSessionCookie();
   redirect("/parceiros");
+}
+
+export async function alterarSenhaParceiroAction(
+  _previousState: ParceiroFormState,
+  formData: FormData,
+): Promise<ParceiroFormState> {
+  void _previousState;
+
+  const session = await getParceiroSession();
+
+  if (!session) {
+    return {
+      status: "error",
+      message: "Sua sessão expirou. Entre novamente para trocar a senha.",
+    };
+  }
+
+  const limite = consumirRateLimit(
+    `parceiro:trocar-senha:${session.sub}`,
+    5,
+    15 * 60 * 1000,
+  );
+
+  if (!limite.permitido) {
+    return {
+      status: "error",
+      message: `Muitas tentativas. Aguarde ${formatarEspera(limite.tentarEmSegundos)} e tente novamente.`,
+    };
+  }
+
+  const parsed = parceiroTrocarSenhaSchema.safeParse(
+    formDataToObject(formData),
+  );
+
+  if (!parsed.success) {
+    return {
+      status: "error",
+      message: firstValidationError(parsed.error),
+    };
+  }
+
+  try {
+    const prisma = requirePrismaClient();
+    const parceiro = await prisma.parceiro.findUnique({
+      where: { id: session.sub },
+      select: { senhaHash: true },
+    });
+
+    if (!parceiro) {
+      return {
+        status: "error",
+        message: "Não foi possível localizar sua conta. Entre novamente.",
+      };
+    }
+
+    const senhaAtualValida = await verificarSenhaParceiro(
+      parsed.data.senhaAtual,
+      parceiro.senhaHash,
+    );
+
+    if (!senhaAtualValida) {
+      return {
+        status: "error",
+        message: "A senha atual está incorreta.",
+      };
+    }
+
+    if (
+      await verificarSenhaParceiro(
+        parsed.data.novaSenha,
+        parceiro.senhaHash,
+      )
+    ) {
+      return {
+        status: "error",
+        message: "A nova senha deve ser diferente da senha atual.",
+      };
+    }
+
+    const senhaHash = await gerarHashSenhaParceiro(parsed.data.novaSenha);
+
+    await prisma.parceiro.update({
+      where: { id: session.sub },
+      data: { senhaHash },
+    });
+  } catch (error) {
+    logServerError("[parceiros] Falha ao trocar senha:", error);
+
+    return {
+      status: "error",
+      message: "Não foi possível trocar a senha agora. Tente novamente.",
+    };
+  }
+
+  revalidatePath("/parceiros/portal");
+
+  return {
+    status: "success",
+    message: "Sua senha foi alterada com sucesso.",
+  };
 }

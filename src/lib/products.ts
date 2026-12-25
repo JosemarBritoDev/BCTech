@@ -3,6 +3,7 @@ export const PRODUCT_SLUGS = [
   "matcom",
   "britoscode-health",
   "bcmodas",
+  "mycondo",
 ] as const;
 
 export type ProductSlug = (typeof PRODUCT_SLUGS)[number];
@@ -28,7 +29,7 @@ export type ProductDefinition = {
 };
 
 /**
- * Catálogo comercial dos quatro sistemas da BCTech.
+ * Catálogo comercial dos sistemas da BCTech.
  * Fonte única para a vitrine, páginas de detalhe, formulário e seed do banco.
  */
 export const PRODUCTS: readonly ProductDefinition[] = [
@@ -176,6 +177,40 @@ export const PRODUCTS: readonly ProductDefinition[] = [
     ],
     status: "ACTIVE",
     demoUrl: null,
+    repositoryUrl: null,
+  },
+  {
+    slug: "mycondo",
+    name: "MyCondo",
+    tagline: "Gestão completa para condomínios e administradoras",
+    category: "Condomínios e administradoras",
+    audience: "Condomínios e administradoras",
+    description:
+      "Organização de unidades, moradores, veículos e vagas, visitantes e prestadores, reservas de espaços, encomendas e comunicação interna em um só lugar.",
+    features: [
+      "Cadastro de unidades, moradores, dependentes e vagas de garagem",
+      "Controle de visitantes, prestadores e encomendas na recepção",
+      "Reservas de espaços, avisos e busca rápida unificada",
+    ],
+    benefits: [
+      {
+        title: "Cadastros organizados",
+        description:
+          "Unidades, moradores, dependentes e vagas reunidos em um só lugar.",
+      },
+      {
+        title: "Recepção sob controle",
+        description:
+          "Acompanhe visitantes, prestadores e encomendas com mais clareza.",
+      },
+      {
+        title: "Comunicação centralizada",
+        description:
+          "Organize reservas e avisos e encontre informações rapidamente.",
+      },
+    ],
+    status: "ACTIVE",
+    demoUrl: "https://mycondo.britoscode.tech",
     repositoryUrl: null,
   },
 ];

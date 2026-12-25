@@ -174,6 +174,7 @@ export type ResultadoComissao = {
   comissaoAnual: number;
   percentualEfetivo: number;
   slices: SliceComissao[];
+  porCliente: Array<{ percentual: number; comissaoMensal: number }>;
 };
 
 export type ValorComissaoInput = number | string | null | undefined;
@@ -241,6 +242,7 @@ export function calcularComissaoPorValores(
     baseCentavos: 0,
     comissaoCentavos: 0,
   }));
+  const porCliente: ResultadoComissao["porCliente"] = [];
 
   valoresMensais.forEach((valor, indice) => {
     const posicao = indice + 1;
@@ -259,11 +261,16 @@ export function calcularComissaoPorValores(
       return;
     }
 
-    alvo.clientes += 1;
-    alvo.baseCentavos += valorCentavos;
-    alvo.comissaoCentavos += Math.round(
+    const comissaoCentavos = Math.round(
       (valorCentavos * alvo.percentual) / 100,
     );
+    porCliente.push({
+      percentual: alvo.percentual,
+      comissaoMensal: centavosParaReais(comissaoCentavos),
+    });
+    alvo.clientes += 1;
+    alvo.baseCentavos += valorCentavos;
+    alvo.comissaoCentavos += comissaoCentavos;
   });
 
   const totalBaseCentavos = acumuladores.reduce(
@@ -297,7 +304,20 @@ export function calcularComissaoPorValores(
           100
         : 0,
     slices,
+    porCliente,
   };
+}
+
+export function ordenarIndicacoesPorAtivacao(
+  a: { id: string; dataAtivacao: Date | null; createdAt: Date },
+  b: { id: string; dataAtivacao: Date | null; createdAt: Date },
+): number {
+  return (
+    (a.dataAtivacao ?? a.createdAt).getTime() -
+      (b.dataAtivacao ?? b.createdAt).getTime() ||
+    a.createdAt.getTime() - b.createdAt.getTime() ||
+    a.id.localeCompare(b.id)
+  );
 }
 
 export function calcularComissaoEscalonada(

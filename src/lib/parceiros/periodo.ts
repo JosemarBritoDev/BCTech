@@ -1,3 +1,5 @@
+import { APP_TIME_ZONE } from "@/lib/utils";
+
 /**
  * Regras puras de período do programa: ciclo de apuração do dia 25 ao dia 24
  * do mês seguinte e pagamento previsto para o dia 10 seguinte ao fechamento.
@@ -60,13 +62,22 @@ export function periodoDoMesReferencia(value: string): PeriodoCiclo | null {
 
 /**
  * Ciclo em andamento na data informada. A partir do dia 25 o ciclo já é o do
- * fechamento do mês seguinte.
+ * fechamento do mês seguinte, considerando o fuso de São Paulo.
  */
 export function cicloAtual(now = new Date()): PeriodoCiclo {
-  let ano = now.getUTCFullYear();
-  let mes = now.getUTCMonth() + 1;
+  const partes = new Intl.DateTimeFormat("en-US", {
+    timeZone: APP_TIME_ZONE,
+    year: "numeric",
+    month: "numeric",
+    day: "numeric",
+  }).formatToParts(now);
+  const anoLocal = Number(partes.find((parte) => parte.type === "year")?.value);
+  const mesLocal = Number(partes.find((parte) => parte.type === "month")?.value);
+  const diaLocal = Number(partes.find((parte) => parte.type === "day")?.value);
+  let ano = anoLocal;
+  let mes = mesLocal;
 
-  if (now.getUTCDate() >= 25) {
+  if (diaLocal >= 25) {
     mes += 1;
 
     if (mes > 12) {

@@ -1,5 +1,6 @@
 import {
   calcularComissaoPorValores,
+  ordenarIndicacoesPorAtivacao,
   parseDegraus,
   percentualCustomValido,
   type SliceComissao,
@@ -71,22 +72,11 @@ type Grupo = {
   indicacoes: IndicacaoBruta[];
 };
 
-function ordenarIndicacoes(a: IndicacaoBruta, b: IndicacaoBruta): number {
-  const dataA = (a.dataAtivacao ?? a.createdAt).getTime();
-  const dataB = (b.dataAtivacao ?? b.createdAt).getTime();
-
-  if (dataA !== dataB) {
-    return dataA - dataB;
-  }
-
-  return a.createdAt.getTime() - b.createdAt.getTime();
-}
-
 function montarRepasses(grupos: Iterable<Grupo>): RepasseCalculado[] {
   const resultados: RepasseCalculado[] = [];
 
   for (const grupo of grupos) {
-    const indicacoes = [...grupo.indicacoes].sort(ordenarIndicacoes);
+    const indicacoes = [...grupo.indicacoes].sort(ordenarIndicacoesPorAtivacao);
     const degraus = parseDegraus(grupo.degrausJson);
     const custom = percentualCustomValido(
       grupo.comissaoCustom === null || grupo.comissaoCustom === undefined

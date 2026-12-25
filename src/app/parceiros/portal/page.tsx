@@ -22,13 +22,14 @@ import { SiteFooter } from "@/components/site-footer";
 import { StatusBadge } from "@/components/status-badge";
 import { CopyLinkButton } from "@/app/parceiros/portal/copy-link-button";
 import { PortalHeader } from "@/app/parceiros/portal/portal-header";
-import { calcularComissaoPorValores, parseDegraus } from "@/lib/parceiros/calc";
 import {
   montarLinkIndicacao,
   mascararDocumento,
   mascararChavePix,
 } from "@/lib/parceiros/format";
 import { decimalParaNumero } from "@/lib/parceiros/numero";
+import { cicloAtual } from "@/lib/parceiros/periodo";
+import { calcularPrevisaoPortal } from "@/lib/parceiros/previsao-portal";
 import { getParceiroSession } from "@/lib/parceiros/session";
 import {
   competenciaLabel,
@@ -237,60 +238,13 @@ export default async function ParceiroPortalPage() {
       color: { dark: "#0b0713", light: "#ffffff" },
     }).catch(() => ""));
 
-  const indicacoesAtivas = parceiro.indicacoes.filter(
-    (indicacao) =>
-      indicacao.status === "ATIVO" &&
-      (!indicacao.dataAtivacao || indicacao.dataAtivacao <= agora) &&
-      (!indicacao.dataFimVigencia || indicacao.dataFimVigencia >= agora) &&
-      parceiro.produtos.some(
-        (vinculo) =>
-          vinculo.produtoId === indicacao.produtoId && vinculo.habilitado,
-      ),
+  const previsao = calcularPrevisaoPortal(
+    parceiro.indicacoes,
+    parceiro.produtos,
+    agora,
   );
-
-  const gruposComissao = new Map<
-    string,
-    {
-      degraus: ReturnType<typeof parseDegraus>;
-      comissaoCustom: number | null;
-      valores: number[];
-    }
-  >();
-
-  for (const indicacao of indicacoesAtivas) {
-    const chave = indicacao.produtoId;
-    const vinculo = parceiro.produtos.find(
-      (item) => item.produtoId === indicacao.produtoId,
-    );
-    const existente = gruposComissao.get(chave);
-    const valor = decimalParaNumero(indicacao.valorMensal);
-
-    if (existente) {
-      existente.valores.push(valor);
-      continue;
-    }
-
-    gruposComissao.set(chave, {
-      degraus: parseDegraus(indicacao.produto.degrausJson),
-      comissaoCustom:
-        vinculo?.comissaoCustom !== null &&
-        vinculo?.comissaoCustom !== undefined
-          ? decimalParaNumero(vinculo.comissaoCustom)
-          : null,
-      valores: [valor],
-    });
-  }
-
-  let comissaoEstimadaMensal = 0;
-
-  for (const grupo of gruposComissao.values()) {
-    const resultado = calcularComissaoPorValores(
-      grupo.valores,
-      grupo.degraus,
-      grupo.comissaoCustom,
-    );
-    comissaoEstimadaMensal += resultado.comissaoMensal;
-  }
+  const ciclo = cicloAtual(agora);
+  const comissaoEstimadaMensal = previsao.total;
 
   const repassesPagos = parceiro.repasses
     .filter((repasse) => repasse.status === "PAGO")
@@ -340,7 +294,7 @@ export default async function ParceiroPortalPage() {
               {[
                 {
                   label: "Clientes indicados",
-                  value: String(indicacoesAtivas.length),
+                  value: String(previsao.quantidade),
                   helper: "Indicações ATIVAS dentro da vigência",
                   icon: UsersRound,
                 },
@@ -599,7 +553,7 @@ export default async function ParceiroPortalPage() {
             ) : (
               <div className="overflow-hidden rounded-2xl border border-zinc-800 bg-surface">
                 <div className="overflow-x-auto">
-                  <table className="w-full min-w-[860px] text-left text-sm">
+                  <table className="w-full min-w-[1020px] text-left text-sm">
                     <caption className="sr-only">
                       Indicações e vendas do parceiro
                     </caption>
@@ -616,6 +570,9 @@ export default async function ParceiroPortalPage() {
                         </th>
                         <th scope="col" className="px-5 py-3 font-medium">
                           Valor mensal
+                        </th>
+                        <th scope="col" className="px-5 py-3 font-medium">
+                          Sua comissão
                         </th>
                         <th scope="col" className="px-5 py-3 font-medium">
                           Plano / add-ons
@@ -638,6 +595,7 @@ export default async function ParceiroPortalPage() {
                       {parceiro.indicacoes.map((indicacao) => {
                         const statusIndicacao =
                           INDICACAO_STATUS_META[indicacao.status];
+                        const comissao = previsao.comissoes.get(indicacao.id);
 
                         return (
                           <tr key={indicacao.id}>
@@ -663,6 +621,20 @@ export default async function ParceiroPortalPage() {
                             <td className="px-5 py-3.5 text-zinc-300">
                               {formatCurrency(
                                 decimalParaNumero(indicacao.valorMensal),
+                              )}
+                            </td>
+                            <td className="whitespace-nowrap px-5 py-3.5 text-zinc-100">
+                              {comissao ? (
+                                <>
+                                  <span className="font-semibold">
+                                    {formatCurrency(comissao.comissaoMensal)}
+                                  </span>
+                                  <span className="block text-xs text-zinc-400">
+                                    {comissao.percentual}%
+                                  </span>
+                                </>
+                              ) : (
+                                "—"
                               )}
                             </td>
                             <td className="px-5 py-3.5 text-xs text-zinc-300">
@@ -706,6 +678,48 @@ export default async function ParceiroPortalPage() {
               <p className="mt-1 text-sm text-zinc-400">
                 Fechamentos do dia 25 ao 24 com pagamento previsto para o dia 10
                 do mês seguinte, na chave Pix cadastrada.
+              </p>
+            </div>
+
+            <div className="rounded-2xl border border-zinc-800 bg-surface p-5 sm:p-6">
+              <h3 className="text-base font-semibold text-zinc-100">
+                Previsão do ciclo atual
+              </h3>
+              <dl className="mt-4 grid grid-cols-1 gap-4 min-[480px]:grid-cols-2 lg:grid-cols-5">
+                <div>
+                  <dt className="text-xs text-zinc-400">Período do ciclo atual</dt>
+                  <dd className="mt-1 text-sm font-medium text-zinc-100">
+                    {formatDate(ciclo.inicioEm)} a {formatDate(ciclo.fimEm)}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-zinc-400">Fechamento previsto</dt>
+                  <dd className="mt-1 text-sm font-medium text-zinc-100">
+                    {formatDate(ciclo.fimEm)}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-zinc-400">Recebimento previsto (Pix)</dt>
+                  <dd className="mt-1 text-sm font-medium text-zinc-100">
+                    {formatDate(ciclo.pagamentoEm)}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-zinc-400">Indicações elegíveis</dt>
+                  <dd className="mt-1 text-sm font-medium text-zinc-100">
+                    {previsao.quantidade}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-zinc-400">Total previsto no ciclo</dt>
+                  <dd className="mt-1 text-lg font-bold text-brand">
+                    {formatCurrency(previsao.total)}
+                  </dd>
+                </div>
+              </dl>
+              <p className="mt-4 text-xs leading-relaxed text-zinc-400">
+                Valor estimado com base nas indicações ativas e dentro da vigência de
+                12 meses, sujeito à confirmação de adimplência no fechamento.
               </p>
             </div>
 

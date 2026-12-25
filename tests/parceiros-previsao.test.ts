@@ -85,6 +85,29 @@ test("exclui indicações sem vigência atual, inativas e sem vínculo habilitad
   assert.equal(vazia.total, 0);
 });
 
+test("usa vigência configurada por produto e mantém 12 meses como fallback", () => {
+  const resultado = calcularPrevisaoPortal(
+    [
+      indicacao("vigencia-customizada", {
+        dataAtivacao: new Date("2026-05-25T15:00:00Z"),
+        dataFimVigencia: null,
+        produto: {
+          degrausJson: DEGRAUS_PADRAO,
+          mesesVigencia: 6,
+        },
+      }),
+      indicacao("vigencia-padrao", {
+        dataAtivacao: new Date("2025-12-26T15:00:00Z"),
+        dataFimVigencia: null,
+      }),
+    ],
+    vinculos,
+    agora,
+  );
+
+  assert.deepEqual([...resultado.comissoes.keys()], ["vigencia-padrao"]);
+});
+
 test("respeita percentuais personalizados e separa as faixas por sistema", () => {
   const resultado = calcularPrevisaoPortal(
     [

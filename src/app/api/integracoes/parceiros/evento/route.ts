@@ -130,16 +130,7 @@ export async function POST(request: Request) {
       ? new Date(payload.dataEvento)
       : new Date();
 
-    await prisma.$transaction(async (tx) => {
-      await tx.eventoParceiroRecebido.create({
-        data: {
-          eventId: payload.eventId,
-          produtoSlug: payload.sistema.toLowerCase(),
-          referenciaExterna: payload.referenciaExterna,
-          statusAplicado: payload.status,
-        },
-      });
-
+    const aplicado = await prisma.$transaction(async (tx) => {
       const atual = await tx.indicacaoVenda.findUnique({
         where: {
           produtoId_referenciaExterna: {
@@ -151,6 +142,19 @@ export async function POST(request: Request) {
           id: true,
           dataAtivacao: true,
           dataFimVigencia: true,
+        },
+      });
+
+      if (!atual && parceiro.status !== "ATIVO") {
+        return false;
+      }
+
+      await tx.eventoParceiroRecebido.create({
+        data: {
+          eventId: payload.eventId,
+          produtoSlug: payload.sistema.toLowerCase(),
+          referenciaExterna: payload.referenciaExterna,
+          statusAplicado: payload.status,
         },
       });
 
@@ -214,7 +218,19 @@ export async function POST(request: Request) {
             : {}),
         },
       });
+
+      return true;
     });
+
+    if (!aplicado) {
+      return NextResponse.json(
+        {
+          ok: false,
+          error: "Parceiro não está ativo para novas indicações.",
+        },
+        { status: 409 },
+      );
+    }
 
     return NextResponse.json(
       { ok: true, idempotente: false, eventId: payload.eventId },

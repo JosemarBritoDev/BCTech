@@ -14,7 +14,7 @@ type Indicacao = {
   dataAtivacao: Date | null;
   dataFimVigencia: Date | null;
   createdAt: Date;
-  produto: { degrausJson: unknown };
+  produto: { degrausJson: unknown; mesesVigencia?: number };
 };
 
 type Vinculo = {
@@ -42,7 +42,7 @@ export function calcularPrevisaoPortal(
       indicacao.status !== "ATIVO" ||
       !ativacao ||
       ativacao > agora ||
-      adicionarMeses(ativacao, 12) <= agora ||
+      adicionarMeses(ativacao, indicacao.produto.mesesVigencia ?? 12) <= agora ||
       (indicacao.dataFimVigencia && indicacao.dataFimVigencia < agora) ||
       !vinculosAtivos.has(indicacao.produtoId)
     ) {

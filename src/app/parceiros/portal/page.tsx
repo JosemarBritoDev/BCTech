@@ -871,6 +871,7 @@ async function carregarParceiro(id: string) {
               nome: true,
               slug: true,
               degrausJson: true,
+              mesesVigencia: true,
             },
           },
         },

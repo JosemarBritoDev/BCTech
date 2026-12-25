@@ -91,7 +91,6 @@ export async function getAdminDashboard(): Promise<AdminDashboard> {
     recentLeadRecords,
     renewalRecords,
     openTicketRecords,
-    roadmapRecords,
   ] = await Promise.all([
     prisma.lead.count({ where: { status: "NEW" } }),
     prisma.lead.count(),
@@ -181,11 +180,18 @@ export async function getAdminDashboard(): Promise<AdminDashboard> {
         product: { select: { name: true } },
       },
     }),
-    prisma.roadmapItem.findMany({
-      where: { sourceTicketId: { not: null } },
-      select: { sourceTicketId: true },
-    }),
   ]);
+  const roadmapRecords =
+    openTicketRecords.length > 0
+      ? await prisma.roadmapItem.findMany({
+          where: {
+            sourceTicketId: {
+              in: openTicketRecords.map((ticket) => ticket.id),
+            },
+          },
+          select: { sourceTicketId: true },
+        })
+      : [];
   const promotedTicketIds = new Set(
     roadmapRecords
       .map((item) => item.sourceTicketId)

@@ -208,15 +208,15 @@ export function ParceiroSimulador({ produtos }: ParceiroSimuladorProps) {
           </dl>
         </div>
 
-        <div className="rounded-3xl border border-brand/25 bg-gradient-to-br from-[#140a28] via-[#0e0919] to-[#0a0712] p-6 text-white shadow-xl shadow-violet-950/20 sm:p-8">
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-violet-300">
+        <div className="rounded-3xl border border-zinc-800 bg-surface p-6 text-zinc-50 shadow-xl shadow-black/5 dark:border-brand/25 dark:bg-gradient-to-br dark:from-[#140a28] dark:via-[#0e0919] dark:to-[#0a0712] dark:text-white dark:shadow-violet-950/20 sm:p-8">
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-brand dark:text-violet-300">
             Sua estimativa recorrente
           </p>
           <p className="mt-3 text-sm text-zinc-400">
             Com {clientes} {clientes === 1 ? "cliente ativo" : "clientes ativos"}{" "}
             no {produto.nome}
           </p>
-          <p className="mt-2 text-4xl font-extrabold tracking-tight text-white sm:text-5xl">
+          <p className="mt-2 text-4xl font-extrabold tracking-tight text-zinc-50 dark:text-white sm:text-5xl">
             {formatCurrency(resultado.comissaoMensal)}
             <span className="ml-1 text-base font-medium text-zinc-400">
               /mês
@@ -224,42 +224,42 @@ export function ParceiroSimulador({ produtos }: ParceiroSimuladorProps) {
           </p>
 
           <div className="mt-6 grid gap-3 sm:grid-cols-2">
-            <div className="rounded-2xl border border-violet-400/20 bg-violet-500/10 p-4">
-              <p className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wide text-violet-200">
+            <div className="rounded-2xl border border-brand/20 bg-brand/5 p-4 dark:border-violet-400/20 dark:bg-violet-500/10">
+              <p className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wide text-brand dark:text-violet-200">
                 <TrendingUp className="size-3.5" aria-hidden="true" />
                 Ganho em 12 meses
               </p>
-              <p className="mt-1.5 text-2xl font-bold text-white">
+              <p className="mt-1.5 text-2xl font-bold text-zinc-50 dark:text-white">
                 {formatCurrency(resultado.comissaoAnual)}
               </p>
             </div>
-            <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
-              <p className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wide text-violet-200">
+            <div className="rounded-2xl border border-zinc-800 bg-background/60 p-4 dark:border-white/10 dark:bg-white/5">
+              <p className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wide text-brand dark:text-violet-200">
                 <BadgePercent className="size-3.5" aria-hidden="true" />
                 Média ponderada
               </p>
-              <p className="mt-1.5 text-2xl font-bold text-white">
+              <p className="mt-1.5 text-2xl font-bold text-zinc-50 dark:text-white">
                 {formatarPercentual(resultado.percentualEfetivo)}
               </p>
             </div>
           </div>
 
           <dl className="mt-5 space-y-2 text-sm">
-            <div className="flex items-center justify-between gap-3 border-t border-white/10 pt-3">
+            <div className="flex items-center justify-between gap-3 border-t border-zinc-800 pt-3 dark:border-white/10">
               <dt className="text-zinc-400">Base mensal indicada</dt>
-              <dd className="font-semibold text-white">
+              <dd className="font-semibold text-zinc-50 dark:text-white">
                 {formatCurrency(resultado.baseMensal)}
               </dd>
             </div>
             <div className="flex items-center justify-between gap-3">
               <dt className="text-zinc-400">Comissão no 1º mês</dt>
-              <dd className="font-semibold text-white">
+              <dd className="font-semibold text-zinc-50 dark:text-white">
                 {formatCurrency(resultado.comissaoMensal)}
               </dd>
             </div>
             <div className="flex items-center justify-between gap-3">
               <dt className="text-zinc-400">Comissão total em 12 meses</dt>
-              <dd className="font-semibold text-violet-200">
+              <dd className="font-semibold text-brand dark:text-violet-200">
                 {formatCurrency(resultado.comissaoAnual)}
               </dd>
             </div>

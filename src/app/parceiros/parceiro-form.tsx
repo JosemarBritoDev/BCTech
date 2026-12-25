@@ -165,15 +165,15 @@ export function ParceiroForm({
       className="scroll-mt-24 overflow-hidden rounded-3xl border border-zinc-800 bg-surface"
     >
       <div className="grid lg:grid-cols-[0.82fr_1.18fr]">
-        <aside className="border-b border-zinc-800 bg-gradient-to-br from-[#140a28] via-[#0e0919] to-[#0a0712] p-6 text-white sm:p-8 lg:border-b-0 lg:border-r">
-          <span className="inline-flex items-center gap-2 rounded-full border border-violet-400/30 bg-violet-500/15 px-3 py-1 text-[11px] font-medium text-violet-200">
+        <aside className="border-b border-zinc-800 bg-surface p-6 text-zinc-50 sm:p-8 lg:border-b-0 lg:border-r dark:border-zinc-800 dark:bg-gradient-to-br dark:from-[#140a28] dark:via-[#0e0919] dark:to-[#0a0712] dark:text-white">
+          <span className="inline-flex items-center gap-2 rounded-full border border-brand/30 bg-brand/10 px-3 py-1 text-[11px] font-medium text-brand dark:border-violet-400/30 dark:bg-violet-500/15 dark:text-violet-200">
             <Sparkles className="size-3.5" aria-hidden="true" />
             Cadastro gratuito de parceiro
           </span>
-          <h3 className="mt-5 text-2xl font-bold tracking-tight sm:text-3xl">
+          <h3 className="mt-5 text-2xl font-bold tracking-tight text-zinc-50 dark:text-white sm:text-3xl">
             Comece a indicar em poucos minutos
           </h3>
-          <p className="mt-3 text-sm leading-relaxed text-zinc-400">
+          <p className="mt-3 text-sm leading-relaxed text-zinc-300 dark:text-zinc-400">
             Preencha seus dados, escolha os sistemas que deseja divulgar e
             aceite o contrato vigente. A equipe BCTech analisa o cadastro antes
             de liberar o portal do parceiro.
@@ -187,7 +187,7 @@ export function ParceiroForm({
               "Link exclusivo com código e carteirinha digital com QR Code",
             ].map((item) => (
               <li key={item} className="flex items-start gap-2.5">
-                <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-violet-500/20 text-violet-200">
+                <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-brand/10 text-brand dark:bg-violet-500/20 dark:text-violet-200">
                   <Check className="size-3" aria-hidden="true" />
                 </span>
                 <span>{item}</span>
@@ -195,21 +195,21 @@ export function ParceiroForm({
             ))}
           </ul>
 
-          <div className="mt-7 rounded-2xl border border-white/10 bg-white/5 p-4">
-            <p className="text-[11px] font-medium uppercase tracking-wide text-violet-200">
+          <div className="mt-7 rounded-2xl border border-zinc-800 bg-background/60 p-4 dark:border-white/10 dark:bg-white/5">
+            <p className="text-[11px] font-medium uppercase tracking-wide text-brand dark:text-violet-200">
               Prévia do seu link de indicação
             </p>
             <p className="mt-2 break-all font-mono text-xs leading-relaxed text-zinc-300">
               {previewLink}
             </p>
             <div className="mt-3 flex flex-wrap items-center gap-2">
-              <span className="rounded-lg border border-violet-400/30 bg-violet-500/10 px-2.5 py-1 font-mono text-xs text-violet-200">
+              <span className="rounded-lg border border-brand/30 bg-brand/10 px-2.5 py-1 font-mono text-xs text-brand dark:border-violet-400/30 dark:bg-violet-500/10 dark:text-violet-200">
                 ?ref={codigoPreview}
               </span>
               <button
                 type="button"
                 onClick={copiarLink}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 px-2.5 py-1 text-xs font-medium text-zinc-200 transition-colors hover:border-violet-400/50 hover:text-white"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-800 bg-surface px-2.5 py-1 text-xs font-medium text-zinc-200 transition-colors hover:border-brand/50 hover:text-brand dark:border-white/15 dark:bg-transparent dark:text-zinc-200 dark:hover:border-violet-400/50 dark:hover:text-white"
               >
                 {copiado ? (
                   <Check className="size-3.5" aria-hidden="true" />

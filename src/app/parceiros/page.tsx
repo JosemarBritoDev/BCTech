@@ -277,31 +277,35 @@ export default async function ParceirosPage({
       <SiteHeader />
 
       <main id="conteudo" className="flex-1">
-        <section className="relative overflow-hidden bg-[#07040f] text-white">
+        <section className="relative overflow-hidden border-b border-zinc-800/60 bg-background dark:border-0 dark:bg-[#07040f]">
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute -top-40 left-1/2 h-[520px] w-[900px] -translate-x-1/2 rounded-full bg-violet-600/25 blur-[140px]"
+            className="pointer-events-none absolute -top-40 left-1/2 h-[520px] w-[900px] -translate-x-1/2 rounded-full bg-violet-500/15 blur-[140px] dark:bg-violet-600/25"
           />
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,0.035)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.035)_1px,transparent_1px)] bg-[size:64px_64px] [mask-image:radial-gradient(ellipse_at_center,black,transparent_75%)]"
+            className="pointer-events-none absolute inset-0 bg-grid-pattern [mask-image:radial-gradient(ellipse_65%_55%_at_50%_0%,black,transparent)] dark:hidden"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 hidden bg-[linear-gradient(to_right,rgba(255,255,255,0.035)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.035)_1px,transparent_1px)] bg-[size:64px_64px] [mask-image:radial-gradient(ellipse_at_center,black,transparent_75%)] dark:block"
           />
 
           <div className="relative mx-auto max-w-6xl px-4 pb-20 pt-16 sm:px-6 lg:px-8 lg:pb-28 lg:pt-24">
             <div className="mx-auto max-w-3xl text-center">
-              <span className="inline-flex items-center gap-2 rounded-full border border-violet-400/30 bg-violet-500/15 px-4 py-1.5 text-xs font-medium text-violet-200">
+              <span className="inline-flex items-center gap-2 rounded-full border border-brand/30 bg-brand/10 px-4 py-1.5 text-xs font-medium text-brand dark:border-violet-400/30 dark:bg-violet-500/15 dark:text-violet-200">
                 <Sparkles className="size-3.5" aria-hidden="true" />
                 Programa de Parceiros BCTech · multi-sistema
               </span>
 
-              <h1 className="mt-6 text-4xl font-extrabold leading-[1.08] tracking-tight sm:text-5xl lg:text-6xl">
+              <h1 className="mt-6 text-balance text-4xl font-extrabold leading-[1.08] tracking-tight text-zinc-50 dark:text-white sm:text-5xl lg:text-6xl">
                 Indique clientes.{" "}
-                <span className="bg-gradient-to-r from-violet-300 via-fuchsia-300 to-violet-200 bg-clip-text text-transparent">
+                <span className="bg-gradient-to-r from-brand via-fuchsia-400 to-brand bg-clip-text text-transparent dark:from-violet-300 dark:via-fuchsia-300 dark:to-violet-200">
                   Receba recorrentemente.
                 </span>
               </h1>
 
-              <p className="mx-auto mt-6 max-w-2xl text-base leading-relaxed text-zinc-400 sm:text-lg">
+              <p className="mx-auto mt-6 max-w-2xl text-base leading-relaxed text-zinc-300 sm:text-lg dark:text-zinc-400">
                 Indique clientes para os sistemas da BritosCode.Tech, como
                 Atos Office e MyCondo, com um único cadastro. A BCTech cuida da
                 venda, da cobrança e do suporte — e você recebe comissão
@@ -318,13 +322,13 @@ export default async function ParceirosPage({
                 </a>
                 <Link
                   href="/parceiros?modo=login"
-                  className="inline-flex items-center gap-2 rounded-xl border border-zinc-700 bg-white/5 px-6 py-3 text-sm font-semibold text-zinc-100 transition-colors hover:border-violet-400/50 hover:bg-white/10"
+                  className="inline-flex items-center gap-2 rounded-xl border border-zinc-700 bg-surface/60 px-6 py-3 text-sm font-semibold text-zinc-200 transition-colors hover:border-brand/50 hover:bg-brand/5 hover:text-brand dark:bg-white/5 dark:text-zinc-100 dark:hover:border-violet-400/50 dark:hover:bg-white/10 dark:hover:text-zinc-100"
                 >
                   Já sou parceiro
                 </Link>
                 <a
                   href="#faixas"
-                  className="inline-flex items-center gap-2 rounded-xl border border-zinc-700 bg-white/5 px-6 py-3 text-sm font-semibold text-zinc-100 transition-colors hover:border-violet-400/50 hover:bg-white/10"
+                  className="inline-flex items-center gap-2 rounded-xl border border-zinc-700 bg-surface/60 px-6 py-3 text-sm font-semibold text-zinc-200 transition-colors hover:border-brand/50 hover:bg-brand/5 hover:text-brand dark:bg-white/5 dark:text-zinc-100 dark:hover:border-violet-400/50 dark:hover:bg-white/10 dark:hover:text-zinc-100"
                 >
                   Ver as faixas
                 </a>
@@ -339,7 +343,7 @@ export default async function ParceirosPage({
                 ].map((item) => (
                   <span key={item} className="inline-flex items-center gap-1.5">
                     <CheckCircle2
-                      className="size-3.5 text-violet-300"
+                      className="size-3.5 text-brand dark:text-violet-300"
                       aria-hidden="true"
                     />
                     {item}
@@ -349,13 +353,13 @@ export default async function ParceirosPage({
 
               {produtos.length > 0 ? (
                 <div className="mt-10 flex flex-wrap items-center justify-center gap-2">
-                  <span className="text-[11px] font-medium uppercase tracking-[0.16em] text-zinc-500">
+                  <span className="text-[11px] font-medium uppercase tracking-[0.16em] text-zinc-400 dark:text-zinc-500">
                     Sistemas disponíveis
                   </span>
                   {produtos.map((produto) => (
                     <span
                       key={produto.id}
-                      className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3.5 py-1.5 text-xs text-zinc-200"
+                      className="inline-flex items-center gap-2 rounded-full border border-zinc-800 bg-surface/60 px-3.5 py-1.5 text-xs text-zinc-200 dark:border-white/10 dark:bg-white/5 dark:text-zinc-200"
                     >
                       <span className="font-semibold">{produto.nome}</span>
                       <span className="text-zinc-500">·</span>

@@ -251,7 +251,7 @@ parâmetros sem invalidar credenciais existentes.
 
 ### `Product` → tabela `products`
 
-Catálogo dos quatro sistemas: Atos Office, MatCom, BritosCode Health e BCModas.
+Catálogo dos cinco sistemas: Atos Office, MatCom, BritosCode Health, BCModas e MyCondo.
 
 | Campo | Tipo | Regras |
 | --- | --- | --- |

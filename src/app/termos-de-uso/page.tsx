@@ -12,7 +12,7 @@ import { SITE } from "@/lib/site";
 export const metadata: Metadata = buildMetadata({
   title: "Termos de Uso",
   description:
-    "Termos de uso dos sistemas e plataformas da BritosCode.Tech: BCTech, Atos Office, BritosCode Health, BCModas, MatCom e projetos de software sob medida.",
+    "Termos de uso dos sistemas e plataformas da BritosCode.Tech: BCTech, Atos Office, BritosCode Health, BCModas, MatCom, MyCondo e projetos de software sob medida.",
   path: "/termos-de-uso",
   keywords: [
     "termos de uso",
@@ -23,6 +23,7 @@ export const metadata: Metadata = buildMetadata({
     "BritosCode Health",
     "BCModas",
     "MatCom",
+    "MyCondo",
     "BritosCode.Tech",
   ],
 });
@@ -32,7 +33,7 @@ const SECTIONS: readonly LegalSection[] = [
     id: "aceitacao",
     heading: "Aceitação e abrangência",
     paragraphs: [
-      "Estes Termos de Uso regulam o acesso e a utilização do site do BCTech e dos sistemas e plataformas operados pela BritosCode.Tech, incluindo o Atos Office, o BritosCode Health, o BCModas, o MatCom e projetos de software sob medida.",
+      "Estes Termos de Uso regulam o acesso e a utilização do site do BCTech e dos sistemas e plataformas operados pela BritosCode.Tech, incluindo o Atos Office, o BritosCode Health, o BCModas, o MatCom, o MyCondo e projetos de software sob medida.",
       "Ao acessar o site, solicitar uma demonstração, contratar ou utilizar qualquer um desses sistemas, você declara ter lido e concordado com estes termos. Caso não concorde com algum dispositivo, não utilize os serviços.",
       "Quando existir proposta comercial, pedido ou contrato específico, as condições desse documento prevalecem sobre estes termos em caso de conflito.",
     ],
@@ -209,12 +210,12 @@ export default function TermosDeUsoPage() {
       path="/termos-de-uso"
       eyebrow="Termos de Uso"
       title="Termos de Uso dos sistemas BritosCode.Tech"
-      description="Regras de acesso e utilização do BCTech, do Atos Office, do BritosCode Health, do BCModas, do MatCom e dos projetos sob medida."
+      description="Regras de acesso e utilização do BCTech, do Atos Office, do BritosCode Health, do BCModas, do MatCom, do MyCondo e dos projetos sob medida."
       sections={SECTIONS}
       contacts={CONTACTS}
       relatedLinks={RELATED_LINKS}
       updatedAt="Dezembro de 2026"
-      dateModified="2026-12-11"
+      dateModified="2026-12-25"
     />
   );
 }

@@ -12,13 +12,14 @@ import { SITE, supportHref, whatsappHref } from "@/lib/site";
 export const metadata: Metadata = buildMetadata({
   title: "Acesso rápido aos sistemas",
   description:
-    "Entre no Atos Office, MatCom, BritosCode Health ou BCModas. Acesso rápido aos sistemas BCTech para clientes e equipes já cadastradas.",
+    "Entre no Atos Office, MatCom, BritosCode Health, BCModas ou MyCondo. Acesso rápido aos sistemas BCTech para clientes e equipes já cadastradas.",
   path: "/acesso",
   keywords: [
     "acesso Atos Office",
     "acesso MatCom",
     "acesso BritosCode Health",
     "acesso BCModas",
+    "acesso MyCondo",
     "login sistemas BCTech",
   ],
 });

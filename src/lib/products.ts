@@ -14,6 +14,33 @@ export type ProductBenefit = {
   description: string;
 };
 
+export type ProductModule = {
+  title: string;
+  description: string;
+};
+
+export type ProductPlan = {
+  name: string;
+  price: string;
+  period?: string;
+  description: string;
+  highlight?: boolean;
+  badge?: string;
+};
+
+export type ProductCommercial = {
+  proposal: string;
+  modulesHeading: string;
+  modulesDescription: string;
+  modules: readonly ProductModule[];
+  plansHeading: string;
+  plansDescription: string;
+  plans: readonly ProductPlan[];
+  addonsHeading: string;
+  addonsDescription: string;
+  addons: readonly string[];
+};
+
 export type ProductDefinition = {
   slug: ProductSlug;
   name: string;
@@ -26,6 +53,7 @@ export type ProductDefinition = {
   status: ProductStatusValue;
   demoUrl: string | null;
   repositoryUrl: string | null;
+  commercial?: ProductCommercial;
 };
 
 /**
@@ -184,34 +212,117 @@ export const PRODUCTS: readonly ProductDefinition[] = [
     name: "MyCondo",
     tagline: "Gestão completa para condomínios e administradoras",
     category: "Condomínios e administradoras",
-    audience: "Condomínios e administradoras",
+    audience: "Condomínios, administradoras, síndicos e moradores",
     description:
-      "Organização de unidades, moradores, veículos e vagas, visitantes e prestadores, reservas de espaços, encomendas e comunicação interna em um só lugar.",
+      "Seu condomínio organizado, do porteiro à administradora. Plataforma modular com controle de encomendas, reservas, garagem, moradores e chamados em um só painel — com plano gratuito para começar e módulos sob demanda.",
     features: [
-      "Cadastro de unidades, moradores, dependentes e vagas de garagem",
-      "Controle de visitantes, prestadores e encomendas na recepção",
-      "Reservas de espaços, avisos e busca rápida unificada",
+      "Encomendas com QR Code e PIN na portaria",
+      "Reservas de áreas comuns, garagem e veículos",
+      "Chamados, ocorrências e multi-condomínio com login único",
     ],
     benefits: [
       {
-        title: "Cadastros organizados",
+        title: "Portaria sem papel",
         description:
-          "Unidades, moradores, dependentes e vagas reunidos em um só lugar.",
+          "Registre encomendas com QR Code e PIN, avise o morador e dê baixa sem depender de cadernos.",
       },
       {
-        title: "Recepção sob controle",
+        title: "Rotina do condomínio em dia",
         description:
-          "Acompanhe visitantes, prestadores e encomendas com mais clareza.",
+          "Reservas, garagem, veículos, moradores e chamados organizados em um só painel.",
       },
       {
-        title: "Comunicação centralizada",
+        title: "Visão para administradoras",
         description:
-          "Organize reservas e avisos e encontre informações rapidamente.",
+          "Troque de condomínio com login único e acompanhe cada operação com clareza.",
       },
     ],
     status: "ACTIVE",
     demoUrl: "https://mycondo.britoscode.tech",
     repositoryUrl: null,
+    commercial: {
+      proposal:
+        "Gestão condominial simples, modular e segura para administradoras, condomínios, síndicos e moradores. Acesso pelo celular e computador.",
+      modulesHeading: "Tudo o que o condomínio precisa",
+      modulesDescription:
+        "O MyCondo reúne a rotina do condomínio em módulos simples de usar, do porteiro à administradora.",
+      modules: [
+        {
+          title: "Encomendas com QR Code e PIN",
+          description:
+            "Registro na portaria, aviso ao morador e baixa sem papel.",
+        },
+        {
+          title: "Reservas de áreas comuns",
+          description:
+            "Regras, capacidade, bloqueios e aprovação pela gestão.",
+        },
+        {
+          title: "Garagem e veículos",
+          description: "Vagas vinculadas às unidades, carros e motos.",
+        },
+        {
+          title: "Moradores e dependentes",
+          description: "Titulares, dependentes e equipe em um só lugar.",
+        },
+        {
+          title: "Chamados e ocorrências",
+          description: "Prioridade, respostas e acompanhamento.",
+        },
+        {
+          title: "Multi-condomínio com login único",
+          description: "Troca rápida de condomínio para administradoras.",
+        },
+      ],
+      plansHeading: "Planos para cada porte de condomínio",
+      plansDescription:
+        "Comece grátis e evolua conforme o condomínio cresce. Todos os planos podem ser ampliados com add-ons sob demanda.",
+      plans: [
+        {
+          name: "Essencial Free",
+          price: "Grátis",
+          description: "1 condomínio, 1 bloco, até 20 apartamentos",
+        },
+        {
+          name: "Básico",
+          price: "R$ 69,90",
+          period: "/mês",
+          description: "Até 40 apartamentos",
+        },
+        {
+          name: "Intermediário",
+          price: "R$ 119,90",
+          period: "/mês",
+          description: "Até 100 apartamentos",
+        },
+        {
+          name: "Standard",
+          price: "R$ 199,90",
+          period: "/mês",
+          description: "Até 400 apartamentos",
+          highlight: true,
+          badge: "Mais procurado",
+        },
+        {
+          name: "Grande Porte",
+          price: "R$ 299,90",
+          period: "/mês",
+          description: "Até 500 apartamentos",
+        },
+      ],
+      addonsHeading: "Add-ons sob demanda",
+      addonsDescription:
+        "Amplie qualquer plano com módulos extras contratados conforme a necessidade do condomínio.",
+      addons: [
+        "Encomendas",
+        "Garagem",
+        "Veículos",
+        "Reservas",
+        "Canal do Zelador",
+        "Grupos e Avisos",
+        "Financeiro",
+      ],
+    },
   },
 ];
 

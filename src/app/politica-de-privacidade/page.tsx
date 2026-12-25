@@ -29,7 +29,7 @@ const SECTIONS: readonly LegalSection[] = [
     id: "quem-somos",
     heading: "Quem somos e o que esta política cobre",
     paragraphs: [
-      "A BritosCode.Tech é responsável pelo BCTech e pelos sistemas Atos Office, BritosCode Health, BCModas e MatCom, além de projetos de software sob medida. Esta política explica, em conformidade com a Lei Geral de Proteção de Dados (LGPD — Lei nº 13.709/2018), quais dados pessoais coletamos, por que são tratados e como você pode exercer seus direitos.",
+      "A BritosCode.Tech é responsável pelo BCTech e pelos sistemas Atos Office, BritosCode Health, BCModas, MatCom e MyCondo, além de projetos de software sob medida. Esta política explica, em conformidade com a Lei Geral de Proteção de Dados (LGPD — Lei nº 13.709/2018), quais dados pessoais coletamos, por que são tratados e como você pode exercer seus direitos.",
       "Ela se aplica ao site do BCTech, aos formulários de contato e demonstração, aos canais oficiais, às áreas administrativas, às integrações entre sistemas e a este portal de documentos legais.",
       "Quando uma empresa, clínica, loja ou instituição insere dados nas plataformas contratadas, ela atua como controladora desses dados e a BritosCode.Tech atua como operadora, seguindo suas instruções e a LGPD. Esta política descreve também o tratamento realizado diretamente pela BritosCode.Tech.",
     ],

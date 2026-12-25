@@ -8,6 +8,7 @@ import {
   type LeadFormState,
 } from "@/lib/leads";
 import { requirePrismaClient } from "@/lib/prisma";
+import { getProductBySlug } from "@/lib/products";
 import { whatsappHref } from "@/lib/site";
 import { logServerError } from "@/lib/security/log";
 
@@ -34,23 +35,39 @@ export async function submitLeadAction(
   }
 
   const lead = parsed.data;
-  let product: { id: string; name: string } | null = null;
+  let product: { id: string | null; name: string } | null = null;
 
   try {
     const prisma = requirePrismaClient();
 
     if (lead.productSlug) {
-      product = await prisma.product.findFirst({
-        where: { slug: lead.productSlug, published: true },
-        select: { id: true, name: true },
+      const record = await prisma.product.findUnique({
+        where: { slug: lead.productSlug },
+        select: { id: true, name: true, published: true },
       });
 
-      if (!product) {
-        return {
-          status: "error",
-          message:
-            "O sistema selecionado não está disponível. Escolha outra opção ou fale com a equipe.",
-        };
+      if (record) {
+        if (!record.published) {
+          return {
+            status: "error",
+            message:
+              "O sistema selecionado não está disponível. Escolha outra opção ou fale com a equipe.",
+          };
+        }
+
+        product = { id: record.id, name: record.name };
+      } else {
+        const editorial = getProductBySlug(lead.productSlug);
+
+        if (!editorial) {
+          return {
+            status: "error",
+            message:
+              "O sistema selecionado não está disponível. Escolha outra opção ou fale com a equipe.",
+          };
+        }
+
+        product = { id: null, name: editorial.name };
       }
     }
 

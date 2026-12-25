@@ -10,6 +10,7 @@ const links = [
   { label: "Sistemas", href: "/#sistemas" },
   { label: "Como funciona", href: "/#como-funciona" },
   { label: "Parceiros", href: "/parceiros", emphasized: true },
+  { label: "Acesso rápido", href: "/acesso" },
 ] as const;
 
 export function SiteMobileMenu() {

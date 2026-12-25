@@ -69,6 +69,7 @@ const SECTIONS: readonly LegalSection[] = [
     paragraphs: [
       "No site e nos canais comerciais, tratamos dados de identificação e contato fornecidos em formulários de lead e demonstração, além de registros de atendimento e logs técnicos de segurança. A finalidade é responder à solicitação, apresentar soluções, elaborar propostas e manter o relacionamento.",
       "Na operação das plataformas, os clientes podem inserir dados cadastrais, financeiros, operacionais e de usuários, conforme o sistema contratado. Esses dados são tratados para disponibilizar as funcionalidades, prestar suporte, manter a segurança e cumprir obrigações contratuais e legais.",
+      "No Programa de Parceiros, tratamos dados cadastrais, documento, contato, chave Pix, código de indicação, sistemas escolhidos, aceite contratual com data/hora e IP e histórico de indicações e repasses. As finalidades são analisar o cadastro, operar o portal e os links de indicação, apurar comissões, realizar repasses Pix, prevenir fraudes e manter registros de auditoria, com base na execução do contrato de parceria e em obrigações legais aplicáveis.",
       "Aplicamos minimização: coletamos e disponibilizamos apenas os dados necessários para cada finalidade. Dados sensíveis e dados de crianças e adolescentes exigem base legal específica e cuidados adicionais por parte do cliente controlador.",
     ],
   },
@@ -211,7 +212,7 @@ export default function LgpdPage() {
       contacts={CONTACTS}
       relatedLinks={RELATED_LINKS}
       updatedAt="Dezembro de 2026"
-      dateModified="2026-12-11"
+      dateModified="2026-12-25"
     />
   );
 }

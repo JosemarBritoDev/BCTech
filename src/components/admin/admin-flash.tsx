@@ -21,6 +21,27 @@ const successMessages: Record<string, string> = {
   "chamado-criado": "Chamado criado com sucesso.",
   "chamado-atualizado": "Chamado atualizado com sucesso.",
   "chamado-resolvido": "Chamado marcado como resolvido.",
+  "sistema-afiliavel-criado": "Sistema afiliável cadastrado com sucesso.",
+  "sistema-afiliavel-atualizado":
+    "Sistema afiliável atualizado e página pública sincronizada.",
+  "sistema-afiliavel-excluido":
+    "Sistema afiliável excluído com sucesso.",
+  "parceiro-aprovado": "Parceiro aprovado e liberado para atuar.",
+  "parceiro-bloqueado": "Parceiro bloqueado. Links e portal ficam suspensos.",
+  "parceiro-reativado": "Parceiro reativado com acesso liberado.",
+  "parceiro-vinculos-atualizados":
+    "Sistemas vinculados ao parceiro atualizados com sucesso.",
+  "indicacao-criada": "Indicação/venda registrada com sucesso.",
+  "indicacao-status-atualizado":
+    "Status da indicação atualizado com registro de auditoria.",
+  "indicacao-revisao-aprovada":
+    "Revisão excepcional aprovada, indicação ativada e ação auditada.",
+  "fechamento-gerado":
+    "Ciclo recalculado e repasses da competência gerados.",
+  "fechamento-fechado":
+    "Ciclo fechado. Os repasses estão liberados para pagamento.",
+  "repasse-pago":
+    "Repasse marcado como pago com registro de auditoria.",
 };
 
 type AdminFlashProps = {

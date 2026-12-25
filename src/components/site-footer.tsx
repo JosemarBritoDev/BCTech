@@ -12,6 +12,7 @@ import {
 const institutionalLinks = [
   { label: "Sobre a BritosCode.Tech", href: "/#sobre" },
   { label: "Sistemas e Soluções", href: "/#sistemas" },
+  { label: "Programa de Parceiros", href: "/parceiros" },
   { label: "Solicitar Demonstração", href: "/#contato" },
   { label: "Termos de Uso", href: "/termos-de-uso" },
   { label: "Política de Privacidade", href: "/politica-de-privacidade" },

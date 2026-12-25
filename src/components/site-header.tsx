@@ -7,6 +7,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 const navigation = [
   { label: "Sistemas", href: "/#sistemas" },
   { label: "Como funciona", href: "/#como-funciona" },
+  { label: "Parceiros", href: "/parceiros" },
   { label: "Acesso rápido", href: "/acesso" },
 ];
 

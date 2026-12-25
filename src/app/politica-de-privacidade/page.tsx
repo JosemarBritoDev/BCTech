@@ -43,6 +43,7 @@ const SECTIONS: readonly LegalSection[] = [
     items: [
       "Formulários de lead e demonstração: nome, e-mail, WhatsApp, empresa ou instituição, sistema de interesse, mensagem e data do contato;",
       "Cadastro de clientes e contratantes: nome ou razão social, CPF ou CNPJ, endereço, e-mail, telefone, dados de cobrança, plano contratado e usuários autorizados;",
+      "Programa de Parceiros: nome, e-mail, CPF ou CNPJ, WhatsApp, chave Pix, código de indicação, sistemas escolhidos, versão, data/hora e IP do aceite do contrato de parceria, além do histórico de indicações, comissões e repasses;",
       "Atendimento e suporte: histórico de solicitações, sistema utilizado, descrição do problema e comunicações com a equipe;",
       "Logs técnicos e de segurança: endereço IP, navegador, identificadores de sessão, datas e horários de acesso, páginas consultadas e registros de tentativas de autenticação;",
       "Preferências: tema claro ou escuro armazenado localmente no navegador.",
@@ -54,6 +55,7 @@ const SECTIONS: readonly LegalSection[] = [
     heading: "Finalidades do tratamento",
     paragraphs: [
       "Utilizamos os dados pessoais para responder contatos, agendar demonstrações, elaborar propostas, firmar e executar contratos, liberar acessos, prestar suporte, emitir cobranças e manter o relacionamento com clientes.",
+      "No Programa de Parceiros, tratamos os dados informados para analisar o cadastro, habilitar o portal, registrar indicações, apurar comissões, realizar repasses Pix, prevenir fraudes e manter a auditoria necessária à execução do contrato de parceria.",
       "Também tratamos dados para proteger a plataforma, prevenir fraudes e acessos indevidos, cumprir obrigações legais e regulatórias, exercer direitos em processos administrativos ou judiciais e aprimorar a experiência de uso.",
       "Comunicações de marketing são enviadas apenas quando permitidas pela lei ou com consentimento, e podem ser interrompidas a qualquer momento pelos canais oficiais.",
       "Não reutilizamos dados de leads para finalidades incompatíveis com o atendimento solicitado.",
@@ -67,7 +69,7 @@ const SECTIONS: readonly LegalSection[] = [
     ],
     items: [
       "Consentimento: para o envio de comunicações, para o retorno de contatos solicitados nos formulários do site e para tratamentos que dependam de autorização específica;",
-      "Execução de contrato: para cadastro, liberação de acesso, suporte e demais obrigações do serviço contratado;",
+      "Execução de contrato: para cadastro, liberação de acesso, suporte, apuração de comissões e repasses do Programa de Parceiros e demais obrigações do serviço contratado;",
       "Cumprimento de obrigação legal ou regulatória: para registros fiscais, contábeis, de segurança e atendimento a autoridades;",
       "Legítimo interesse: para prevenção a fraudes, segurança da informação, melhoria dos serviços e prospecção adequada ao contexto;",
       "Exercício regular de direitos: para defesa em processos administrativos, judiciais ou arbitrais;",
@@ -115,6 +117,7 @@ const SECTIONS: readonly LegalSection[] = [
     heading: "Cookies e armazenamento local",
     paragraphs: [
       "Utilizamos cookies essenciais para manter sessões seguras e o funcionamento da interface, além de armazenamento local para registrar a preferência de tema. O tema escolhido é salvo no navegador com a chave bctech-theme.",
+      "No Programa de Parceiros, o cookie bctech_ref guarda o código de indicação por até 30 dias para atribuir a indicação ao parceiro, e o cookie bctech_parceiro_session mantém a sessão autenticada no portal por até 8 horas. Ambos são HttpOnly, emitidos em ambiente seguro quando aplicável e podem ser apagados nas configurações do navegador.",
       "Não utilizamos cookies de publicidade comportamental nem vendemos dados para anunciantes. Eventual medição de audiência, se adotada, será limitada ao necessário e informada nesta política.",
       "Você pode limpar ou bloquear cookies nas configurações do navegador. O bloqueio de itens essenciais pode afetar o login, a segurança e a experiência de uso.",
     ],
@@ -210,7 +213,7 @@ export default function PoliticaDePrivacidadePage() {
       contacts={CONTACTS}
       relatedLinks={RELATED_LINKS}
       updatedAt="Dezembro de 2026"
-      dateModified="2026-12-11"
+      dateModified="2026-12-25"
     />
   );
 }

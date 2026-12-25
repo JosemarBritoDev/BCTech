@@ -3,6 +3,7 @@ import "dotenv/config";
 import { PrismaPg } from "@prisma/adapter-pg";
 
 import { PrismaClient } from "../src/generated/prisma/client";
+import { DEGRAUS_PADRAO } from "../src/lib/parceiros/calc";
 import { PRODUCTS } from "../src/lib/products";
 import { SISTEMA_PROSPECCAO_PERMITIDO } from "../src/lib/prospeccao/escopo";
 
@@ -338,9 +339,93 @@ async function seedMonitoredServices() {
   console.log(`✔ Serviços monitorados cadastrados: ${MONITORED_SERVICES.length}`);
 }
 
+type ProdutoAfiliavelSeed = {
+  slug: string;
+  nome: string;
+  segmento: string;
+  urlDestino: string;
+  ticketBaseDecimal: number;
+  mesesVigencia: number;
+  diasCookie: number;
+  regraUnidade: string;
+  planosJson?: Array<{ slug: string; nome: string; valorMensal: number }>;
+};
+
+/**
+ * Catálogo inicial de sistemas afiliáveis do Programa de Parceiros.
+ * Novos sistemas podem ser cadastrados pelo painel `/bc-core/parceiros` sem
+ * alteração de código; o seed apenas garante os dois sistemas oficiais.
+ */
+const PRODUTOS_AFILIAVEIS: readonly ProdutoAfiliavelSeed[] = [
+  {
+    slug: "atosoffice",
+    nome: "Atos Office",
+    segmento: "Igrejas e ministérios",
+    urlDestino: "https://atosoffice.com",
+    ticketBaseDecimal: 97.0,
+    mesesVigencia: 12,
+    diasCookie: 30,
+    regraUnidade: "1 sede + congregações = 1 cadastro",
+    planosJson: [
+      { slug: "igreja-local", nome: "Igreja Local", valorMensal: 97.0 },
+      { slug: "expansao", nome: "Expansão", valorMensal: 247.0 },
+      { slug: "campo-rede", nome: "Campo / Rede", valorMensal: 497.0 },
+      { slug: "ministerio", nome: "Ministério", valorMensal: 997.0 },
+    ],
+  },
+  {
+    slug: "mycondo",
+    nome: "MyCondo",
+    segmento: "Condomínios e administradoras",
+    urlDestino: "https://mycondo.britoscode.tech",
+    ticketBaseDecimal: 69.9,
+    mesesVigencia: 12,
+    diasCookie: 30,
+    regraUnidade: "1 condomínio = 1 cadastro",
+  },
+];
+
+async function seedProdutosAfiliaveis() {
+  for (const produto of PRODUTOS_AFILIAVEIS) {
+    await prisma.produtoAfiliavel.upsert({
+      where: { slug: produto.slug },
+      update: {
+        nome: produto.nome,
+        segmento: produto.segmento,
+        urlDestino: produto.urlDestino,
+        ticketBaseDecimal: produto.ticketBaseDecimal,
+        ativo: true,
+        degrausJson: DEGRAUS_PADRAO,
+        mesesVigencia: produto.mesesVigencia,
+        diasCookie: produto.diasCookie,
+        regraUnidade: produto.regraUnidade,
+        ...(produto.planosJson ? { planosJson: produto.planosJson } : {}),
+      },
+      create: {
+        slug: produto.slug,
+        nome: produto.nome,
+        segmento: produto.segmento,
+        urlDestino: produto.urlDestino,
+        ticketBaseDecimal: produto.ticketBaseDecimal,
+        ativo: true,
+        degrausJson: DEGRAUS_PADRAO,
+        mesesVigencia: produto.mesesVigencia,
+        diasCookie: produto.diasCookie,
+        regraUnidade: produto.regraUnidade,
+        ...(produto.planosJson ? { planosJson: produto.planosJson } : {}),
+      },
+    });
+
+    console.log(
+      `✔ Sistema afiliável sincronizado: ${produto.nome} (${produto.slug})`,
+    );
+  }
+}
+
 async function main() {
   await seedProducts();
   await seedProspeccaoSistemas();
+  await seedProdutosAfiliaveis();
   await seedQuickShortcuts();
   await seedMonitoredServices();
 }

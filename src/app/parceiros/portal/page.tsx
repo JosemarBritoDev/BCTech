@@ -552,42 +552,38 @@ export default async function ParceiroPortalPage() {
               </div>
             ) : (
               <div className="overflow-hidden rounded-2xl border border-zinc-800 bg-surface">
-                <div className="overflow-x-auto">
-                  <table className="w-full min-w-[1020px] text-left text-sm">
+                <div className="overflow-x-auto lg:overflow-x-visible">
+                  <table className="w-full min-w-[860px] table-fixed text-left text-[13px] lg:min-w-0">
                     <caption className="sr-only">
                       Indicações e vendas do parceiro
                     </caption>
-                    <thead className="border-b border-zinc-800 bg-surface-elevated/50 text-[11px] uppercase tracking-[0.12em] text-zinc-500">
+                    <colgroup>
+                      <col className="w-[22%]" />
+                      <col className="w-[14%]" />
+                      <col className="w-[15%]" />
+                      <col className="w-[15%]" />
+                      <col className="w-[20%]" />
+                      <col className="w-[14%]" />
+                    </colgroup>
+                    <thead className="border-b border-zinc-800 bg-surface-elevated/50 text-[11px] uppercase tracking-wider text-zinc-500">
                       <tr>
-                        <th scope="col" className="px-5 py-3 font-medium">
-                          Sistema
-                        </th>
-                        <th scope="col" className="px-5 py-3 font-medium">
+                        <th scope="col" className="px-3 py-3 font-medium">
                           Cliente
                         </th>
-                        <th scope="col" className="px-5 py-3 font-medium">
+                        <th scope="col" className="px-3 py-3 font-medium">
                           Status
                         </th>
-                        <th scope="col" className="px-5 py-3 font-medium">
+                        <th scope="col" className="px-3 py-3 font-medium">
                           Valor mensal
                         </th>
-                        <th scope="col" className="px-5 py-3 font-medium">
+                        <th scope="col" className="px-3 py-3 font-medium">
                           Sua comissão
                         </th>
-                        <th scope="col" className="px-5 py-3 font-medium">
+                        <th scope="col" className="px-3 py-3 font-medium">
                           Plano / add-ons
                         </th>
-                        <th scope="col" className="px-5 py-3 font-medium">
-                          Periodicidade
-                        </th>
-                        <th scope="col" className="px-5 py-3 font-medium">
-                          Ativação
-                        </th>
-                        <th scope="col" className="px-5 py-3 font-medium">
-                          Fim da vigência
-                        </th>
-                        <th scope="col" className="px-5 py-3 font-medium">
-                          Origem
+                        <th scope="col" className="px-3 py-3 font-medium">
+                          Vigência
                         </th>
                       </tr>
                     </thead>
@@ -599,31 +595,38 @@ export default async function ParceiroPortalPage() {
 
                         return (
                           <tr key={indicacao.id}>
-                            <td className="px-5 py-3.5 text-zinc-300">
-                              {indicacao.produto.nome}
-                            </td>
-                            <td className="px-5 py-3.5">
-                              <p className="font-medium text-zinc-100">
+                            <td className="px-3 py-3 align-top [overflow-wrap:anywhere]">
+                              <p className="font-semibold text-zinc-100">
                                 {indicacao.clienteNome}
                               </p>
+                              <p className="mt-0.5 text-xs leading-snug text-zinc-400">
+                                {indicacao.produto.nome} ·{" "}
+                                {INDICACAO_ORIGEM_LABELS[indicacao.origem]}
+                              </p>
                               {indicacao.revisaoMotivo ? (
-                                <p className="mt-0.5 max-w-[260px] text-[11px] text-zinc-500">
+                                <p className="mt-0.5 text-[11px] text-zinc-500">
                                   Revisão: {indicacao.revisaoMotivo}
                                 </p>
                               ) : null}
                             </td>
-                            <td className="px-5 py-3.5">
+                            <td className="whitespace-nowrap px-3 py-3 align-top">
                               <StatusBadge
                                 label={statusIndicacao.label}
                                 tone={statusIndicacao.tone}
+                                className="whitespace-nowrap"
                               />
                             </td>
-                            <td className="px-5 py-3.5 text-zinc-300">
-                              {formatCurrency(
-                                decimalParaNumero(indicacao.valorMensal),
-                              )}
+                            <td className="px-3 py-3 align-top text-zinc-300">
+                              <span className="whitespace-nowrap">
+                                {formatCurrency(
+                                  decimalParaNumero(indicacao.valorMensal),
+                                )}
+                              </span>
+                              <p className="mt-0.5 text-xs text-zinc-400 first-letter:uppercase [overflow-wrap:anywhere]">
+                                {indicacao.periodicidade || "mensal"}
+                              </p>
                             </td>
-                            <td className="whitespace-nowrap px-5 py-3.5 text-zinc-100">
+                            <td className="whitespace-nowrap px-3 py-3 align-top text-zinc-100">
                               {comissao ? (
                                 <>
                                   <span className="font-semibold">
@@ -637,27 +640,22 @@ export default async function ParceiroPortalPage() {
                                 "—"
                               )}
                             </td>
-                            <td className="px-5 py-3.5 text-xs text-zinc-300">
-                              <p className="font-medium">{indicacao.planoNome || "Plano padrão"}</p>
+                            <td className="px-3 py-3 align-top text-xs leading-snug text-zinc-300 [overflow-wrap:anywhere]">
+                              <p className="font-semibold">{indicacao.planoNome || "Plano padrão"}</p>
                               {indicacao.addonsResumo ? (
-                                <p className="mt-0.5 text-zinc-500">{indicacao.addonsResumo}</p>
+                                <p className="mt-0.5 text-xs leading-snug text-zinc-400">{indicacao.addonsResumo}</p>
                               ) : null}
                             </td>
-                            <td className="px-5 py-3.5 text-xs text-zinc-300">
-                              {indicacao.periodicidade || "mensal"}
-                            </td>
-                            <td className="px-5 py-3.5 text-xs text-zinc-400">
+                            <td className="whitespace-nowrap px-3 py-3 align-top text-zinc-300">
                               {indicacao.dataAtivacao
                                 ? formatDate(indicacao.dataAtivacao)
                                 : "—"}
-                            </td>
-                            <td className="px-5 py-3.5 text-xs text-zinc-400">
-                              {indicacao.dataFimVigencia
-                                ? formatDate(indicacao.dataFimVigencia)
-                                : "—"}
-                            </td>
-                            <td className="px-5 py-3.5 text-xs text-zinc-400">
-                              {INDICACAO_ORIGEM_LABELS[indicacao.origem]}
+                              <p className="mt-0.5 text-xs text-zinc-400">
+                                até{" "}
+                                {indicacao.dataFimVigencia
+                                  ? formatDate(indicacao.dataFimVigencia)
+                                  : "—"}
+                              </p>
                             </td>
                           </tr>
                         );

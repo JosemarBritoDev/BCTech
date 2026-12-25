@@ -71,7 +71,7 @@ O painel fica em **http://localhost:3000/bc-core** e o login em
 O `DATABASE_URL` continua necessário para carregar e alterar os dados do painel,
 mas a conferência das credenciais administrativas não consulta o banco.
 
-As páginas públicas ficam em `/`, `/sistemas/[slug]` e `/acesso`.
+As páginas públicas ficam em `/` e `/sistemas/[slug]`.
 
 ## Variáveis de ambiente
 

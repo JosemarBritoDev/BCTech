@@ -61,7 +61,6 @@ sem justificativa aprovada.
 - Links de WhatsApp, e-mail e demo funcionam.
 - Formulário de lead valida campos e mostra erro/sucesso.
 - FAQ abre e fecha por teclado.
-- Acesso rápido lista os sistemas e links externos.
 
 ### Backoffice
 

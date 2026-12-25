@@ -34,8 +34,7 @@ flowchart TD
 - **Monólito modular** com App Router e React Server Components.
 - **Catálogo único** em `src/lib/products.ts`, consumido pela vitrine, pelas
   páginas de detalhe, pelo formulário de leads e pelo seed do banco.
-- **Vitrine comercial** em `/`, páginas por sistema em `/sistemas/[slug]` e
-  acesso rápido em `/acesso`.
+- **Vitrine comercial** em `/` e páginas por sistema em `/sistemas/[slug]`.
 - **Leads** gravados no PostgreSQL via Server Action; falha de banco é exibida
   ao usuário, sem falso sucesso. Após gravar, o visitante é redirecionado ao
   WhatsApp com a mensagem formatada.
@@ -78,7 +77,6 @@ Detalhes em [`docs/ARQUITETURA.md`](docs/ARQUITETURA.md) e
 ├── public/                    # Assets estáticos (inclui og.png)
 ├── src/
 │   ├── app/
-│   │   ├── acesso/            # Acesso rápido aos sistemas
 │   │   ├── actions/           # Server Actions (leads)
 │   │   ├── admin/             # Login, rotas protegidas e logout
 │   │   ├── api/webhooks/      # Sincronização com o Atos Office
@@ -140,9 +138,8 @@ npm run db:seed
 npm run dev
 ```
 
-Acesse **http://localhost:3000** para a vitrine, **/sistemas/atos-office** para
-uma página de produto e **/acesso** para os links dos sistemas. O painel fica em
-**/bc-core**.
+Acesse **http://localhost:3000** para a vitrine e **/sistemas/atos-office** para
+uma página de produto. O painel fica em **/bc-core**.
 
 ### Migração de um banco legado
 
@@ -184,8 +181,7 @@ npx prisma migrate deploy
   demonstração.
 - `/sistemas/[slug]` detalha benefícios, recursos e formulário com o sistema
   pré-selecionado.
-- `/acesso` concentra os links dos sistemas já contratados, sem expor o
-  `/bc-core` no header ou no rodapé público.
+- O `/bc-core` não é exposto no header nem no rodapé público.
 - O formulário envia nome, e-mail, WhatsApp, empresa, sistema e mensagem para a
   tabela `leads` via Server Action (`src/app/actions/lead-actions.ts`).
 - Se o PostgreSQL falhar, a ação retorna erro explícito e **não** redireciona
@@ -327,7 +323,7 @@ vercel --prod
 1. PostgreSQL → banco + migrations
 2. Seed       → catálogo oficial dos quatro sistemas
 3. Vercel     → aplicação + ADMIN_CPF/ADMIN_PASSWORD
-4. Smoke test → home, páginas de sistema, /acesso, envio de lead, login e logout
+4. Smoke test → home, páginas de sistema, envio de lead, login e logout
 ```
 
 ## Agentes de IA
@@ -351,8 +347,7 @@ fluxo de validação está em [`AGENTS.md`](./AGENTS.md).
   tempo constante. O contador é em memória e, em múltiplas instâncias, o limite
   é aplicado por instância.
 - O painel `/bc-core` exige sessão com `role = ADMIN`.
-- O `/bc-core` não é divulgado no header nem no rodapé público; o acesso rápido
-  em `/acesso` aponta apenas para os sistemas dos clientes.
+- O `/bc-core` não é divulgado no header nem no rodapé público.
 - `/admin`, `/admin/login` e `/login` retornam 404, sem redirect para a rota
   privada.
 - `robots.ts`, metadata `noindex` e `X-Robots-Tag` bloqueiam a indexação do

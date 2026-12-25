@@ -51,7 +51,6 @@ Prisma ORM ──► PostgreSQL
 ├── public/                   # Assets estáticos (inclui og.png)
 ├── src/
 │   ├── app/
-│   │   ├── acesso/           # Acesso rápido aos sistemas
 │   │   ├── actions/          # Server Actions de leads
 │   │   ├── bc-core/
 │   │   │   ├── (painel)/     # Dashboard, escritório, monitoramento e CRM
@@ -113,7 +112,6 @@ operacional de assinaturas, clientes, leads e chamados.
 | --- | --- |
 | `/` | Vitrine comercial, proposta de valor, sistemas, FAQ e formulário |
 | `/sistemas/[slug]` | Detalhe do sistema, benefícios, recursos e demonstração |
-| `/acesso` | Links rápidos para os sistemas já contratados |
 | `/sitemap.xml` | Sitemap com as rotas públicas |
 | `/robots.txt` | Regras de indexação, com `/bc-core` bloqueado |
 | `/manifest.webmanifest` | Metadados de instalação |

@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
-  ArrowLeft,
   ArrowRight,
   ArrowUpRight,
   Check,
@@ -387,13 +386,6 @@ export default async function ProductPage({ params }: ProductPageProps) {
                     </li>
                   ))}
                 </ul>
-                <Link
-                  href="/acesso"
-                  className="mt-7 inline-flex items-center gap-2 text-sm text-zinc-400 transition-colors hover:text-brand"
-                >
-                  <ArrowLeft className="size-4" aria-hidden="true" />
-                  Já é cliente? Ir para o acesso rápido
-                </Link>
               </div>
 
               <div className="rounded-3xl border border-zinc-800 bg-background/70 p-6 sm:p-8">

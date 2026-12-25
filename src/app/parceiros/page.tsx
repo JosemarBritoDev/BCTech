@@ -114,83 +114,58 @@ type FaqItem = {
 };
 
 function buildFaq(produtos: readonly ProdutoAfiliavelPublico[]): FaqItem[] {
-  const sistemas =
+  const regrasPorSistema =
     produtos.length > 0
-      ? produtos.map((produto) => produto.nome).join(", ")
-      : "Atos Office e MyCondo";
-
-  const regrasUnidade =
-    produtos.length > 0
-      ? ` Exemplos vigentes: ${produtos
+      ? ` As regras atuais por sistema são: ${produtos
           .map((produto) => `${produto.nome} — ${produto.regraUnidade}`)
           .join("; ")}.`
       : "";
 
   return [
     {
-      question: "Como funciona a comissão escalonada por degraus?",
+      question: "Como o link identifica o cliente que indiquei?",
       answer:
-        "Cada cliente pago e ativo ocupa uma posição na sua carteira por sistema (1º, 2º, 3º…). Na faixa padrão, o 1º ao 5º cliente rendem 20%, o 6º ao 10º rendem 30% e o 11º em diante rendem 40%. O percentual do degrau é aplicado somente sobre o valor mensal pago daquele cliente. As faixas vigentes de cada sistema ficam na tabela de comissão desta página.",
+        "O link exclusivo registra a indicação por um cookie de 30 dias. Se o cliente informar um código no cadastro inicial, esse código tem precedência sobre o cookie. A comissão é calculada separadamente por sistema, conforme as regras e faixas exibidas nesta página.",
     },
     {
-      question: "Posso indicar mais de um sistema com o mesmo cadastro?",
+      question: "Quando o repasse é feito?",
       answer:
-        `Sim. O programa é multi-sistema (${sistemas}). No cadastro você escolhe os sistemas que deseja divulgar, e a equipe pode habilitar outros depois. A comissão é calculada separadamente para cada sistema e cada parceiro, com os seus próprios degraus e vigência.`,
+        "A apuração considera as faturas pagas do dia 25 ao dia 24. O valor consolidado é repassado via Pix no dia 10 do mês seguinte ao fechamento. Se o dia 10 cair em fim de semana ou feriado, o pagamento é operacionalizado no próximo dia útil.",
     },
     {
-      question: "Quando acontece o fechamento e o pagamento?",
+      question: "E se o cliente se cadastrar sem meu código ou usar outro código?",
       answer:
-        "O ciclo de apuração vai do dia 25 de um mês ao dia 24 do mês seguinte. O valor consolidado é conferido após o fechamento e pago via Pix no dia 10 do mês seguinte, observado o prazo legal de arrependimento de 7 dias do cliente. Se o dia 10 cair em fim de semana ou feriado, o repasse é operacionalizado no primeiro dia útil seguinte.",
+        "Sem código nem rastreamento válido, a indicação não é vinculada automaticamente. Se outro código válido for informado no cadastro, ele prevalece; vínculos ou rastreios anteriores também podem impedir uma nova atribuição. Você pode pedir uma revisão excepcional em até 7 dias corridos do cadastro, apresentando comprovação objetiva da indicação.",
     },
     {
-      question: "Como meu link e meu código de indicação funcionam?",
+      question: "Planos gratuitos ou período de teste geram comissão?",
       answer:
-        "Ao aprovar seu cadastro, você recebe um código exclusivo de 3 a 24 letras ou números. Seus links de indicação usam ?ref=CODIGO (por exemplo, o site do sistema com o código ao final). O visitante que acessar pelo link fica rastreado por cookie de 30 dias. Também é possível informar o código no cadastro inicial do cliente; quando o código é informado corretamente, ele tem precedência sobre o cookie.",
+        "Não. Planos gratuitos, testes e períodos de avaliação não geram comissão, mesmo que o cliente venha a contratar depois. A base considera clientes pagos e ativos, e somente faturas efetivamente pagas.",
     },
     {
-      question: "O que é a revisão excepcional de 7 dias?",
+      question: "Unidades/congregações adicionais geram várias comissões?",
       answer:
-        "Se um cliente não tiver sido vinculado automaticamente ao seu código por algum motivo comprovável, você pode solicitar uma revisão excepcional em até 7 dias corridos após o cadastro dele, apresentando prova objetiva da indicação. A equipe BCTech analisa o pedido de forma discricionária e registra a decisão em auditoria interna. Não há vínculo manual retroativo fora do prazo.",
+        `Não. A comissão incide sobre a conta ou sede principal contratada; unidades incluídas no mesmo pacote não geram comissões adicionais. Por exemplo, congregações incluídas no pacote do AtosOffice contam junto à conta principal.${regrasPorSistema}`,
     },
     {
-      question: "Como funciona a carteirinha digital do parceiro?",
+      question: "O que acontece se um cliente atrasar ou completar 12 meses?",
       answer:
-        "O portal do parceiro disponibiliza uma carteirinha digital com seu nome, código de indicação e QR Code do seu link exclusivo. Ela serve apenas para identificação visual e promocional do parceiro autônomo: não é crachá funcional, carteirinha de membro, procuração ou mandato, não autoriza receber valores de clientes nem emitir recibos em nome dos sistemas e perde a validade em caso de suspensão, bloqueio ou encerramento.",
+        "Enquanto estiver atrasado, o cliente não entra na base de cálculo; só faturas pagas de clientes ativos geram comissão. Cada indicação gera comissão por até 12 meses a partir da ativação e, ao fim desse prazo, o vínculo com a carteira de indicações é encerrado. Estornos e chargebacks também cancelam a comissão correspondente.",
     },
     {
-      question: "Quando e como recebo os valores via Pix?",
+      question: "Posso pedir revisão do vínculo depois do cadastro? Em quanto tempo?",
       answer:
-        "Todo repasse é feito exclusivamente em chave Pix de titularidade do mesmo CPF ou CNPJ cadastrado no programa. Chaves de terceiros ou divergentes suspendem o pagamento até a regularização. O parceiro é responsável pela declaração e pelo recolhimento dos tributos incidentes sobre a sua remuneração.",
+        "Sim. Solicite a revisão excepcional em até 7 dias corridos após o cadastro do cliente e apresente comprovação objetiva da indicação. A equipe BCTech analisa e registra o pedido; não há vínculo retroativo fora desse prazo.",
     },
     {
-      question: "Por quanto tempo recebo comissão por cada cliente?",
+      question: "A chave Pix precisa estar no meu CPF ou CNPJ?",
       answer:
-        "Cada indicação convertida gera comissão por até 12 meses contados da data de ativação, conforme o prazo de vigência cadastrado para o sistema. Depois desse período, o cliente passa a ser atendido diretamente pelo sistema sem comissão. Planos gratuitos e períodos de teste não geram comissão; clientes atrasados, cancelados, estornados ou com chargeback saem da base de cálculo.",
+        "Sim. A chave Pix deve pertencer ao mesmo titular e documento (CPF ou CNPJ) informado no cadastro do parceiro. Chaves de terceiros ou com titularidade divergente suspendem o repasse até a regularização.",
     },
     {
-      question: "Preciso pagar algo ou ter exclusividade?",
+      question: "Para que serve a carteirinha digital do parceiro e como uso o QR Code?",
       answer:
-        "Não há custo de adesão nem exigência de exclusividade. O parceiro atua como profissional autônomo e eventual, por conta própria, sem vínculo empregatício, subordinação ou controle de jornada. A BritosCode.Tech e os sistemas conduzem a venda, a cobrança, a implantação e o suporte.",
-    },
-    {
-      question: "Posso indicar minha própria empresa ou parentes?",
-      answer:
-        "Não. Autoindicação, cadastro de clientes fictícios, próprios ou de familiares para escalar degraus, spam, promessas enganosas e uso indevido das marcas dos sistemas são vedados pelo contrato. O descumprimento pode levar ao bloqueio imediato da conta, suspensão de novos vínculos e retenção de valores ainda não pagos pelo período necessário à apuração.",
-    },
-    {
-      question: "Posso indicar unidades adicionais do mesmo cliente?",
-      answer:
-        `A contagem segue a regra de unidade de cada sistema.${regrasUnidade} Unidades adicionais do mesmo pacote ou contratante não ampliam a contagem de degraus nem geram comissão extra.`,
-    },
-    {
-      question: "Quais são os dois prazos de 7 dias?",
-      answer:
-        "São prazos diferentes: o direito de arrependimento do cliente é de 7 dias corridos após uma contratação online (CDC, art. 49). Já a revisão excepcional do vínculo de indicação deve ser solicitada em até 7 dias corridos após o cadastro do cliente, com comprovação objetiva. Não há vínculo retroativo após esse prazo.",
-    },
-    {
-      question: "Reembolsos, estornos e chargebacks cancelam comissão?",
-      answer:
-        "Sim. Reembolsos, estornos, chargebacks e requisições MED cancelam a comissão correspondente e podem ser compensados em ciclos futuros. O saldo consolidado só é liberado para repasse Pix no dia 10 do mês seguinte.",
+        "No portal, a carteirinha mostra sua identificação de parceiro e o QR Code do link exclusivo. Compartilhe ou apresente o QR Code para que o cliente abra seu link de indicação. A carteirinha é apenas visual e promocional: não autoriza receber pagamentos ou representar os sistemas e perde a validade se a parceria for suspensa, bloqueada ou encerrada.",
     },
   ];
 }
@@ -534,6 +509,124 @@ export default async function ParceirosPage({
         </section>
 
         <section
+          id="guia-comissao"
+          className="scroll-mt-20 border-b border-zinc-800/70 py-16 sm:py-20"
+        >
+          <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+            <div className="max-w-2xl">
+              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-brand">
+                Regras em resumo
+              </p>
+              <h2 className="mt-2 text-2xl font-bold tracking-tight text-zinc-50 sm:text-3xl">
+                Guia rápido: como sua comissão é calculada
+              </h2>
+              <p className="mt-3 text-sm leading-relaxed text-zinc-400 sm:text-base">
+                Entenda como os degraus funcionam e confira os principais
+                prazos e critérios do programa centralizado de parceiros
+                BritosCode.Tech.
+              </p>
+            </div>
+
+            <div className="mt-8 grid gap-4 lg:grid-cols-2">
+              <article className="rounded-2xl border border-zinc-800 bg-surface p-5 sm:p-6">
+                <span className="inline-flex items-center gap-2 rounded-full border border-brand/30 bg-brand/10 px-3 py-1 text-xs font-semibold text-brand">
+                  <BadgePercent className="size-3.5" aria-hidden="true" />
+                  Conta escalonada por degraus
+                </span>
+                <p className="mt-4 text-sm leading-relaxed text-zinc-400">
+                  Cada conta paga e ativa ocupa um degrau da sua carteira. O
+                  percentual daquele degrau é aplicado sobre a mensalidade
+                  correspondente:
+                </p>
+                <ul className="mt-4 grid gap-2 text-sm sm:grid-cols-3">
+                  {[
+                    ["1ª à 5ª conta", "20%"],
+                    ["6ª à 10ª conta", "30%"],
+                    ["Da 11ª em diante", "40%"],
+                  ].map(([faixa, percentual]) => (
+                    <li
+                      key={faixa}
+                      className="flex items-center justify-between gap-2 rounded-xl border border-zinc-800 bg-background px-3 py-3"
+                    >
+                      <span className="text-zinc-400">{faixa}</span>
+                      <strong className="font-bold text-zinc-900 dark:text-zinc-100">
+                        {percentual}
+                      </strong>
+                    </li>
+                  ))}
+                </ul>
+
+                <div className="mt-5 rounded-xl border border-violet-200 bg-violet-50 p-4 text-violet-950 dark:border-violet-400/25 dark:bg-violet-950/50 dark:text-violet-50">
+                  <p className="text-xs font-bold uppercase tracking-wide text-violet-800 dark:text-violet-200">
+                    Exemplo prático · 12 contas de R$ 100/mês
+                  </p>
+                  <p className="mt-2 text-sm leading-relaxed">
+                    5 × R$ 100 × 20% = R$ 100 + 5 × R$ 100 × 30% = R$ 150 +
+                    2 × R$ 100 × 40% = R$ 80
+                  </p>
+                  <p className="mt-2 text-lg font-extrabold">
+                    Total: R$ 330 de comissão no mês
+                  </p>
+                  <p className="mt-1 text-xs leading-relaxed text-violet-800 dark:text-violet-200">
+                    Exemplo hipotético: todas as contas estão pagas e ativas e
+                    têm a mesma mensalidade. As faixas podem ter condições
+                    personalizadas quando autorizadas pela BCTech.
+                  </p>
+                </div>
+              </article>
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                {[
+                  {
+                    icon: CalendarDays,
+                    title: "12 meses por cliente",
+                    description:
+                      "Cada indicação gera comissão por 12 meses a partir do cadastro no sistema (data de ativação registrada). Depois desse prazo, o vínculo com a carteira é encerrado.",
+                  },
+                  {
+                    icon: Cookie,
+                    title: "Rastreamento de 30 dias",
+                    description:
+                      "Seu link mantém o cookie por 30 dias. Se um código for informado manualmente no cadastro, ele tem precedência sobre o link.",
+                  },
+                  {
+                    icon: Building2,
+                    title: "Conta principal vs. adicionais",
+                    description:
+                      "A comissão incide apenas sobre a conta ou sede principal contratada. No AtosOffice, congregações incluídas no pacote não geram novas comissões.",
+                  },
+                  {
+                    icon: Wallet,
+                    title: "Fechamento e pagamento",
+                    description:
+                      "O ciclo é apurado do dia 25 ao dia 24, considerando clientes dentro dos 12 meses, ativos e em dia. O repasse via Pix acontece no dia 10.",
+                  },
+                ].map((item) => {
+                  const Icon = item.icon;
+
+                  return (
+                    <article
+                      key={item.title}
+                      className="rounded-2xl border border-zinc-800 bg-surface p-5"
+                    >
+                      <span className="grid size-9 place-items-center rounded-xl bg-brand/10 text-brand">
+                        <Icon className="size-4" aria-hidden="true" />
+                      </span>
+                      <h3 className="mt-3 text-sm font-semibold text-zinc-50">
+                        {item.title}
+                      </h3>
+                      <p className="mt-2 text-sm leading-relaxed text-zinc-400">
+                        {item.description}
+                      </p>
+                    </article>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section
           id="regras"
           className="scroll-mt-20 border-b border-zinc-800/70 py-16 sm:py-20"
         >
@@ -605,7 +698,7 @@ export default async function ParceirosPage({
           <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
             <div className="max-w-2xl">
               <p className="text-xs font-semibold uppercase tracking-[0.18em] text-brand">
-                Perguntas frequentes
+                Perguntas Frequentes
               </p>
               <h2 className="mt-2 text-2xl font-bold tracking-tight text-zinc-50 sm:text-3xl">
                 Tudo o que você precisa saber antes de indicar

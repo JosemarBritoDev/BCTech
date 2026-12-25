@@ -55,15 +55,7 @@ export function ParceiroSimulador({ produtos }: ParceiroSimuladorProps) {
     );
   }, [clientes, produto, ticketBase]);
 
-  const exemplo = useMemo(() => {
-    if (!produto) {
-      return null;
-    }
-
-    return calcularComissaoEscalonada(7, ticketBase, produto.degraus);
-  }, [produto, ticketBase]);
-
-  if (!produto || !resultado || !exemplo) {
+  if (!produto || !resultado) {
     return (
       <div className="rounded-2xl border border-dashed border-zinc-800 bg-surface/60 p-6 text-sm text-zinc-400">
         Nenhum sistema afiliável ativo para simulação no momento. Fale com a
@@ -71,8 +63,6 @@ export function ParceiroSimulador({ produtos }: ParceiroSimuladorProps) {
       </div>
     );
   }
-
-  const passosExemplo = exemplo.slices.filter((slice) => slice.clientes > 0);
 
   return (
     <div className="space-y-6">
@@ -353,65 +343,6 @@ export function ParceiroSimulador({ produtos }: ParceiroSimuladorProps) {
         </div>
       </div>
 
-      <div className="rounded-2xl border border-zinc-800 bg-surface p-6">
-        <h3 className="text-base font-semibold text-zinc-50">
-          Guia rápido de cálculo
-        </h3>
-        <p className="mt-1 text-sm leading-relaxed text-zinc-400">
-          Cada cliente ativo ocupa um degrau na ordem de ativação. O percentual
-          do degrau vale somente para aquele cliente, mês a mês, dentro da
-          vigência de {produto.mesesVigencia} meses. Veja um exemplo com 7
-          clientes no {produto.nome}:
-        </p>
-        <div className="mt-4 grid gap-4 lg:grid-cols-[1.2fr_0.8fr]">
-          <ol className="space-y-2.5 text-sm text-zinc-300">
-            {passosExemplo.map((slice) => (
-              <li
-                key={`${slice.min}-${slice.max ?? "inf"}`}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-zinc-800 bg-background px-4 py-3"
-              >
-                <span>
-                  <strong className="font-semibold text-zinc-100">
-                    {slice.clientes}{" "}
-                    {slice.clientes === 1 ? "cliente" : "clientes"}
-                  </strong>{" "}
-                  × {formatarPercentual(slice.percentual)} ×{" "}
-                  {formatCurrency(produto.ticketBase)} ={" "}
-                  <strong className="font-semibold text-zinc-100">
-                    {formatCurrency(slice.comissaoMensal)}
-                  </strong>
-                </span>
-                <span className="text-xs text-zinc-500">
-                  {rotuloFaixaDegrau({
-                    min: slice.min,
-                    max: slice.max,
-                    percentual: slice.percentual,
-                  })}
-                </span>
-              </li>
-            ))}
-          </ol>
-          <div className="flex flex-col justify-between rounded-xl border border-brand/25 bg-brand/5 p-4">
-            <div>
-              <p className="text-xs font-medium uppercase tracking-wide text-zinc-400">
-                Total do exemplo
-              </p>
-              <p className="mt-1.5 text-2xl font-bold text-zinc-50">
-                {formatCurrency(exemplo.comissaoMensal)}
-                <span className="text-sm font-medium text-zinc-400">/mês</span>
-              </p>
-              <p className="mt-1 text-xs text-zinc-400">
-                Média ponderada de{" "}
-                {formatarPercentual(exemplo.percentualEfetivo)} sobre{" "}
-                {formatCurrency(exemplo.baseMensal)} de base mensal.
-              </p>
-            </div>
-            <p className="mt-4 border-t border-brand/20 pt-3 text-sm font-semibold text-brand">
-              Em 12 meses: {formatCurrency(exemplo.comissaoAnual)}
-            </p>
-          </div>
-        </div>
-      </div>
     </div>
   );
 }

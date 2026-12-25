@@ -19,7 +19,7 @@ Next.js 15 (App Router / React Server Components)
    ├── src/lib/admin    → consultas e autenticação do painel
    ├── src/lib/cpf      → normalização, máscara e validação de CPF
    ├── src/lib/integrations → sincronização com sistemas integrados
-   ├── src/lib/products → catálogo dos cinco sistemas
+   ├── src/lib/products → catálogo dos quatro sistemas
    │
    ▼
 Prisma ORM ──► PostgreSQL
@@ -74,7 +74,7 @@ Prisma ORM ──► PostgreSQL
 │       ├── integrations/     # Contrato e sincronização do Atos Office
 │       ├── leads.ts          # Validação e mensagem do WhatsApp
 │       ├── prisma.ts         # Client e conexão sem fallback silencioso
-│       ├── products.ts       # Catálogo dos cinco sistemas
+│       ├── products.ts       # Catálogo dos quatro sistemas
 │       ├── seo.ts            # Canonical, Open Graph e Twitter
 │       ├── site.ts           # Marca, URL e contatos
 │       └── utils.ts          # cn(), formatCurrency(), formatDate()
@@ -90,7 +90,7 @@ Prisma ORM ──► PostgreSQL
 | Modelo | Papel |
 | --- | --- |
 | `User` | Identidade de usuários da plataforma (o `/bc-core` usa credenciais do ambiente) |
-| `Product` | Catálogo dos cinco sistemas |
+| `Product` | Catálogo dos quatro sistemas |
 | `Client` | Empresa que contrata sistemas |
 | `Lead` | Contato comercial do funil |
 | `Subscription` | Contrato e billing por sistema |

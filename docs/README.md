@@ -21,7 +21,7 @@ Esta pasta concentra a documentação técnica do ecossistema
 
 - **Empresa:** BritosCode.Tech
 - **Produto:** BCTech
-- **Sistemas:** Atos Office, MatCom, BritosCode Health, BCModas e MyCondo
+- **Sistemas:** Atos Office, MatCom, BritosCode Health e BCModas
 - **WhatsApp:** (11) 92519-1453
 - **Contato geral e comercial:** contato@britoscode.tech
 - **Suporte técnico:** suporte@britoscode.tech

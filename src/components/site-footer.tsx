@@ -2,7 +2,6 @@ import Link from "next/link";
 import { Mail, MessageCircle } from "lucide-react";
 
 import { Brand } from "@/components/brand";
-import { PRODUCTS } from "@/lib/products";
 import {
   SITE,
   contactHref,
@@ -45,7 +44,7 @@ export function SiteFooter() {
       </h2>
 
       <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
-        <div className="grid gap-x-10 gap-y-10 md:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1.2fr] lg:gap-x-12">
+        <div className="grid gap-x-10 gap-y-10 md:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1.2fr] lg:gap-x-12">
           <div className="md:col-span-2 lg:col-span-1">
             <Brand />
             <p className="mt-5 max-w-sm text-pretty text-sm leading-relaxed text-zinc-400">
@@ -59,24 +58,6 @@ export function SiteFooter() {
               <span aria-hidden="true">•</span> {SITE.company}
             </p>
           </div>
-
-          <nav aria-labelledby="footer-sistemas">
-            <h3 id="footer-sistemas" className={columnTitleClassName}>
-              Sistemas
-            </h3>
-            <ul className="mt-4 space-y-1">
-              {PRODUCTS.map((product) => (
-                <li key={product.slug}>
-                  <Link
-                    href={`/sistemas/${product.slug}`}
-                    className={institutionalLinkClassName}
-                  >
-                    {product.name}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </nav>
 
           <nav aria-labelledby="footer-institucional">
             <h3 id="footer-institucional" className={columnTitleClassName}>

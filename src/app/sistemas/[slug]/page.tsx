@@ -22,7 +22,6 @@ import {
 } from "@/lib/catalog";
 import { buildMetadata } from "@/lib/seo";
 import { SITE } from "@/lib/site";
-import { cn } from "@/lib/utils";
 
 type ProductPageProps = {
   params: Promise<{ slug: string }>;
@@ -45,7 +44,7 @@ export async function generateMetadata({
 
   return buildMetadata({
     title: `${product.name} — ${product.tagline}`,
-    description: product.commercial?.proposal ?? product.description,
+    description: product.description,
     path: `/sistemas/${product.slug}`,
     keywords: [
       product.name,
@@ -68,12 +67,6 @@ export default async function ProductPage({ params }: ProductPageProps) {
   const otherProducts = allProducts.filter(
     (item) => item.slug !== product.slug,
   );
-  const commercial = product.commercial;
-  const description = commercial?.proposal ?? product.description;
-  const featureList =
-    commercial && commercial.modules.length > 0
-      ? commercial.modules.map((module) => module.title)
-      : [...product.features];
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -82,12 +75,12 @@ export default async function ProductPage({ params }: ProductPageProps) {
         "@type": "SoftwareApplication",
         "@id": `${SITE.url}/sistemas/${product.slug}/#software`,
         name: product.name,
-        description,
+        description: product.description,
         applicationCategory: "BusinessApplication",
         operatingSystem: "Web",
         inLanguage: "pt-BR",
         url: `${SITE.url}/sistemas/${product.slug}`,
-        featureList,
+        featureList: [...product.features],
         publisher: {
           "@type": "Organization",
           name: SITE.company,
@@ -177,7 +170,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
                   {product.tagline}
                 </p>
                 <p className="mt-5 max-w-2xl text-balance leading-relaxed text-zinc-400">
-                  {commercial?.proposal ?? product.description}
+                  {product.description}
                 </p>
 
                 <div className="mt-8 flex flex-col gap-3 sm:flex-row">
@@ -311,19 +304,14 @@ export default async function ProductPage({ params }: ProductPageProps) {
           <div className="grid gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:gap-14">
             <div>
               <span className="text-xs font-semibold uppercase tracking-[0.22em] text-brand">
-                {commercial && commercial.modules.length > 0
-                  ? "Módulos principais"
-                  : "Recursos"}
+                Recursos
               </span>
               <h2 className="mt-3 text-3xl font-semibold tracking-tight text-zinc-50 sm:text-4xl">
-                {commercial && commercial.modules.length > 0
-                  ? commercial.modulesHeading
-                  : "Tudo o que a sua equipe precisa"}
+                Tudo o que a sua equipe precisa
               </h2>
               <p className="mt-3 leading-relaxed text-zinc-400">
-                {commercial && commercial.modules.length > 0
-                  ? commercial.modulesDescription
-                  : `O ${product.name} reúne as tarefas do dia a dia em um só lugar, com uma navegação simples para quem precisa resolver rápido.`}
+                O {product.name} reúne as tarefas do dia a dia em um só lugar,
+                com uma navegação simples para quem precisa resolver rápido.
               </p>
               <div className="mt-6 rounded-2xl border border-zinc-800 bg-surface p-5">
                 <p className="text-xs uppercase tracking-[0.16em] text-zinc-500">
@@ -335,29 +323,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
               </div>
             </div>
 
-            {commercial && commercial.modules.length > 0 ? (
-              <ul className="grid gap-3 sm:grid-cols-2">
-                {commercial.modules.map((module) => (
-                  <li
-                    key={module.title}
-                    className="flex items-start gap-2.5 rounded-xl border border-zinc-800 bg-surface px-4 py-3.5 text-sm text-zinc-300"
-                  >
-                    <CircleCheck
-                      className="mt-0.5 size-4 shrink-0 text-accent"
-                      aria-hidden="true"
-                    />
-                    <div>
-                      <p className="font-medium text-zinc-100">
-                        {module.title}
-                      </p>
-                      <p className="mt-1 text-xs leading-relaxed text-zinc-400">
-                        {module.description}
-                      </p>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            ) : product.features.length > 0 ? (
+            {product.features.length > 0 ? (
               <ul className="grid gap-3 sm:grid-cols-2">
                 {product.features.map((feature) => (
                   <li
@@ -385,82 +351,6 @@ export default async function ProductPage({ params }: ProductPageProps) {
             )}
           </div>
         </section>
-
-        {commercial && commercial.plans.length > 0 ? (
-          <section className="mx-auto max-w-6xl px-4 pb-16 sm:px-6 lg:px-8 lg:pb-20">
-            <div className="max-w-2xl">
-              <span className="text-xs font-semibold uppercase tracking-[0.22em] text-brand">
-                Planos
-              </span>
-              <h2 className="mt-3 text-3xl font-semibold tracking-tight text-zinc-50 sm:text-4xl">
-                {commercial.plansHeading}
-              </h2>
-              <p className="mt-3 text-zinc-400">
-                {commercial.plansDescription}
-              </p>
-            </div>
-
-            <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-              {commercial.plans.map((plan) => (
-                <article
-                  key={plan.name}
-                  className={cn(
-                    "relative flex flex-col rounded-2xl border p-5",
-                    plan.highlight
-                      ? "border-brand/50 bg-brand/5 shadow-[0_24px_70px_-40px_rgba(168,85,247,0.65)]"
-                      : "border-zinc-800 bg-surface",
-                  )}
-                >
-                  <div className="flex min-h-5 items-center">
-                    {plan.badge ? (
-                      <span className="inline-flex items-center rounded-full border border-brand/30 bg-brand/10 px-2.5 py-1 text-[11px] font-medium text-brand">
-                        {plan.badge}
-                      </span>
-                    ) : null}
-                  </div>
-                  <h3 className="mt-2 text-base font-semibold tracking-tight text-zinc-100">
-                    {plan.name}
-                  </h3>
-                  <p className="mt-3 flex flex-wrap items-baseline gap-1">
-                    <span className="text-xl font-semibold tracking-tight text-zinc-50">
-                      {plan.price}
-                    </span>
-                    {plan.period ? (
-                      <span className="text-xs text-zinc-500">
-                        {plan.period}
-                      </span>
-                    ) : null}
-                  </p>
-                  <p className="mt-2 text-sm leading-relaxed text-zinc-400">
-                    {plan.description}
-                  </p>
-                </article>
-              ))}
-            </div>
-
-            {commercial.addons.length > 0 ? (
-              <div className="mt-6 rounded-2xl border border-zinc-800 bg-surface p-6">
-                <h3 className="text-lg font-semibold text-zinc-100">
-                  {commercial.addonsHeading}
-                </h3>
-                <p className="mt-1 max-w-3xl text-sm leading-relaxed text-zinc-400">
-                  {commercial.addonsDescription}
-                </p>
-                <ul className="mt-4 flex flex-wrap gap-2">
-                  {commercial.addons.map((addon) => (
-                    <li
-                      key={addon}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-zinc-800 bg-background/60 px-3 py-1.5 text-xs font-medium text-zinc-300"
-                    >
-                      <Check className="size-3.5 text-accent" aria-hidden="true" />
-                      {addon}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ) : null}
-          </section>
-        ) : null}
 
         <section
           id="contato"

@@ -69,7 +69,7 @@ migrations: {
 npm run db:seed
 ```
 
-O script é idempotente: sincroniza os cinco sistemas oficiais do catálogo e
+O script é idempotente: sincroniza os quatro sistemas oficiais do catálogo e
 insere atalhos e serviços monitorados apenas quando suas tabelas estão vazias.
 Clientes, assinaturas, leads, chamados e credenciais demo não são criados pelo
 seed.

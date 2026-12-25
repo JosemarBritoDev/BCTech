@@ -32,7 +32,7 @@ npm run db:generate
 npm run db:seed
 ```
 
-O seed é idempotente e sincroniza **apenas** os cinco sistemas oficiais do
+O seed é idempotente e sincroniza **apenas** os quatro sistemas oficiais do
 catálogo em `src/lib/products.ts`. Ele não cria clientes, assinaturas, leads,
 chamados nem usuários fictícios.
 

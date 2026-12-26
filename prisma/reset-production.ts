@@ -31,6 +31,15 @@ const auditoriasOperacionais: Prisma.AuditoriaParceiroWhereInput = {
 
 async function contar(tx: Prisma.TransactionClient) {
   const [
+    mensagensProspeccao,
+    leadsProspeccao,
+    campanhasProspeccao,
+    roadmap,
+    tickets,
+    assinaturas,
+    clientes,
+    leads,
+    registrosFinanceiros,
     auditorias,
     eventos,
     repasses,
@@ -44,9 +53,19 @@ async function contar(tx: Prisma.TransactionClient) {
     produtosAfiliaveis,
     sistemasProspeccao,
     configuracoesProspeccao,
+    blacklistProspeccao,
     credenciais,
     auditoriasPreservadas,
   ] = await Promise.all([
+    tx.prospeccaoMensagem.count(),
+    tx.prospeccaoLead.count(),
+    tx.prospeccaoCampanha.count(),
+    tx.roadmapItem.count(),
+    tx.ticket.count(),
+    tx.subscription.count(),
+    tx.client.count(),
+    tx.lead.count(),
+    tx.financialEntry.count(),
     tx.auditoriaParceiro.count({ where: auditoriasOperacionais }),
     tx.eventoParceiroRecebido.count(),
     tx.repasseComissao.count(),
@@ -60,12 +79,22 @@ async function contar(tx: Prisma.TransactionClient) {
     tx.produtoAfiliavel.count(),
     tx.prospeccaoSistema.count(),
     tx.prospeccaoSettings.count(),
+    tx.prospeccaoBlacklist.count(),
     tx.demoCredential.count(),
     tx.auditoriaParceiro.count({ where: { NOT: auditoriasOperacionais } }),
   ]);
 
   return {
     apagar: {
+      prospeccao_mensagens: mensagensProspeccao,
+      prospeccao_leads: leadsProspeccao,
+      prospeccao_campanhas: campanhasProspeccao,
+      roadmap_items: roadmap,
+      tickets,
+      subscriptions: assinaturas,
+      clients: clientes,
+      leads,
+      financial_entries: registrosFinanceiros,
       auditorias_parceiros: auditorias,
       eventos_parceiros_recebidos: eventos,
       repasses_comissao: repasses,
@@ -81,6 +110,7 @@ async function contar(tx: Prisma.TransactionClient) {
       produtos_afiliaveis: produtosAfiliaveis,
       prospeccao_sistemas: sistemasProspeccao,
       prospeccao_settings: configuracoesProspeccao,
+      prospeccao_blacklist: blacklistProspeccao,
       demo_credentials: credenciais,
       auditorias_parceiros: auditoriasPreservadas,
     },
@@ -128,10 +158,25 @@ async function main() {
   if (!/^\d+$/.test(porta) || Number(porta) < 1 || Number(porta) > 65535) {
     throw new ErroOperacao("Porta PostgreSQL inválida.");
   }
+  const senhas = [url.password];
+  try {
+    senhas.push(decodeURIComponent(url.password));
+  } catch {
+    throw new ErroOperacao("DATABASE_URL inválida.");
+  }
+  function exibirDestino(valor: string): string {
+    let seguro = valor.replace(/\b(?:postgres(?:ql)?|https?):\/\/\S+/gi, "[URL omitida]");
+    for (const senha of senhas) {
+      if (senha) {
+        seguro = seguro.split(senha).join("[senha omitida]");
+      }
+    }
+    return JSON.stringify(seguro);
+  }
 
   console.log(`Modo: ${confirmar ? "LIMPEZA CONFIRMADA" : "DRY-RUN (nenhuma alteração)"}`);
-  console.log(`Destino: host=${JSON.stringify(url.hostname)} porta=${JSON.stringify(porta)} banco=${JSON.stringify(decodeURI(url.pathname.slice(1)))} schema=${JSON.stringify(schema)}`);
-  console.log("Escopo: TODOS os dados operacionais do programa de parceiros.");
+  console.log(`Destino: host=${exibirDestino(url.hostname)} porta=${exibirDestino(porta)} banco=${exibirDestino(decodeURI(url.pathname.slice(1)))} schema=${exibirDestino(schema)}`);
+  console.log("Escopo: todos os dados comerciais, de prospecção e de parceiros listados abaixo.");
 
   const prisma = new PrismaClient({
     adapter: new PrismaPg({ connectionString }, { schema }),
@@ -140,6 +185,10 @@ async function main() {
   try {
     const resultado = await prisma.$transaction(async (tx) => {
       const antes = await contar(tx);
+      if (!confirmar) {
+        mostrarContagens("Seriam removidos:", antes.apagar);
+        mostrarContagens("Preservados:", antes.preservar);
+      }
       if (!isAdminAuthConfigured()) {
         throw new Error("ADMIN_INDISPONIVEL");
       }
@@ -156,6 +205,15 @@ async function main() {
 
       etapa = "executar a limpeza";
       const removidos = {
+        prospeccao_mensagens: (await tx.prospeccaoMensagem.deleteMany()).count,
+        prospeccao_leads: (await tx.prospeccaoLead.deleteMany()).count,
+        prospeccao_campanhas: (await tx.prospeccaoCampanha.deleteMany()).count,
+        roadmap_items: (await tx.roadmapItem.deleteMany()).count,
+        tickets: (await tx.ticket.deleteMany()).count,
+        subscriptions: (await tx.subscription.deleteMany()).count,
+        clients: (await tx.client.deleteMany()).count,
+        leads: (await tx.lead.deleteMany()).count,
+        financial_entries: (await tx.financialEntry.deleteMany()).count,
         auditorias_parceiros: (await tx.auditoriaParceiro.deleteMany({ where: auditoriasOperacionais })).count,
         eventos_parceiros_recebidos: (await tx.eventoParceiroRecebido.deleteMany()).count,
         repasses_comissao: (await tx.repasseComissao.deleteMany()).count,
@@ -171,8 +229,10 @@ async function main() {
       return { antes, removidos, depois: depois.preservar };
     }, { timeout: 120_000, maxWait: 10_000, isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
 
-    mostrarContagens(confirmar ? "Removidos:" : "Seriam removidos:", resultado.removidos ?? resultado.antes.apagar);
-    mostrarContagens("Preservados:", resultado.depois);
+    if (resultado.removidos) {
+      mostrarContagens("Removidos:", resultado.removidos);
+      mostrarContagens("Preservados:", resultado.depois);
+    }
     console.log("O administrador do /bc-core é configurado no ambiente e foi preservado.");
     console.log("As demais tabelas não são alteradas. Sessões de parceiros são cookies sem tabela própria.");
   } catch (error) {

@@ -167,6 +167,27 @@ npm run db:studio            # interface visual
 npm run db:push              # prototipação (sem migration)
 ```
 
+### Limpeza dos dados de teste do programa de parceiros
+
+O comando abaixo apenas apresenta o destino e as contagens, sem alterar o banco:
+
+```bash
+npx tsx prisma/reset-production.ts
+```
+
+Após conferir o destino, obter aprovação humana e fazer um backup, a opção
+`--confirm-wipe` apaga **todos** os parceiros, vínculos, indicações, repasses,
+fechamentos e eventos recebidos, além das auditorias operacionais relacionadas.
+Auditorias do catálogo, produtos, configurações e usuários são preservados.
+Os registros de eventos removidos deixam de impedir reentregas duplicadas.
+
+O login do `/bc-core` usa credenciais do ambiente, não a tabela `users`. O
+script exige `ADMIN_CPF`, `ADMIN_PASSWORD` e `AUTH_SECRET` válidos no ambiente
+em que é executado; confirme separadamente que são as credenciais do ambiente
+de destino. As sessões de parceiros são cookies sem tabela própria: os cookies
+não são apagados dos navegadores, mas o portal deixa de encontrar os parceiros
+removidos.
+
 Em produção/CI:
 
 ```bash

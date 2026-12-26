@@ -712,20 +712,20 @@ model IndicacaoVenda {
   parceiro Parceiro         @relation(fields: [parceiroId], references: [id], onDelete: Restrict)
   produto  ProdutoAfiliavel @relation(fields: [produtoId], references: [id], onDelete: Restrict)
 
+  @@unique([produtoId, referenciaExterna])
   @@index([parceiroId, status])
   @@index([produtoId, status])
   @@index([status])
-  @@unique([produtoId, referenciaExterna])
   @@map("indicacoes_vendas")
 }
 
 model EventoParceiroRecebido {
-  id                 String   @id @default(cuid())
-  eventId            String   @unique
-  produtoSlug        String
-  referenciaExterna  String
-  statusAplicado     String
-  createdAt          DateTime @default(now())
+  id                String   @id @default(cuid())
+  eventId           String   @unique
+  produtoSlug       String
+  referenciaExterna String
+  statusAplicado    String
+  createdAt         DateTime @default(now())
 
   @@index([produtoSlug])
   @@map("eventos_parceiros_recebidos")
@@ -754,22 +754,22 @@ model FechamentoCiclo {
 /// Repasse consolidado por parceiro e produto em um ciclo. O detalhamento
 /// escalonado por degraus fica congelado em `detalhamentoJson`.
 model RepasseComissao {
-  id                 String      @id @default(cuid())
-  cicloId            String
-  parceiroId         String
-  produtoId          String
-  indicacoesAtivas   Int         @default(0)
-  baseCalculo        Decimal     @db.Decimal(12, 2)
-  percentualEfetivo  Decimal     @db.Decimal(5, 2)
-  valorComissao      Decimal     @db.Decimal(12, 2)
-  detalhamentoJson   Json
-  status             CicloStatus @default(ABERTO)
-  pagoEm             DateTime?
-  comprovanteRef     String?
-  createdAt          DateTime    @default(now())
-  updatedAt          DateTime    @updatedAt
+  id                String      @id @default(cuid())
+  cicloId           String
+  parceiroId        String
+  produtoId         String
+  indicacoesAtivas  Int         @default(0)
+  baseCalculo       Decimal     @db.Decimal(12, 2)
+  percentualEfetivo Decimal     @db.Decimal(5, 2)
+  valorComissao     Decimal     @db.Decimal(12, 2)
+  detalhamentoJson  Json
+  status            CicloStatus @default(ABERTO)
+  pagoEm            DateTime?
+  comprovanteRef    String?
+  createdAt         DateTime    @default(now())
+  updatedAt         DateTime    @updatedAt
 
-  ciclo    FechamentoCiclo @relation(fields: [cicloId], references: [id], onDelete: Cascade)
+  ciclo    FechamentoCiclo  @relation(fields: [cicloId], references: [id], onDelete: Cascade)
   parceiro Parceiro         @relation(fields: [parceiroId], references: [id], onDelete: Restrict)
   produto  ProdutoAfiliavel @relation(fields: [produtoId], references: [id], onDelete: Restrict)
 
